@@ -838,10 +838,11 @@ html.lenis body {
   -webkit-touch-callout: none;
 }
 
+.exam-no-select .allow-input-select,
 .allow-input-select {
-  -webkit-user-select: text;
-  user-select: text;
-  -webkit-touch-callout: default;
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  -webkit-touch-callout: default !important;
   scroll-margin-top: 88px;
   scroll-margin-bottom: 120px;
 }

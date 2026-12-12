@@ -2,11 +2,13 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, Link2 } from 'lucide-react';
 import { AppStrings } from '../i18n/translations';
 import { isUrlSessionCompleted } from '../services/storage';
+import { getDraftExamUrl, saveDraftExamUrl } from '../utils/examSessionStore';
 import { validateExamUrl } from '../utils/urlValidator';
 
 interface ExamStartFormProps {
   defaultExamName?: string;
   urlInput: string;
+  urlRef?: React.MutableRefObject<string>;
   onChangeUrlInput: (next: string) => void;
   t: AppStrings;
   onStartExam: (payload: { sessionTitle: string; targetUrl: string }) => void;
@@ -15,6 +17,7 @@ interface ExamStartFormProps {
 export const ExamStartForm: React.FC<ExamStartFormProps> = ({
   defaultExamName = 'Ujian Sekolah',
   urlInput,
+  urlRef,
   onChangeUrlInput,
   t,
   onStartExam,
@@ -22,12 +25,40 @@ export const ExamStartForm: React.FC<ExamStartFormProps> = ({
   const [examName, setExamName] = useState(defaultExamName);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  const internalUrlRef = useRef<string>(urlInput || getDraftExamUrl());
+  const activeUrlRef = urlRef ?? internalUrlRef;
+  const urlFieldRef = useRef<HTMLInputElement | null>(null);
   const activeFieldRef = useRef<HTMLInputElement | null>(null);
   const scrollTimersRef = useRef<number[]>([]);
 
   useEffect(() => {
     setExamName(defaultExamName);
   }, [defaultExamName]);
+
+  // Pulihkan draf URL dari sessionStorage bila state sempat kosong setelah re-render
+  useEffect(() => {
+    if (urlInput) {
+      activeUrlRef.current = urlInput;
+      return;
+    }
+    const draft = activeUrlRef.current || getDraftExamUrl();
+    if (draft) {
+      activeUrlRef.current = draft;
+      onChangeUrlInput(draft);
+    }
+  }, [activeUrlRef, onChangeUrlInput, urlInput]);
+
+  const updateDraftValue = useCallback(
+    (nextValue: string) => {
+      activeUrlRef.current = nextValue;
+      saveDraftExamUrl(nextValue);
+      onChangeUrlInput(nextValue);
+      if (errorMsg) {
+        setErrorMsg(null);
+      }
+    },
+    [activeUrlRef, errorMsg, onChangeUrlInput]
+  );
 
   const scrollFieldIntoComfortView = useCallback((el: HTMLInputElement | null) => {
     if (!el) return;
@@ -73,12 +104,31 @@ export const ExamStartForm: React.FC<ExamStartFormProps> = ({
   };
 
   const handleFieldBlur = () => {
+    const domVal = urlFieldRef.current?.value;
+    if (domVal && domVal !== activeUrlRef.current) {
+      updateDraftValue(domVal);
+    }
     activeFieldRef.current = null;
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const result = validateExamUrl(urlInput, t);
+
+    const rawCandidate =
+      urlFieldRef.current?.value?.trim() ||
+      urlInput.trim() ||
+      activeUrlRef.current.trim() ||
+      getDraftExamUrl().trim();
+
+    if (rawCandidate) {
+      activeUrlRef.current = rawCandidate;
+      saveDraftExamUrl(rawCandidate);
+      if (rawCandidate !== urlInput) {
+        onChangeUrlInput(rawCandidate);
+      }
+    }
+
+    const result = validateExamUrl(rawCandidate, t);
     if (!result.isValid) {
       setErrorMsg(result.error ?? t.urlInvalidError);
       return;
@@ -111,6 +161,7 @@ export const ExamStartForm: React.FC<ExamStartFormProps> = ({
         <div className="relative">
           <Link2 className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
+            ref={urlFieldRef}
             id="exam-url-input"
             type="url"
             inputMode="url"
@@ -121,15 +172,29 @@ export const ExamStartForm: React.FC<ExamStartFormProps> = ({
             spellCheck={false}
             value={urlInput}
             onChange={(e) => {
-              onChangeUrlInput(e.target.value);
-              if (errorMsg) setErrorMsg(null);
+              updateDraftValue(e.target.value);
+            }}
+            onInput={(e) => {
+              const val = (e.target as HTMLInputElement).value;
+              if (val !== activeUrlRef.current) {
+                updateDraftValue(val);
+              }
             }}
             onPaste={(e) => {
-              const pasted = e.clipboardData?.getData('text');
+              const pasted =
+                e.clipboardData?.getData('text/plain') ||
+                e.clipboardData?.getData('text') ||
+                '';
               if (pasted) {
                 e.preventDefault();
-                onChangeUrlInput(pasted);
-                if (errorMsg) setErrorMsg(null);
+                updateDraftValue(pasted);
+              } else {
+                window.requestAnimationFrame(() => {
+                  const val = urlFieldRef.current?.value ?? '';
+                  if (val) {
+                    updateDraftValue(val);
+                  }
+                });
               }
             }}
             onKeyDown={(e) => {

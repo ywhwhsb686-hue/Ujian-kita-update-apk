@@ -19,21 +19,28 @@ import android.view.ActionMode;
 import android.view.DisplayCutout;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityManager;
+import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.BridgeWebViewClient;
 import java.util.List;
 
 public class MainActivity extends BridgeActivity {
 
     private boolean examModeActive = false;
     private int targetExamVolume = 10;
+    private WebView examContentWebView = null;
     private final Handler volumeGuardHandler = new Handler(Looper.getMainLooper());
     private final Runnable volumeGuardRunnable = new Runnable() {
         @Override
@@ -50,6 +57,7 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         applyWindowAndWebViewTheme();
+        configureMainWebViewNavigation();
         applyBaseSecurityFlags();
         registerNativeWebBridge();
         registerBackPressGuard();
@@ -69,6 +77,35 @@ public class MainActivity extends BridgeActivity {
                 ws.setJavaScriptEnabled(true);
                 ws.setDomStorageEnabled(true);
             }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void configureMainWebViewNavigation() {
+        try {
+            if (bridge == null) {
+                return;
+            }
+            bridge.setWebViewClient(new BridgeWebViewClient(bridge) {
+                @Override
+                public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                    if (request != null && request.getUrl() != null) {
+                        String scheme = request.getUrl().getScheme();
+                        if ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) {
+                            return false;
+                        }
+                    }
+                    return super.shouldOverrideUrlLoading(view, request);
+                }
+
+                @Override
+                public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                    if (url != null && (url.startsWith("http://") || url.startsWith("https://"))) {
+                        return false;
+                    }
+                    return super.shouldOverrideUrlLoading(view, url);
+                }
+            });
         } catch (Exception ignored) {
         }
     }
@@ -300,7 +337,110 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onDestroy() {
         stopVolumeGuard();
+        closeExamWebViewInternal();
         super.onDestroy();
+    }
+
+    private void openExamWebViewInternal(String url, int topInsetCssPx) {
+        try {
+            if (url == null || url.trim().isEmpty()) {
+                return;
+            }
+            float density = getResources().getDisplayMetrics().density;
+            int topMarginPx = Math.max(0, Math.round(topInsetCssPx * density));
+            int sideMarginPx = Math.round(10 * density);
+
+            if (examContentWebView == null) {
+                examContentWebView = new WebView(this);
+                examContentWebView.setBackgroundColor(Color.WHITE);
+                examContentWebView.setLongClickable(false);
+                examContentWebView.setHapticFeedbackEnabled(false);
+                examContentWebView.setOnLongClickListener(v -> true);
+
+                WebSettings ws = examContentWebView.getSettings();
+                ws.setJavaScriptEnabled(true);
+                ws.setDomStorageEnabled(true);
+                ws.setDatabaseEnabled(true);
+                ws.setSupportMultipleWindows(false);
+                ws.setJavaScriptCanOpenWindowsAutomatically(false);
+                ws.setAllowFileAccess(false);
+                ws.setAllowContentAccess(false);
+                ws.setBuiltInZoomControls(true);
+                ws.setDisplayZoomControls(false);
+
+                CookieManager.getInstance().setAcceptCookie(true);
+                CookieManager.getInstance().setAcceptThirdPartyCookies(examContentWebView, true);
+
+                examContentWebView.setWebViewClient(new WebViewClient() {
+                    @Override
+                    public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                        if (request != null && request.getUrl() != null) {
+                            String scheme = request.getUrl().getScheme();
+                            if ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) {
+                                return false;
+                            }
+                        }
+                        return true;
+                    }
+
+                    @Override
+                    public boolean shouldOverrideUrlLoading(WebView view, String targetUrl) {
+                        if (targetUrl != null && (targetUrl.startsWith("http://") || targetUrl.startsWith("https://"))) {
+                            return false;
+                        }
+                        return true;
+                    }
+                });
+
+                FrameLayout rootContainer = findViewById(android.R.id.content);
+                if (rootContainer != null) {
+                    FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                    );
+                    params.setMargins(sideMarginPx, topMarginPx, sideMarginPx, sideMarginPx);
+                    rootContainer.addView(examContentWebView, params);
+                }
+            } else if (examContentWebView.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+                FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) examContentWebView.getLayoutParams();
+                params.setMargins(sideMarginPx, topMarginPx, sideMarginPx, sideMarginPx);
+                examContentWebView.setLayoutParams(params);
+            }
+
+            examContentWebView.setVisibility(View.VISIBLE);
+            examContentWebView.loadUrl(url.trim());
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void setExamWebViewVisibleInternal(boolean visible) {
+        if (examContentWebView != null) {
+            examContentWebView.setVisibility(visible ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    private void reloadExamWebViewInternal() {
+        if (examContentWebView != null) {
+            examContentWebView.reload();
+        }
+    }
+
+    private void closeExamWebViewInternal() {
+        if (examContentWebView != null) {
+            try {
+                examContentWebView.stopLoading();
+                examContentWebView.clearHistory();
+                examContentWebView.clearFormData();
+                examContentWebView.loadUrl("about:blank");
+                ViewGroup parent = (ViewGroup) examContentWebView.getParent();
+                if (parent != null) {
+                    parent.removeView(examContentWebView);
+                }
+                examContentWebView.destroy();
+            } catch (Exception ignored) {
+            }
+            examContentWebView = null;
+        }
     }
 
     private class ExamNativeBridge {
@@ -438,6 +578,26 @@ public class MainActivity extends BridgeActivity {
             } catch (Exception ignored) {
             }
             return false;
+        }
+
+        @JavascriptInterface
+        public void openExamWebView(String url, int topInsetCssPx) {
+            runOnUiThread(() -> openExamWebViewInternal(url, topInsetCssPx));
+        }
+
+        @JavascriptInterface
+        public void setExamWebViewVisible(boolean visible) {
+            runOnUiThread(() -> setExamWebViewVisibleInternal(visible));
+        }
+
+        @JavascriptInterface
+        public void reloadExamWebView() {
+            runOnUiThread(MainActivity.this::reloadExamWebViewInternal);
+        }
+
+        @JavascriptInterface
+        public void closeExamWebView() {
+            runOnUiThread(MainActivity.this::closeExamWebViewInternal);
         }
     }
 }

@@ -1,12 +1,17 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { AlertTriangle, Lock, ShieldAlert } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Lock, RefreshCw, ShieldAlert } from 'lucide-react';
 import { AppStrings } from '../i18n/translations';
 import { examAlarmAudio } from '../services/alarmAudio';
 import {
   checkNativeFloatingOrMultiWindowRisk,
+  closeNativeExamWebView,
   enterProtectedExamScreen,
   exitProtectedExamScreen,
+  isNativeBridgeAvailable,
+  openNativeExamWebView,
+  reloadNativeExamWebView,
+  setNativeExamWebViewVisible,
 } from '../services/androidBridge';
 import {
   ActiveExamSession,
@@ -16,6 +21,7 @@ import {
   TerminationReason,
 } from '../types/exam';
 import { attachExamSecurityListeners } from '../utils/examSecurityBridge';
+import { validateExamUrl } from '../utils/urlValidator';
 import { TopStatusBar } from './TopStatusBar';
 
 interface ExamSessionViewProps {
@@ -62,9 +68,15 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
 
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [showFirstBackPopup, setShowFirstBackPopup] = useState(false);
+  const [showExitConfirm, setShowExitConfirm] = useState(false);
   const [isAlarmActive, setIsAlarmActive] = useState(false);
   const [isPanicLocked, setIsPanicLocked] = useState(false);
   const [isFloatingBlocked, setIsFloatingBlocked] = useState(false);
+  const [iframeReloadNonce, setIframeReloadNonce] = useState(0);
+  const [usingNativeWebView, setUsingNativeWebView] = useState(false);
+  const examContainerRef = useRef<HTMLElement | null>(null);
+
+  const urlCheck = useMemo(() => validateExamUrl(session.targetUrl), [session.targetUrl]);
 
   const metricsRef = useRef({
     unauthorizedExitAttempts: session.unauthorizedExitAttempts,
@@ -148,6 +160,7 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
       alarmLoop: false,
     }));
     window.getSelection()?.removeAllRanges();
+    closeNativeExamWebView();
     await exitProtectedExamScreen();
     onFinishNormal(buildHistoryRecord(metricsRef.current.lastViolationReason));
   }, [buildHistoryRecord, onFinishNormal, stopAllAlarmsCleanly]);
@@ -321,7 +334,7 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
     }
   }, []);
 
-  // Layar penuh otomatis selama sesi ujian berlangsung
+  // Layar penuh otomatis & sinkronisasi WebView native selama sesi ujian berlangsung
   useEffect(() => {
     enterProtectedExamScreen(true).then(() => {
       if (document.fullscreenElement) {
@@ -329,6 +342,15 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
       }
     });
     examAlarmAudio.primeAudio();
+
+    if (isNativeBridgeAvailable() && session.targetUrl) {
+      const topOffsetCssPx = Math.max(
+        52,
+        Math.round(examContainerRef.current?.getBoundingClientRect().top ?? 58)
+      );
+      const openedNative = openNativeExamWebView(session.targetUrl, topOffsetCssPx);
+      setUsingNativeWebView(openedNative);
+    }
 
     const ensureFullscreenOnInteraction = () => {
       if (!sessionFinalizedRef.current && !document.fullscreenElement) {
@@ -350,10 +372,30 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
       if (bannerTimerRef.current !== null) {
         window.clearTimeout(bannerTimerRef.current);
       }
+      closeNativeExamWebView();
       examAlarmAudio.stopAlarm();
       exitProtectedExamScreen();
     };
-  }, [session.startedAtMs]);
+  }, [session.startedAtMs, session.targetUrl]);
+
+  // Sembunyikan overlay native sementara saat dialog peringatan / kunci layar tampil
+  useEffect(() => {
+    if (!usingNativeWebView) return;
+    const anyModalOpen =
+      showFirstBackPopup ||
+      showExitConfirm ||
+      isPanicLocked ||
+      isFloatingBlocked ||
+      Boolean(sessionState.statusBannerText);
+    setNativeExamWebViewVisible(!anyModalOpen);
+  }, [
+    isFloatingBlocked,
+    isPanicLocked,
+    sessionState.statusBannerText,
+    showExitConfirm,
+    showFirstBackPopup,
+    usingNativeWebView,
+  ]);
 
   // Listener proteksi sesi + blokir salin/tempel/seleksi teks selama ujian
   useEffect(() => {
@@ -526,11 +568,14 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
         elapsedSeconds={elapsedSeconds}
         isAlarmActive={isAlarmActive}
         onPanicLock={() => setIsPanicLocked(true)}
-        onRequestExit={handleNormalExit}
+        onRequestExit={() => setShowExitConfirm(true)}
       />
 
       {/* Kontainer Utama Ujian */}
-      <main className="flex-1 min-h-0 relative m-2.5 sm:m-4 pb-safe app-surface overflow-hidden">
+      <main
+        ref={examContainerRef}
+        className="flex-1 min-h-0 relative m-2.5 sm:m-4 pb-safe app-surface overflow-hidden"
+      >
         <div
           aria-hidden="true"
           onContextMenuCapture={handleContainerCaptureBlock}
@@ -561,16 +606,46 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
           )}
         </AnimatePresence>
 
-        {sessionState.examUrl && !isFloatingBlocked && (
-          <iframe
-            src={sessionState.examUrl}
-            title={sessionState.subjectTitle}
-            onLoad={handleIframeLoad}
-            draggable={false}
-            className="exam-no-select w-full h-full border-0 bg-white"
-            sandbox="allow-scripts allow-forms allow-same-origin allow-popups"
-            allow="fullscreen"
-          />
+        {sessionState.examUrl && !isFloatingBlocked && !usingNativeWebView && (
+          <div className="relative w-full h-full flex flex-col">
+            <iframe
+              key={`${sessionState.examUrl}-${iframeReloadNonce}`}
+              src={sessionState.examUrl}
+              title={sessionState.subjectTitle}
+              onLoad={handleIframeLoad}
+              draggable={false}
+              className="exam-no-select w-full flex-1 border-0 bg-white"
+              sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+              allow="fullscreen"
+            />
+            {urlCheck.mayBlockIframe && (
+              <div className="px-3.5 py-2 border-t border-[var(--divider-subtle)] bg-[var(--standard-surface,#ffffff)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
+                <span className="leading-snug">{t.webIframeFallbackNote}</span>
+                <button
+                  type="button"
+                  onClick={() => setIframeReloadNonce((n) => n + 1)}
+                  className="app-btn-secondary btn-press min-h-[34px] px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>{t.reloadExamBtn}</span>
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {usingNativeWebView && !isFloatingBlocked && (
+          <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center gap-3 text-[var(--text-secondary)]">
+            <p className="text-xs font-mono break-all max-w-md">{sessionState.examUrl}</p>
+            <button
+              type="button"
+              onClick={reloadNativeExamWebView}
+              className="app-btn-secondary btn-press min-h-[38px] px-4 rounded-xl text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>{t.reloadExamBtn}</span>
+            </button>
+          </div>
         )}
 
         {/* Pop-up Back ke-1 (Tepat: "eits mau keluar ya, kunci lagi gih", tanpa alarm) */}
@@ -650,6 +725,60 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
               >
                 {t.unlockPanicBtn}
               </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Dialog Konfirmasi Selesai Ujian */}
+        <AnimatePresence>
+          {showExitConfirm && !isFloatingBlocked && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.15 }}
+              className="absolute inset-0 z-35 flex items-center justify-center p-4 bg-[#14191d]/55 backdrop-blur-sm"
+              role="dialog"
+              aria-modal="true"
+            >
+              <motion.div
+                initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 6 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 4 }}
+                transition={{ duration: shouldReduceMotion ? 0 : 0.16, ease: [0.16, 1, 0.3, 1] }}
+                className="app-surface-elevated w-full max-w-sm p-6 text-center text-[var(--text-primary)] space-y-4"
+              >
+                <div className="w-11 h-11 rounded-2xl bg-[var(--accent-soft-tint)] border border-[var(--accent-soft-border)] text-[var(--accent-primary)] flex items-center justify-center mx-auto">
+                  <CheckCircle2 className="w-5 h-5" />
+                </div>
+                <div className="space-y-1.5">
+                  <h2 className="theme-heading text-base font-bold text-[var(--text-primary)]">
+                    {t.exitConfirmTitle}
+                  </h2>
+                  <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                    {t.exitConfirmDesc}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowExitConfirm(false)}
+                    className="app-btn-secondary btn-press flex-1 min-h-[42px] px-3 rounded-xl text-xs font-semibold cursor-pointer"
+                  >
+                    {t.continueExamBtn}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowExitConfirm(false);
+                      handleNormalExit();
+                    }}
+                    className="app-btn-primary btn-press flex-1 min-h-[42px] px-3 rounded-xl text-xs font-semibold cursor-pointer"
+                  >
+                    {t.exitConfirmBtn}
+                  </button>
+                </div>
+              </motion.div>
             </motion.div>
           )}
         </AnimatePresence>

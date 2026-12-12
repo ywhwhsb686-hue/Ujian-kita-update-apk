@@ -75,6 +75,12 @@ export interface AppStrings {
   panicOverlayTitle: string;
   panicOverlayDesc: string;
   unlockPanicBtn: string;
+  exitConfirmTitle: string;
+  exitConfirmDesc: string;
+  exitConfirmBtn: string;
+  continueExamBtn: string;
+  reloadExamBtn: string;
+  webIframeFallbackNote: string;
   // Histori Pengerjaan
   historyTitle: string;
   historySubtitle: string;
@@ -274,6 +280,14 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     panicOverlayTitle: 'Layar Dikunci Sementara',
     panicOverlayDesc: 'Tampilan soal disembunyikan sementara selama mode kunci layar aktif.',
     unlockPanicBtn: 'Buka Kunci Layar',
+    exitConfirmTitle: 'Akhiri Sesi Ujian?',
+    exitConfirmDesc:
+      'Pastikan seluruh jawaban sudah dikirim. Tautan soal akan dihapus otomatis dan sesi ini dikunci setelah keluar.',
+    exitConfirmBtn: 'Ya, Selesai Ujian',
+    continueExamBtn: 'Lanjutkan Ujian',
+    reloadExamBtn: 'Muat Ulang Halaman',
+    webIframeFallbackNote:
+      'Jika halaman ujian tidak tampil di pratinjau web karena pembatasan situs (iframe), halaman akan dimuat penuh di WebView APK Android.',
     historyTitle: 'Histori Pengerjaan',
     historySubtitle:
       'Catatan jam pengerjaan dan integritas sesi tanpa menyimpan tautan soal.',
@@ -478,6 +492,14 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     panicOverlayTitle: 'Screen Temporarily Locked',
     panicOverlayDesc: 'Exam content is temporarily hidden behind the lock screen.',
     unlockPanicBtn: 'Unlock Screen',
+    exitConfirmTitle: 'Finish Exam Session?',
+    exitConfirmDesc:
+      'Make sure your answers are submitted. The exam link will be cleared and this session will be locked once you exit.',
+    exitConfirmBtn: 'Yes, Finish Exam',
+    continueExamBtn: 'Continue Exam',
+    reloadExamBtn: 'Reload Page',
+    webIframeFallbackNote:
+      'If the exam site restricts iframe embedding in web preview, it loads directly inside the Android APK WebView.',
     historyTitle: 'Histori Pengerjaan',
     historySubtitle:
       'Session timestamps and integrity summary stored without any exam URLs.',

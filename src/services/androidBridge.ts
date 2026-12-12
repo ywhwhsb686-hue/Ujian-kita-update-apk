@@ -36,6 +36,10 @@ export interface NativeAndroidExamInterface {
   hasOverlayRisk?: () => boolean;
   isInMultiWindowMode?: () => boolean;
   collapseStatusBar?: () => void;
+  openExamWebView?: (url: string, topInsetCssPx: number) => void;
+  setExamWebViewVisible?: (visible: boolean) => void;
+  reloadExamWebView?: () => void;
+  closeExamWebView?: () => void;
 }
 
 export interface DeviceSecurityReadiness {
@@ -196,4 +200,40 @@ export function checkNativeFloatingOrMultiWindowRisk(): boolean {
     return true;
   }
   return false;
+}
+
+export function openNativeExamWebView(url: string, topInsetCssPx: number): boolean {
+  if (window.AndroidExamBridge?.openExamWebView) {
+    try {
+      window.AndroidExamBridge.openExamWebView(url, Math.max(0, Math.round(topInsetCssPx)));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+export function setNativeExamWebViewVisible(visible: boolean): void {
+  try {
+    window.AndroidExamBridge?.setExamWebViewVisible?.(visible);
+  } catch {
+    // Abaikan
+  }
+}
+
+export function reloadNativeExamWebView(): void {
+  try {
+    window.AndroidExamBridge?.reloadExamWebView?.();
+  } catch {
+    // Abaikan
+  }
+}
+
+export function closeNativeExamWebView(): void {
+  try {
+    window.AndroidExamBridge?.closeExamWebView?.();
+  } catch {
+    // Abaikan
+  }
 }

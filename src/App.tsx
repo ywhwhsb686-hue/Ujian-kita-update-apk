@@ -40,6 +40,13 @@ import {
   ExamHistoryRecord,
   ExamSettings,
 } from './types/exam';
+import {
+  clearCompletedExamSession,
+  getActiveExamSession,
+  getDraftExamUrl,
+  saveDraftExamUrl,
+  startActiveExamSession,
+} from './utils/examSessionStore';
 import { validateExamUrl } from './utils/urlValidator';
 
 export default function App() {
@@ -54,7 +61,8 @@ export default function App() {
     loadHistory()
   );
 
-  const [urlInput, setUrlInput] = useState('');
+  const [urlInput, setUrlInput] = useState<string>(() => getDraftExamUrl());
+  const urlInputRef = useRef<string>(urlInput);
   const [isQrOpen, setIsQrOpen] = useState(false);
   const [pendingExamPayload, setPendingExamPayload] = useState<{
     sessionTitle: string;
@@ -64,7 +72,18 @@ export default function App() {
     () => getDeviceSecurityReadiness().accessibilityReady
   );
   const [accessibilityWebNotice, setAccessibilityWebNotice] = useState<string | null>(null);
-  const [activeSession, setActiveSession] = useState<ActiveExamSession | null>(null);
+  const [activeSession, setActiveSession] = useState<ActiveExamSession | null>(() => {
+    const stored = getActiveExamSession();
+    if (!stored) return null;
+    return {
+      id: `exam_${stored.startedAt}_restored`,
+      sessionTitle: stored.examName,
+      targetUrl: stored.url,
+      startedAtMs: stored.startedAt,
+      unauthorizedExitAttempts: 0,
+      statusBarOrScreenExitAttempts: 0,
+    };
+  });
   const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
 
   const [sessionAlert, setSessionAlert] = useState<{
@@ -334,16 +353,23 @@ export default function App() {
     saveSettings(next);
   }, []);
 
+  const handleChangeUrlInput = useCallback((nextValue: string) => {
+    urlInputRef.current = nextValue;
+    saveDraftExamUrl(nextValue);
+    setUrlInput(nextValue);
+  }, []);
+
   const handleStartExam = useCallback(
-    (payload: { sessionTitle: string; targetUrl: string }) => {
+    (payload: { sessionTitle: string; targetUrl: string; startedAtMs?: number }) => {
       setSessionAlert(null);
       setIsKeyboardOpen(false);
       window.getSelection()?.removeAllRanges();
+      const stored = startActiveExamSession(payload.targetUrl, payload.sessionTitle);
       setActiveSession({
-        id: `exam_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-        sessionTitle: payload.sessionTitle,
-        targetUrl: payload.targetUrl,
-        startedAtMs: Date.now(),
+        id: `exam_${stored.startedAt}_${Math.random().toString(36).slice(2, 7)}`,
+        sessionTitle: stored.examName,
+        targetUrl: stored.url,
+        startedAtMs: payload.startedAtMs ?? stored.startedAt,
         unauthorizedExitAttempts: 0,
         statusBarOrScreenExitAttempts: 0,
       });
@@ -355,6 +381,8 @@ export default function App() {
     (payload: { sessionTitle: string; targetUrl: string }) => {
       setSessionAlert(null);
       setIsKeyboardOpen(false);
+      urlInputRef.current = payload.targetUrl;
+      saveDraftExamUrl(payload.targetUrl);
       setAccessibilityWebNotice(null);
       setAccessibilityReady(getDeviceSecurityReadiness().accessibilityReady);
       setPendingExamPayload(payload);
@@ -375,20 +403,54 @@ export default function App() {
   }, [t.accessibilityWebNotice]);
 
   const handleConfirmExamConsent = useCallback(() => {
-    if (!pendingExamPayload) return;
-    const payload = pendingExamPayload;
+    const candidateRaw =
+      pendingExamPayload?.targetUrl?.trim() ||
+      urlInput.trim() ||
+      urlInputRef.current.trim() ||
+      getDraftExamUrl().trim();
+    const sessionTitle =
+      pendingExamPayload?.sessionTitle?.trim() || settings.defaultSessionTitle;
+
+    const check = validateExamUrl(candidateRaw, t);
+    if (!check.isValid) {
+      setPendingExamPayload(null);
+      setSessionAlert({
+        type: 'warning',
+        text: check.error || t.urlInvalidError,
+      });
+      return;
+    }
+
+    if (isUrlSessionCompleted(check.normalizedUrl)) {
+      setPendingExamPayload(null);
+      setSessionAlert({
+        type: 'warning',
+        text: t.sessionLockedCompletedError,
+      });
+      return;
+    }
+
     setPendingExamPayload(null);
     setAccessibilityWebNotice(null);
     examAlarmAudio.primeAudio();
-    handleStartExam(payload);
-  }, [handleStartExam, pendingExamPayload]);
+    handleStartExam({
+      sessionTitle,
+      targetUrl: check.normalizedUrl,
+    });
+  }, [
+    handleStartExam,
+    pendingExamPayload,
+    settings.defaultSessionTitle,
+    t,
+    urlInput,
+  ]);
 
   const handleQrDetected = useCallback(
     (decodedText: string) => {
       setIsQrOpen(false);
       const check = validateExamUrl(decodedText, t);
       if (!check.isValid) {
-        setUrlInput(decodedText);
+        handleChangeUrlInput(decodedText);
         setSessionAlert({
           type: 'warning',
           text: check.error || t.urlInvalidError,
@@ -397,7 +459,8 @@ export default function App() {
       }
 
       if (isUrlSessionCompleted(check.normalizedUrl)) {
-        setUrlInput('');
+        clearCompletedExamSession();
+        handleChangeUrlInput('');
         setSessionAlert({
           type: 'warning',
           text: t.sessionLockedCompletedError,
@@ -405,16 +468,21 @@ export default function App() {
         return;
       }
 
-      setUrlInput(decodedText);
+      handleChangeUrlInput(decodedText);
       handleRequestExamConsent({
         sessionTitle: settings.defaultSessionTitle,
         targetUrl: check.normalizedUrl,
       });
     },
-    [handleRequestExamConsent, settings.defaultSessionTitle, t]
+    [
+      handleChangeUrlInput,
+      handleRequestExamConsent,
+      settings.defaultSessionTitle,
+      t,
+    ]
   );
 
-  // Auto-hapus link soal, kunci sesi agar tidak bisa dimasuki ulang, matikan alarm, dan rapikan scroll
+  // Auto-hapus link soal HANYA setelah siswa menekan Selesai Ujian, kunci sesi, matikan alarm, dan rapikan scroll
   const handleFinishNormal = useCallback(
     (record: ExamHistoryRecord) => {
       examAlarmAudio.stopAlarm();
@@ -424,8 +492,9 @@ export default function App() {
       }
       const updated = appendHistoryRecord(record);
       setHistoryRecords(updated);
+      clearCompletedExamSession();
       setActiveSession(null);
-      setUrlInput('');
+      handleChangeUrlInput('');
       setActiveTab('riwayat');
       lenisRef.current?.scrollTo(0, { immediate: true });
       window.scrollTo({ top: 0, behavior: 'auto' });
@@ -434,10 +503,10 @@ export default function App() {
         text: t.sessionEndedNormal,
       });
     },
-    [activeSession?.targetUrl, t.sessionEndedNormal]
+    [activeSession?.targetUrl, handleChangeUrlInput, t.sessionEndedNormal]
   );
 
-  // Catat pelanggaran, kunci sesi selesai, dan langsung kosongkan link soal dari input
+  // Catat pelanggaran selama sesi aktif tanpa menghapus draf/sesi sampai sesi benar-benar berakhir
   const handleRecordViolation = useCallback(
     (record: ExamHistoryRecord) => {
       if (activeSession?.targetUrl) {
@@ -445,7 +514,6 @@ export default function App() {
       }
       const updated = appendHistoryRecord(record);
       setHistoryRecords(updated);
-      setUrlInput('');
     },
     [activeSession?.targetUrl]
   );
@@ -456,8 +524,9 @@ export default function App() {
     if (activeSession?.targetUrl) {
       markUrlSessionCompleted(activeSession.targetUrl);
     }
+    clearCompletedExamSession();
     setActiveSession(null);
-    setUrlInput('');
+    handleChangeUrlInput('');
     setActiveTab('riwayat');
     lenisRef.current?.scrollTo(0, { immediate: true });
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -465,7 +534,7 @@ export default function App() {
       type: 'warning',
       text: t.severeViolationLogged,
     });
-  }, [activeSession?.targetUrl, t.severeViolationLogged]);
+  }, [activeSession?.targetUrl, handleChangeUrlInput, t.severeViolationLogged]);
 
   const handleClearHistory = useCallback(() => {
     const res = clearHistoryIfUnlocked();
@@ -652,7 +721,8 @@ export default function App() {
                     onStartExam={handleRequestExamConsent}
                     onOpenQrScanner={() => setIsQrOpen(true)}
                     urlInput={urlInput}
-                    onChangeUrlInput={setUrlInput}
+                    urlRef={urlInputRef}
+                    onChangeUrlInput={handleChangeUrlInput}
                   />
                 )}
 

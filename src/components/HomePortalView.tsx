@@ -13,6 +13,7 @@ interface HomePortalViewProps {
   }) => void;
   onOpenQrScanner: () => void;
   urlInput: string;
+  urlRef?: React.MutableRefObject<string>;
   onChangeUrlInput: (next: string) => void;
 }
 
@@ -22,6 +23,7 @@ export const HomePortalView: React.FC<HomePortalViewProps> = ({
   onStartExam,
   onOpenQrScanner,
   urlInput,
+  urlRef,
   onChangeUrlInput,
 }) => {
   const isLiquid = settings.uiStyle === 'liquid_glass';
@@ -46,6 +48,7 @@ export const HomePortalView: React.FC<HomePortalViewProps> = ({
           <ExamStartForm
             defaultExamName={settings.defaultSessionTitle}
             urlInput={urlInput}
+            urlRef={urlRef}
             onChangeUrlInput={onChangeUrlInput}
             t={t}
             onStartExam={onStartExam}
