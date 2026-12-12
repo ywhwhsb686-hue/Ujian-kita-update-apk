@@ -9,7 +9,14 @@ export type UiStyleMode =
   | 'autumn'
   | 'robot'
   | 'retro';
-export type ColorPaletteId = 'sage_sand' | 'terracotta_cream' | 'slate_mint';
+export type ColorPaletteId =
+  | 'sage_sand'
+  | 'terracotta_cream'
+  | 'slate_mint'
+  | 'emerald'
+  | 'indigo'
+  | 'amber'
+  | 'slate';
 
 export type TerminationReason =
   | 'normal'

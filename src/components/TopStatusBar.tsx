@@ -120,12 +120,23 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
       ? `${battery.levelPercent}% (${t.batterySimSuffix})`
       : `${battery.levelPercent}%`;
 
+  const cutoutCssPx =
+    cutoutPx > 0
+      ? Math.min(
+          48,
+          Math.max(
+            4,
+            Math.round(cutoutPx / (typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1)) + 2
+          )
+        )
+      : 0;
+
   return (
     <header
-      className={`app-topbar safe-top-bar sticky top-0 z-40 w-full transition-colors duration-200 ${
+      className={`app-topbar safe-top-bar top-status-header sticky top-0 z-40 w-full transition-colors duration-200 ${
         isScrolled ? 'shadow-[0_6px_20px_-10px_rgba(20,32,28,0.18)]' : ''
       }`}
-      style={cutoutPx > 0 ? { paddingTop: `${cutoutPx}px` } : undefined}
+      style={cutoutCssPx > 0 ? { paddingTop: `${cutoutCssPx}px` } : undefined}
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-12 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">

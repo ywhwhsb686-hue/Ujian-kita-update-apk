@@ -39,6 +39,7 @@ import java.util.List;
 public class MainActivity extends BridgeActivity {
 
     private boolean examModeActive = false;
+    private long examSessionEnteredAtMs = 0L;
     private int targetExamVolume = 10;
     private WebView examContentWebView = null;
     private final Handler volumeGuardHandler = new Handler(Looper.getMainLooper());
@@ -149,6 +150,11 @@ public class MainActivity extends BridgeActivity {
 
     public void setExamLockState(boolean active, int minVolumeLevel) {
         this.examModeActive = active;
+        if (active) {
+            this.examSessionEnteredAtMs = System.currentTimeMillis();
+        } else {
+            this.examSessionEnteredAtMs = 0L;
+        }
         if (minVolumeLevel > 0) {
             this.targetExamVolume = minVolumeLevel;
         }
@@ -302,6 +308,10 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
+    private boolean isWithinEntryGracePeriod() {
+        return examModeActive && (System.currentTimeMillis() - examSessionEnteredAtMs) < 2500L;
+    }
+
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
@@ -309,6 +319,12 @@ public class MainActivity extends BridgeActivity {
             enableImmersiveFullScreen();
             enforceExamVolume();
         } else if (!hasFocus && examModeActive) {
+            if (isWithinEntryGracePeriod()) {
+                return;
+            }
+            if (examContentWebView != null && examContentWebView.hasFocus()) {
+                return;
+            }
             notifyWebViolation("window_focus_lost");
         }
     }
@@ -316,7 +332,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onPause() {
         super.onPause();
-        if (examModeActive) {
+        if (examModeActive && !isWithinEntryGracePeriod()) {
             notifyWebViolation("app_paused");
         }
     }
@@ -330,7 +346,9 @@ public class MainActivity extends BridgeActivity {
             enableImmersiveFullScreen();
             tryStartLockTaskSafe();
             enforceExamVolume();
-            notifyWebViolation("app_resumed_during_exam");
+            if (!isWithinEntryGracePeriod()) {
+                notifyWebViolation("app_resumed_during_exam");
+            }
         }
     }
 
@@ -348,7 +366,7 @@ public class MainActivity extends BridgeActivity {
             }
             float density = getResources().getDisplayMetrics().density;
             int topMarginPx = Math.max(0, Math.round(topInsetCssPx * density));
-            int sideMarginPx = Math.round(10 * density);
+            int sideMarginPx = Math.round(6 * density);
 
             if (examContentWebView == null) {
                 examContentWebView = new WebView(this);

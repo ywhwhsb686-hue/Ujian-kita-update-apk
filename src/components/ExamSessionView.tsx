@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { AlertTriangle, CheckCircle2, Lock, RefreshCw, ShieldAlert } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Lock, ShieldAlert } from 'lucide-react';
 import { AppStrings } from '../i18n/translations';
 import { examAlarmAudio } from '../services/alarmAudio';
 import {
@@ -10,7 +10,6 @@ import {
   exitProtectedExamScreen,
   isNativeBridgeAvailable,
   openNativeExamWebView,
-  reloadNativeExamWebView,
   setNativeExamWebViewVisible,
 } from '../services/androidBridge';
 import {
@@ -21,7 +20,7 @@ import {
   TerminationReason,
 } from '../types/exam';
 import { attachExamSecurityListeners } from '../utils/examSecurityBridge';
-import { validateExamUrl } from '../utils/urlValidator';
+import { shouldTriggerExamViolation } from '../utils/examSessionGuard';
 import { TopStatusBar } from './TopStatusBar';
 
 interface ExamSessionViewProps {
@@ -72,11 +71,9 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
   const [isAlarmActive, setIsAlarmActive] = useState(false);
   const [isPanicLocked, setIsPanicLocked] = useState(false);
   const [isFloatingBlocked, setIsFloatingBlocked] = useState(false);
-  const [iframeReloadNonce, setIframeReloadNonce] = useState(0);
   const [usingNativeWebView, setUsingNativeWebView] = useState(false);
   const examContainerRef = useRef<HTMLElement | null>(null);
-
-  const urlCheck = useMemo(() => validateExamUrl(session.targetUrl), [session.targetUrl]);
+  const examEnteredAtRef = useRef<number>(Date.now());
 
   const metricsRef = useRef({
     unauthorizedExitAttempts: session.unauthorizedExitAttempts,
@@ -336,6 +333,7 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
 
   // Layar penuh otomatis & sinkronisasi WebView native selama sesi ujian berlangsung
   useEffect(() => {
+    examEnteredAtRef.current = Date.now();
     enterProtectedExamScreen(true).then(() => {
       if (document.fullscreenElement) {
         wasFullscreenEnteredRef.current = true;
@@ -343,13 +341,23 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
     });
     examAlarmAudio.primeAudio();
 
+    const settleBaselineTimer = window.setTimeout(() => {
+      initialViewportRef.current = {
+        width: window.innerWidth,
+        height: window.innerHeight,
+      };
+    }, 900);
+
+    let nativeOpenRaf = 0;
     if (isNativeBridgeAvailable() && session.targetUrl) {
-      const topOffsetCssPx = Math.max(
-        52,
-        Math.round(examContainerRef.current?.getBoundingClientRect().top ?? 58)
-      );
-      const openedNative = openNativeExamWebView(session.targetUrl, topOffsetCssPx);
-      setUsingNativeWebView(openedNative);
+      nativeOpenRaf = window.requestAnimationFrame(() => {
+        const topOffsetCssPx = Math.max(
+          48,
+          Math.round(examContainerRef.current?.getBoundingClientRect().top ?? 54)
+        );
+        const openedNative = openNativeExamWebView(session.targetUrl, topOffsetCssPx);
+        setUsingNativeWebView(openedNative);
+      });
     }
 
     const ensureFullscreenOnInteraction = () => {
@@ -367,6 +375,10 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
     }, 1000);
 
     return () => {
+      window.clearTimeout(settleBaselineTimer);
+      if (nativeOpenRaf) {
+        window.cancelAnimationFrame(nativeOpenRaf);
+      }
       window.removeEventListener('pointerdown', ensureFullscreenOnInteraction);
       window.clearInterval(timer);
       if (bannerTimerRef.current !== null) {
@@ -426,7 +438,13 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
     };
 
     const onVisibilityChange = () => {
-      if (document.hidden && !sessionFinalizedRef.current) {
+      if (sessionFinalizedRef.current) return;
+      if (
+        shouldTriggerExamViolation(
+          { examStartedAt: examEnteredAtRef.current, gracePeriodMs: 2500 },
+          'visibilitychange'
+        )
+      ) {
         handleHomeOrScreenExit();
       }
     };
@@ -434,6 +452,9 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
     const onFullscreenChange = () => {
       if (document.fullscreenElement) {
         wasFullscreenEnteredRef.current = true;
+        return;
+      }
+      if (Date.now() - examEnteredAtRef.current < 2500) {
         return;
       }
       if (wasFullscreenEnteredRef.current && !sessionFinalizedRef.current) {
@@ -449,14 +470,21 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
       blurTimerRef.current = window.setTimeout(() => {
         blurTimerRef.current = null;
         if (sessionFinalizedRef.current) return;
-        if (typeof document.hasFocus === 'function' && !document.hasFocus()) {
+        if (
+          shouldTriggerExamViolation(
+            { examStartedAt: examEnteredAtRef.current, gracePeriodMs: 2500 },
+            'window_blur'
+          )
+        ) {
           handleHomeOrScreenExit();
         }
-      }, 80);
+      }, 120);
     };
 
     const syncFloatingRisk = () => {
-      if (sessionFinalizedRef.current) return;
+      if (sessionFinalizedRef.current || Date.now() - examEnteredAtRef.current < 2500) {
+        return;
+      }
       if (isViewportFloatingRisk()) {
         handleFloatingAppDetected();
       } else if (isFloatingBlockedRef.current) {
@@ -479,22 +507,67 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
       if (touch && touch.clientY - topTouchStartYRef.current > 28) {
         topTouchStartYRef.current = null;
         window.AndroidExamBridge?.collapseStatusBar?.();
-        handleHomeOrScreenExit();
+        if (Date.now() - examEnteredAtRef.current >= 2500) {
+          handleHomeOrScreenExit();
+        }
       }
     };
 
     window.onAndroidBackPressed = () => handleBackPressAttempt();
-    window.onAndroidHomeOrRecentPressed = () => handleHomeOrScreenExit();
-    window.onAndroidFloatingAppDetected = () => handleFloatingAppDetected();
-    window.onAndroidMultiWindowDetected = () => handleFloatingAppDetected();
-    window.onAndroidLockTaskExited = () => handleHomeOrScreenExit();
-    window.onAndroidStatusBarPulled = () => handleHomeOrScreenExit();
+    window.onAndroidHomeOrRecentPressed = () => {
+      if (
+        shouldTriggerExamViolation(
+          { examStartedAt: examEnteredAtRef.current, gracePeriodMs: 2500 },
+          'native_pause'
+        )
+      ) {
+        handleHomeOrScreenExit();
+      }
+    };
+    window.onAndroidFloatingAppDetected = () => {
+      if (Date.now() - examEnteredAtRef.current >= 2500) {
+        handleFloatingAppDetected();
+      }
+    };
+    window.onAndroidMultiWindowDetected = () => {
+      if (Date.now() - examEnteredAtRef.current >= 2500) {
+        handleFloatingAppDetected();
+      }
+    };
+    window.onAndroidLockTaskExited = () => {
+      if (
+        shouldTriggerExamViolation(
+          { examStartedAt: examEnteredAtRef.current, gracePeriodMs: 2500 },
+          'native_focus_lost'
+        )
+      ) {
+        handleHomeOrScreenExit();
+      }
+    };
+    window.onAndroidStatusBarPulled = () => {
+      if (Date.now() - examEnteredAtRef.current >= 2500) {
+        handleHomeOrScreenExit();
+      }
+    };
 
     const detachNativeBridge = attachExamSecurityListeners(
       () => !sessionFinalizedRef.current,
       {
-        onViolation: () => {
-          handleHomeOrScreenExit();
+        onViolation: (reason) => {
+          const mappedSource =
+            reason === 'visibility_hidden'
+              ? 'visibilitychange'
+              : reason === 'app_paused' || reason === 'app_resumed_during_exam'
+              ? 'native_pause'
+              : 'native_focus_lost';
+          if (
+            shouldTriggerExamViolation(
+              { examStartedAt: examEnteredAtRef.current, gracePeriodMs: 2500 },
+              mappedSource
+            )
+          ) {
+            handleHomeOrScreenExit();
+          }
         },
       }
     );
@@ -559,7 +632,7 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
       onPasteCapture={handleContainerCaptureBlock}
       onSelectCapture={handleContainerCaptureBlock}
       onDragStartCapture={handleContainerCaptureBlock}
-      className="exam-no-select fixed inset-0 z-30 flex flex-col overflow-hidden"
+      className="exam-no-select exam-workspace-full fixed inset-0 z-30 flex flex-col overflow-hidden"
     >
       <TopStatusBar
         title={sessionState.subjectTitle}
@@ -571,10 +644,10 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
         onRequestExit={() => setShowExitConfirm(true)}
       />
 
-      {/* Kontainer Utama Ujian */}
+      {/* Kontainer Utama Ujian Full-Screen Anti-Poni */}
       <main
         ref={examContainerRef}
-        className="flex-1 min-h-0 relative m-2.5 sm:m-4 pb-safe app-surface overflow-hidden"
+        className="flex-1 min-h-0 relative m-1.5 sm:m-2.5 pb-safe app-surface overflow-hidden"
       >
         <div
           aria-hidden="true"
@@ -607,45 +680,22 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
         </AnimatePresence>
 
         {sessionState.examUrl && !isFloatingBlocked && !usingNativeWebView && (
-          <div className="relative w-full h-full flex flex-col">
-            <iframe
-              key={`${sessionState.examUrl}-${iframeReloadNonce}`}
-              src={sessionState.examUrl}
-              title={sessionState.subjectTitle}
-              onLoad={handleIframeLoad}
-              draggable={false}
-              className="exam-no-select w-full flex-1 border-0 bg-white"
-              sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox"
-              allow="fullscreen"
-            />
-            {urlCheck.mayBlockIframe && (
-              <div className="px-3.5 py-2 border-t border-[var(--divider-subtle)] bg-[var(--standard-surface,#ffffff)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
-                <span className="leading-snug">{t.webIframeFallbackNote}</span>
-                <button
-                  type="button"
-                  onClick={() => setIframeReloadNonce((n) => n + 1)}
-                  className="app-btn-secondary btn-press min-h-[34px] px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
-                >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  <span>{t.reloadExamBtn}</span>
-                </button>
-              </div>
-            )}
-          </div>
+          <iframe
+            src={sessionState.examUrl}
+            title={sessionState.subjectTitle}
+            onLoad={handleIframeLoad}
+            draggable={false}
+            className="exam-no-select w-full h-full border-0 bg-white"
+            sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+            allow="fullscreen"
+          />
         )}
 
         {usingNativeWebView && !isFloatingBlocked && (
-          <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center gap-3 text-[var(--text-secondary)]">
-            <p className="text-xs font-mono break-all max-w-md">{sessionState.examUrl}</p>
-            <button
-              type="button"
-              onClick={reloadNativeExamWebView}
-              className="app-btn-secondary btn-press min-h-[38px] px-4 rounded-xl text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span>{t.reloadExamBtn}</span>
-            </button>
-          </div>
+          <div
+            aria-hidden="true"
+            className="w-full h-full bg-white"
+          />
         )}
 
         {/* Pop-up Back ke-1 (Tepat: "eits mau keluar ya, kunci lagi gih", tanpa alarm) */}

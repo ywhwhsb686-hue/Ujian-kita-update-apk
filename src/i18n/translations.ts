@@ -147,6 +147,14 @@ export interface AppStrings {
   paletteTerracottaCreamDesc: string;
   paletteSlateMint: string;
   paletteSlateMintDesc: string;
+  paletteEmerald: string;
+  paletteEmeraldDesc: string;
+  paletteIndigo: string;
+  paletteIndigoDesc: string;
+  paletteAmber: string;
+  paletteAmberDesc: string;
+  paletteSlate: string;
+  paletteSlateDesc: string;
   // Bahasa
   languageLabel: string;
   languageDesc: string;
@@ -208,20 +216,20 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     batterySimSuffix: 'Sim',
     panicLockBtn: 'Kunci Layar',
     exitBtn: 'Selesai',
-    homeHeading: 'Halo, semangat ya ujiannya!',
+    homeHeading: 'Masuk Ruang Ujian',
     homeSubtitle:
-      'Pilih salah satu cara di bawah ini untuk masuk ke mode ujian layar penuh yang aman.',
+      'Tempel link soal dari pengawas atau pindai QR untuk memulai ujian.',
     sessionTitleLabel: 'Nama Ujian (Opsional)',
     sessionTitlePlaceholder: 'Contoh: Penilaian Akhir Semester',
     examUrlLabel: 'Link Soal Ujian',
     examUrlHelper:
-      'Tempel atau ketik tautan soal ujian dari guru atau pengawas pada kolom berikut.',
+      'Masukkan atau tempel tautan soal di bawah ini.',
     examUrlPlaceholder: 'Tempel link ujian di sini (https://...)',
-    startExamBtn: 'Masuk Sesi Ujian',
+    startExamBtn: 'Masuk Ujian',
     qrSectionTitle: 'Scan QR Soal Ujian',
     qrSectionDesc:
-      'Punya kartu atau gambar kode QR dari pengawas? Pindai langsung melalui kamera atau galeri.',
-    scanQrBtn: 'Buka Pemindai QR',
+      'Punya kartu atau gambar QR soal dari pengawas? Pindai langsung lewat kamera atau galeri.',
+    scanQrBtn: 'Scan QR Soal Ujian',
     protocolNote:
       'Tautan soal akan dihapus otomatis setelah ujian selesai. Sesi yang sudah selesai dikunci hingga diberikan tautan atau kode QR baru.',
     urlEmptyError: 'Masukkan tautan soal ujian terlebih dahulu.',
@@ -350,13 +358,21 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     styleRetro: 'Klasik Retro',
     styleRetroDesc: 'Nuansa kertas gading, tinta hijau tua, dan tipografi editorial klasik.',
     paletteLabel: 'Variasi Aksen Warna',
-    paletteDesc: 'Penyesuaian warna lembut untuk mode Liquid Glass dan UI Biasa.',
+    paletteDesc: 'Pilih kombinasi aksen warna rapi untuk seluruh antarmuka (tanpa mengubah font).',
     paletteSageSand: 'Soft Sage & Sand',
     paletteSageSandDesc: 'Hijau sage tenang dengan krem pasir hangat.',
     paletteTerracottaCream: 'Warm Terracotta & Cream',
     paletteTerracottaCreamDesc: 'Terakota hangat lembut dengan gading krem.',
     paletteSlateMint: 'Calm Slate & Mint',
     paletteSlateMintDesc: 'Abu kebiruan sejuk dengan mint lembut.',
+    paletteEmerald: 'Emerald & Sky',
+    paletteEmeraldDesc: 'Zamrud segar dipadukan biru langit jernih.',
+    paletteIndigo: 'Indigo & Rose',
+    paletteIndigoDesc: 'Nila modern dengan sentuhan rose elegan.',
+    paletteAmber: 'Amber & Crimson',
+    paletteAmberDesc: 'Kuning amber hangat dengan aksen crimson tegas.',
+    paletteSlate: 'Slate & Neutral',
+    paletteSlateDesc: 'Abu batu netral berkarakter formal dan bersih.',
     languageLabel: 'Bahasa Antarmuka',
     languageDesc:
       'Perubahan bahasa langsung diterapkan pada seluruh menu dan pesan peringatan.',
@@ -421,20 +437,20 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     batterySimSuffix: 'Sim',
     panicLockBtn: 'Lock Screen',
     exitBtn: 'Finish',
-    homeHeading: 'Halo, semangat ya ujiannya!',
+    homeHeading: 'Enter Exam Room',
     homeSubtitle:
-      'Choose one of the options below to enter protected fullscreen exam mode right away.',
+      'Paste your exam link below or scan a QR code from your proctor to begin.',
     sessionTitleLabel: 'Exam Title (Optional)',
     sessionTitlePlaceholder: 'Example: Final Semester Assessment',
     examUrlLabel: 'Link Soal Ujian',
     examUrlHelper:
-      'Paste or type the exam link from your teacher or proctor in the field below.',
+      'Paste or type your exam link in the field below.',
     examUrlPlaceholder: 'Paste exam link here (https://...)',
-    startExamBtn: 'Start Exam Session',
+    startExamBtn: 'Enter Exam',
     qrSectionTitle: 'Scan QR Soal Ujian',
     qrSectionDesc:
-      'Have a printed or image QR code from your proctor? Scan it directly via camera or gallery.',
-    scanQrBtn: 'Open QR Scanner',
+      'Have a printed or image QR code from your proctor? Scan it via camera or gallery.',
+    scanQrBtn: 'Scan Exam QR',
     protocolNote:
       'Exam links are auto-cleared on finish. Completed sessions remain locked until a new link or new QR code is provided.',
     urlEmptyError: 'Please enter an exam link first.',
@@ -558,14 +574,22 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     styleRobotDesc: 'Precision steel-gray industrial aesthetic with crisp structural lines.',
     styleRetro: 'Retro Classic',
     styleRetroDesc: 'Warm ivory paper, deep forest ink, and classic editorial typography.',
-    paletteLabel: 'Accent Color Variation',
-    paletteDesc: 'Soft palette refinements for Liquid Glass and Standard UI modes.',
+    paletteLabel: 'Accent Color Combination',
+    paletteDesc: 'Select a refined color accent combination across the interface (fonts unchanged).',
     paletteSageSand: 'Soft Sage & Sand',
     paletteSageSandDesc: 'Calm sage green with warm sand neutrals.',
     paletteTerracottaCream: 'Warm Terracotta & Cream',
     paletteTerracottaCreamDesc: 'Muted terracotta with warm ivory cream.',
     paletteSlateMint: 'Calm Slate & Mint',
     paletteSlateMintDesc: 'Cool slate blue with gentle mint tones.',
+    paletteEmerald: 'Emerald & Sky',
+    paletteEmeraldDesc: 'Crisp emerald paired with clear sky blue.',
+    paletteIndigo: 'Indigo & Rose',
+    paletteIndigoDesc: 'Modern indigo paired with refined rose.',
+    paletteAmber: 'Amber & Crimson',
+    paletteAmberDesc: 'Warm amber paired with bold crimson.',
+    paletteSlate: 'Slate & Neutral',
+    paletteSlateDesc: 'Clean formal slate charcoal neutral tones.',
     languageLabel: 'Interface Language',
     languageDesc: 'Language updates immediately across all menus, logs, and alerts.',
     languageIdDesc: 'Indonesian school exam interface.',

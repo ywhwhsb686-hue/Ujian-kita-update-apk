@@ -305,6 +305,30 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       desc: t.paletteSlateMintDesc,
       swatches: ['#3b5b75', '#d9eae3', '#4e7569'],
     },
+    {
+      id: 'emerald',
+      name: t.paletteEmerald,
+      desc: t.paletteEmeraldDesc,
+      swatches: ['#0f766e', '#0284c7', '#dcebe8'],
+    },
+    {
+      id: 'indigo',
+      name: t.paletteIndigo,
+      desc: t.paletteIndigoDesc,
+      swatches: ['#4338ca', '#be185d', '#e2e3f2'],
+    },
+    {
+      id: 'amber',
+      name: t.paletteAmber,
+      desc: t.paletteAmberDesc,
+      swatches: ['#b45309', '#991b1b', '#efe6dc'],
+    },
+    {
+      id: 'slate',
+      name: t.paletteSlate,
+      desc: t.paletteSlateDesc,
+      swatches: ['#1e293b', '#475569', '#e2e8f0'],
+    },
   ];
 
   const activeThemeName =
@@ -584,7 +608,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         </p>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                         {paletteOptions.map((pal) => {
                           const selected = settings.colorPalette === pal.id;
                           return (

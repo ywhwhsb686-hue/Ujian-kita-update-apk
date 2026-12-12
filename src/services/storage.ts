@@ -38,7 +38,16 @@ export const DEFAULT_SETTINGS: ExamSettings = {
 };
 
 function parsePalette(val: unknown): ColorPaletteId {
-  if (val === 'terracotta_cream' || val === 'slate_mint') return val;
+  if (
+    val === 'terracotta_cream' ||
+    val === 'slate_mint' ||
+    val === 'emerald' ||
+    val === 'indigo' ||
+    val === 'amber' ||
+    val === 'slate'
+  ) {
+    return val;
+  }
   return 'sage_sand';
 }
 

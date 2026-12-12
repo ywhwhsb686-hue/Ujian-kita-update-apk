@@ -547,6 +547,7 @@ export default function App() {
     <div
       data-ui-style={settings.uiStyle}
       data-palette={settings.colorPalette}
+      data-accent={settings.colorPalette}
       className={`app-shell exam-no-select min-h-[100dvh] flex flex-col relative overflow-x-clip ${
         settings.uiStyle === 'liquid_glass'
           ? 'ui-style-glass'
@@ -604,7 +605,9 @@ export default function App() {
             >
               <div
                 className={`app-surface ${
-                  settings.uiStyle === 'liquid_glass' ? 'liquid-glass-surface !rounded-full' : ''
+                  settings.uiStyle === 'liquid_glass'
+                    ? 'liquid-glass-surface liquid-glass-luminous !rounded-full'
+                    : ''
                 } grid grid-cols-3 items-center gap-1 p-1.5`}
               >
                 {navItems.map((item) => {
@@ -656,7 +659,7 @@ export default function App() {
                 title={t.scanShortcutLabel}
                 className={`app-surface btn-press min-h-[48px] px-4 ${
                   settings.uiStyle === 'liquid_glass'
-                    ? 'liquid-glass-surface !rounded-full'
+                    ? 'liquid-glass-surface liquid-glass-luminous !rounded-full'
                     : 'rounded-xl'
                 } text-xs font-semibold text-[var(--accent-primary)] flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer`}
               >
@@ -756,7 +759,7 @@ export default function App() {
                 className="bottom-nav--liquid fixed-bottom-nav md:hidden"
               >
                 <div className="max-w-lg mx-auto w-full flex items-center gap-2.5">
-                  <div ref={liquidDockRef} className="liquid-dock">
+                  <div ref={liquidDockRef} className="liquid-dock liquid-glass-luminous">
                     <span
                       ref={liquidThumbRef}
                       aria-hidden="true"
@@ -804,7 +807,7 @@ export default function App() {
                     onClick={() => setIsQrOpen(true)}
                     aria-label={t.scanShortcutLabel}
                     title={t.scanShortcutLabel}
-                    className="liquid-scan-btn cursor-pointer"
+                    className="liquid-scan-btn liquid-glass-luminous cursor-pointer"
                   >
                     <QrCode className="w-5 h-5 relative z-10" strokeWidth={2} />
                   </motion.button>
