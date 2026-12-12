@@ -40,12 +40,7 @@ jobs:
           fi
 
       - name: Install dependencies
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci --legacy-peer-deps
-          else
-            npm install --legacy-peer-deps
-          fi
+        run: npm install --legacy-peer-deps
 
       - name: Build web bundle (dist)
         run: npm run build
@@ -100,14 +95,18 @@ jobs:
 
           # Pastikan ikon launcher Android APK identik dengan public/assets/app-icon.png tanpa sudut hitam
           if [ -f "public/assets/app-icon.png" ]; then
-            python3 - <<'PY'
-          import os, subprocess, sys
+            PY_BIN="python3"
+            if ! python3 -c "from PIL import Image, ImageDraw" >/dev/null 2>&1; then
+              if python3 -m venv /tmp/pil-venv 2>/dev/null && /tmp/pil-venv/bin/pip install --quiet pillow; then
+                PY_BIN="/tmp/pil-venv/bin/python"
+              else
+                sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil
+              fi
+            fi
+            "$PY_BIN" - <<'PY'
+          import os
           from collections import deque
-          try:
-              from PIL import Image, ImageDraw
-          except ImportError:
-              subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "pillow"])
-              from PIL import Image, ImageDraw
+          from PIL import Image, ImageDraw
 
           src = Image.open("public/assets/app-icon.png").convert("RGBA")
           w, h = src.size
@@ -174,6 +173,9 @@ jobs:
           PY
           fi
 
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
       # Catatan: Penguncian bilah status (status bar) dan blokir floating app / split screen
       # di level sistem Android dijalankan oleh lapisan native Android (MainActivity / AndroidManifest)
       # di dalam folder android/ saat APK berjalan di perangkat.
@@ -186,6 +188,7 @@ jobs:
             yes | sdkmanager --licenses > /dev/null 2>&1 || true
           fi
           cd android
+          chmod +x gradlew
           ./gradlew assembleDebug --stacktrace --no-daemon
 
       - name: Verify debug APK
