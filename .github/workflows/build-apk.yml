@@ -173,23 +173,30 @@ jobs:
           PY
           fi
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Setup Android SDK & Licenses
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          if [ ! -d "$SDK_ROOT" ]; then
+            SDK_ROOT="/usr/local/lib/android/sdk"
+          fi
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "PATH=$SDK_ROOT/cmdline-tools/latest/bin:$SDK_ROOT/platform-tools:$PATH" >> "$GITHUB_ENV"
+          mkdir -p "$SDK_ROOT/licenses"
+          SDKMANAGER_BIN="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER_BIN" ] && command -v sdkmanager >/dev/null 2>&1; then
+            SDKMANAGER_BIN="$(command -v sdkmanager)"
+          fi
+          if [ -x "$SDKMANAGER_BIN" ]; then
+            yes | "$SDKMANAGER_BIN" --sdk_root="$SDK_ROOT" --licenses > /dev/null 2>&1 || true
+          fi
 
       # Catatan: Penguncian bilah status (status bar) dan blokir floating app / split screen
       # di level sistem Android dijalankan oleh lapisan native Android (MainActivity / AndroidManifest)
       # di dalam folder android/ saat APK berjalan di perangkat.
       - name: Build debug APK
-        run: |
-          set -e
-          if [ -n "${ANDROID_HOME:-}" ] && [ -x "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" ]; then
-            yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
-          elif command -v sdkmanager >/dev/null 2>&1; then
-            yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          fi
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace --no-daemon
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew assembleDebug --stacktrace --no-daemon
 
       - name: Verify debug APK
         id: verify_apk
