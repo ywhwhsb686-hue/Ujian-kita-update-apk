@@ -1,0 +1,659 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AlertTriangle, Lock, ShieldAlert } from 'lucide-react';
+import { AppStrings } from '../i18n/translations';
+import { examAlarmAudio } from '../services/alarmAudio';
+import {
+  checkNativeFloatingOrMultiWindowRisk,
+  enterProtectedExamScreen,
+  exitProtectedExamScreen,
+} from '../services/androidBridge';
+import {
+  ActiveExamSession,
+  ExamHistoryRecord,
+  ExamSessionState,
+  ExamSettings,
+  TerminationReason,
+} from '../types/exam';
+import { attachExamSecurityListeners } from '../utils/examSecurityBridge';
+import { TopStatusBar } from './TopStatusBar';
+
+interface ExamSessionViewProps {
+  session: ActiveExamSession;
+  settings: ExamSettings;
+  t: AppStrings;
+  onFinishNormal: (record: ExamHistoryRecord) => void;
+  onRecordViolation: (record: ExamHistoryRecord) => void;
+  onCompleteAfterViolation: () => void;
+}
+
+const SCREEN_EXIT_EXACT_MESSAGE = 'TERDETEKSI KELUAR LAYAR, TINDAKAN AKAN DI REKAM';
+
+function handleScreenExitDetected(
+  state: ExamSessionState,
+  triggerAlarm: (seconds: 5 | 10, loop: boolean) => void
+): ExamSessionState {
+  if (!state.isActive) return state;
+  triggerAlarm(10, true);
+  return {
+    ...state,
+    statusBannerText: SCREEN_EXIT_EXACT_MESSAGE,
+    alarmDurationSec: 10,
+    alarmLoop: true,
+  };
+}
+
+export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
+  session,
+  t,
+  onFinishNormal,
+}) => {
+  const shouldReduceMotion = useReducedMotion();
+
+  const [sessionState, setSessionState] = useState<ExamSessionState>(() => ({
+    isActive: true,
+    subjectTitle: session.sessionTitle,
+    examUrl: session.targetUrl,
+    backPressCount: 0,
+    statusBannerText: null,
+    alarmDurationSec: 0,
+    alarmLoop: false,
+  }));
+
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [showFirstBackPopup, setShowFirstBackPopup] = useState(false);
+  const [isAlarmActive, setIsAlarmActive] = useState(false);
+  const [isPanicLocked, setIsPanicLocked] = useState(false);
+  const [isFloatingBlocked, setIsFloatingBlocked] = useState(false);
+
+  const metricsRef = useRef({
+    unauthorizedExitAttempts: session.unauthorizedExitAttempts,
+    statusBarOrScreenExitAttempts: session.statusBarOrScreenExitAttempts,
+    lastViolationReason: 'normal' as TerminationReason,
+  });
+
+  const sessionStateRef = useRef(sessionState);
+  sessionStateRef.current = sessionState;
+
+  const isFloatingBlockedRef = useRef(isFloatingBlocked);
+  isFloatingBlockedRef.current = isFloatingBlocked;
+
+  const sessionFinalizedRef = useRef(false);
+  const wasFullscreenEnteredRef = useRef(false);
+  const bannerTimerRef = useRef<number | null>(null);
+  const blurTimerRef = useRef<number | null>(null);
+  const lastScreenExitAtRef = useRef<number>(0);
+  const lastFloatingEventAtRef = useRef<number>(0);
+  const topTouchStartYRef = useRef<number | null>(null);
+  const initialViewportRef = useRef({
+    width: typeof window !== 'undefined' ? window.innerWidth : 1024,
+    height: typeof window !== 'undefined' ? window.innerHeight : 768,
+  });
+
+  const buildHistoryRecord = useCallback(
+    (reason: TerminationReason): ExamHistoryRecord => {
+      const endedAtMs = Date.now();
+      const durationSeconds = Math.max(
+        1,
+        Math.round((endedAtMs - session.startedAtMs) / 1000)
+      );
+      return {
+        id: session.id,
+        sessionTitle: session.sessionTitle,
+        startedAt: new Date(session.startedAtMs).toISOString(),
+        endedAt: new Date(endedAtMs).toISOString(),
+        durationSeconds,
+        unauthorizedExitAttempts: metricsRef.current.unauthorizedExitAttempts,
+        statusBarOrScreenExitAttempts: metricsRef.current.statusBarOrScreenExitAttempts,
+        terminationReason: reason,
+      };
+    },
+    [session.id, session.sessionTitle, session.startedAtMs]
+  );
+
+  const stopAllAlarmsCleanly = useCallback(() => {
+    examAlarmAudio.stopAlarm();
+    setIsAlarmActive(false);
+    setSessionState((prev) => ({
+      ...prev,
+      statusBannerText: null,
+      alarmDurationSec: 0,
+      alarmLoop: false,
+    }));
+    if (bannerTimerRef.current !== null) {
+      window.clearTimeout(bannerTimerRef.current);
+      bannerTimerRef.current = null;
+    }
+  }, []);
+
+  /**
+   * Sesi hanya berakhir saat pengguna menekan tombol Selesai.
+   * Link soal langsung dikosongkan total dari state aktif agar tidak bisa disalin ulang.
+   */
+  const handleNormalExit = useCallback(async () => {
+    if (sessionFinalizedRef.current) return;
+    sessionFinalizedRef.current = true;
+
+    if (blurTimerRef.current !== null) {
+      window.clearTimeout(blurTimerRef.current);
+      blurTimerRef.current = null;
+    }
+    stopAllAlarmsCleanly();
+    setSessionState((prev) => ({
+      ...prev,
+      isActive: false,
+      examUrl: '',
+      statusBannerText: null,
+      alarmDurationSec: 0,
+      alarmLoop: false,
+    }));
+    window.getSelection()?.removeAllRanges();
+    await exitProtectedExamScreen();
+    onFinishNormal(buildHistoryRecord(metricsRef.current.lastViolationReason));
+  }, [buildHistoryRecord, onFinishNormal, stopAllAlarmsCleanly]);
+
+  const isViewportFloatingRisk = useCallback((): boolean => {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const activeTag = document.activeElement?.tagName;
+    const isSoftKeyboardLikely =
+      activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'IFRAME';
+
+    const widthDropped = w < initialViewportRef.current.width * 0.82;
+    const heightDroppedNonKeyboard =
+      !isSoftKeyboardLikely && h < initialViewportRef.current.height * 0.72;
+    const isPipActive = Boolean(document.pictureInPictureElement);
+
+    return (
+      widthDropped ||
+      heightDroppedNonKeyboard ||
+      isPipActive ||
+      checkNativeFloatingOrMultiWindowRisk()
+    );
+  }, []);
+
+  /**
+   * Aturan Tombol Back Bertingkat:
+   * - Back ke-1: pop-up tepat "eits mau keluar ya, kunci lagi gih" TANPA alarm.
+   * - Back ke-2+: bunyikan alarm peringatan 5 detik + pesan singkat.
+   */
+  const handleBackPressAttempt = useCallback(() => {
+    if (sessionFinalizedRef.current || isPanicLocked || isFloatingBlockedRef.current) return;
+
+    examAlarmAudio.primeAudio();
+    metricsRef.current.unauthorizedExitAttempts += 1;
+
+    const nextBackCount = sessionStateRef.current.backPressCount + 1;
+    setSessionState((prev) => ({
+      ...prev,
+      backPressCount: prev.backPressCount + 1,
+    }));
+
+    if (nextBackCount === 1) {
+      setShowFirstBackPopup(true);
+      return;
+    }
+
+    setShowFirstBackPopup(false);
+    setIsAlarmActive(true);
+    setSessionState((prev) => ({
+      ...prev,
+      statusBannerText: SCREEN_EXIT_EXACT_MESSAGE,
+      alarmDurationSec: 5,
+      alarmLoop: false,
+    }));
+
+    if (bannerTimerRef.current !== null) {
+      window.clearTimeout(bannerTimerRef.current);
+    }
+    bannerTimerRef.current = window.setTimeout(() => {
+      setSessionState((prev) => ({
+        ...prev,
+        statusBannerText: null,
+        alarmDurationSec: 0,
+      }));
+    }, 5200);
+
+    examAlarmAudio.playBackWarning5s(() => {
+      if (bannerTimerRef.current !== null) {
+        window.clearTimeout(bannerTimerRef.current);
+        bannerTimerRef.current = null;
+      }
+      setIsAlarmActive(false);
+      setSessionState((prev) => ({
+        ...prev,
+        statusBannerText: null,
+        alarmDurationSec: 0,
+      }));
+    });
+  }, [isPanicLocked]);
+
+  /**
+   * Aturan Keluar Layar / Tombol Home / Pindah Aplikasi:
+   * Tampilkan tepat "TERDETEKSI KELUAR LAYAR, TINDAKAN AKAN DI REKAM" + alarm 10 detik loop
+   * selama layar belum kembali/terkunci lagi.
+   */
+  const handleHomeOrScreenExit = useCallback(() => {
+    if (sessionFinalizedRef.current) return;
+
+    const now = Date.now();
+    if (now - lastScreenExitAtRef.current < 1200) {
+      return;
+    }
+    lastScreenExitAtRef.current = now;
+
+    examAlarmAudio.primeAudio();
+    metricsRef.current.statusBarOrScreenExitAttempts += 1;
+    if (metricsRef.current.lastViolationReason === 'normal') {
+      metricsRef.current.lastViolationReason = 'screen_exit';
+    }
+    setIsAlarmActive(true);
+
+    if (bannerTimerRef.current !== null) {
+      window.clearTimeout(bannerTimerRef.current);
+      bannerTimerRef.current = null;
+    }
+
+    const triggerAlarm10sLoop = (_seconds: 5 | 10, _loop: boolean) => {
+      const isStillAway = () => {
+        if (sessionFinalizedRef.current) return false;
+        const hidden = document.hidden;
+        const unfocused = typeof document.hasFocus === 'function' && !document.hasFocus();
+        return hidden || unfocused || isFloatingBlockedRef.current;
+      };
+
+      examAlarmAudio.playScreenExit10s(isStillAway, () => {
+        setIsAlarmActive(false);
+        setSessionState((prev) => ({
+          ...prev,
+          statusBannerText: null,
+          alarmDurationSec: 0,
+          alarmLoop: false,
+        }));
+      });
+    };
+
+    setSessionState((prev) => handleScreenExitDetected(prev, triggerAlarm10sLoop));
+  }, []);
+
+  /**
+   * Deteksi Floating App / Split Screen / PiP Otomatis:
+   * Mengamankan soal (menutupi iframe) dan membunyikan alarm 10 detik loop
+   * sampai layar penuh kembali normal atau peserta menekan Selesai.
+   */
+  const handleFloatingAppDetected = useCallback(() => {
+    if (sessionFinalizedRef.current) return;
+
+    const now = Date.now();
+    if (now - lastFloatingEventAtRef.current < 1500 && isFloatingBlockedRef.current) {
+      return;
+    }
+    lastFloatingEventAtRef.current = now;
+
+    metricsRef.current.unauthorizedExitAttempts += 1;
+    metricsRef.current.lastViolationReason = 'floating_app';
+    setShowFirstBackPopup(false);
+    setIsFloatingBlocked(true);
+    handleHomeOrScreenExit();
+  }, [handleHomeOrScreenExit]);
+
+  const handleContainerCaptureBlock = useCallback((e: React.SyntheticEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+  }, []);
+
+  const handleIframeLoad = useCallback((e: React.SyntheticEvent<HTMLIFrameElement>) => {
+    try {
+      const doc = e.currentTarget.contentDocument;
+      if (!doc) return;
+      const style = doc.createElement('style');
+      style.textContent =
+        '*, *::before, *::after { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }';
+      doc.head?.appendChild(style);
+      const blockInner = (ev: Event) => ev.preventDefault();
+      doc.addEventListener('contextmenu', blockInner, true);
+      doc.addEventListener('copy', blockInner, true);
+      doc.addEventListener('cut', blockInner, true);
+      doc.addEventListener('selectstart', blockInner, true);
+      doc.addEventListener('dragstart', blockInner, true);
+    } catch {
+      // Konten lintas-domain dikelola penuh oleh pembungkus luar & WebView native Android.
+    }
+  }, []);
+
+  // Layar penuh otomatis selama sesi ujian berlangsung
+  useEffect(() => {
+    enterProtectedExamScreen(true).then(() => {
+      if (document.fullscreenElement) {
+        wasFullscreenEnteredRef.current = true;
+      }
+    });
+    examAlarmAudio.primeAudio();
+
+    const ensureFullscreenOnInteraction = () => {
+      if (!sessionFinalizedRef.current && !document.fullscreenElement) {
+        enterProtectedExamScreen(true);
+      }
+    };
+
+    window.addEventListener('pointerdown', ensureFullscreenOnInteraction, { passive: true });
+
+    const timer = window.setInterval(() => {
+      if (!sessionFinalizedRef.current) {
+        setElapsedSeconds(Math.max(0, Math.floor((Date.now() - session.startedAtMs) / 1000)));
+      }
+    }, 1000);
+
+    return () => {
+      window.removeEventListener('pointerdown', ensureFullscreenOnInteraction);
+      window.clearInterval(timer);
+      if (bannerTimerRef.current !== null) {
+        window.clearTimeout(bannerTimerRef.current);
+      }
+      examAlarmAudio.stopAlarm();
+      exitProtectedExamScreen();
+    };
+  }, [session.startedAtMs]);
+
+  // Listener proteksi sesi + blokir salin/tempel/seleksi teks selama ujian
+  useEffect(() => {
+    window.history.pushState({ examGuard: true }, '', window.location.href);
+
+    const onPopState = () => {
+      window.history.pushState({ examGuard: true }, '', window.location.href);
+      handleBackPressAttempt();
+    };
+
+    const blockAction = (e: Event) => {
+      e.preventDefault();
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        handleBackPressAttempt();
+        return;
+      }
+
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        ['c', 'x', 'v', 'a', 's', 'p', 'u'].includes(e.key.toLowerCase())
+      ) {
+        e.preventDefault();
+      }
+    };
+
+    const onVisibilityChange = () => {
+      if (document.hidden && !sessionFinalizedRef.current) {
+        handleHomeOrScreenExit();
+      }
+    };
+
+    const onFullscreenChange = () => {
+      if (document.fullscreenElement) {
+        wasFullscreenEnteredRef.current = true;
+        return;
+      }
+      if (wasFullscreenEnteredRef.current && !sessionFinalizedRef.current) {
+        handleHomeOrScreenExit();
+        enterProtectedExamScreen(true);
+      }
+    };
+
+    const onWindowBlur = () => {
+      if (blurTimerRef.current !== null) {
+        window.clearTimeout(blurTimerRef.current);
+      }
+      blurTimerRef.current = window.setTimeout(() => {
+        blurTimerRef.current = null;
+        if (sessionFinalizedRef.current) return;
+        if (typeof document.hasFocus === 'function' && !document.hasFocus()) {
+          handleHomeOrScreenExit();
+        }
+      }, 80);
+    };
+
+    const syncFloatingRisk = () => {
+      if (sessionFinalizedRef.current) return;
+      if (isViewportFloatingRisk()) {
+        handleFloatingAppDetected();
+      } else if (isFloatingBlockedRef.current) {
+        setIsFloatingBlocked(false);
+      }
+    };
+
+    const onTouchStart = (e: TouchEvent) => {
+      const touch = e.touches[0];
+      if (touch && touch.clientY <= 28) {
+        topTouchStartYRef.current = touch.clientY;
+      } else {
+        topTouchStartYRef.current = null;
+      }
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (topTouchStartYRef.current === null || sessionFinalizedRef.current) return;
+      const touch = e.touches[0];
+      if (touch && touch.clientY - topTouchStartYRef.current > 28) {
+        topTouchStartYRef.current = null;
+        window.AndroidExamBridge?.collapseStatusBar?.();
+        handleHomeOrScreenExit();
+      }
+    };
+
+    window.onAndroidBackPressed = () => handleBackPressAttempt();
+    window.onAndroidHomeOrRecentPressed = () => handleHomeOrScreenExit();
+    window.onAndroidFloatingAppDetected = () => handleFloatingAppDetected();
+    window.onAndroidMultiWindowDetected = () => handleFloatingAppDetected();
+    window.onAndroidLockTaskExited = () => handleHomeOrScreenExit();
+    window.onAndroidStatusBarPulled = () => handleHomeOrScreenExit();
+
+    const detachNativeBridge = attachExamSecurityListeners(
+      () => !sessionFinalizedRef.current,
+      {
+        onViolation: () => {
+          handleHomeOrScreenExit();
+        },
+      }
+    );
+
+    const nativeCheck = window.setInterval(syncFloatingRisk, 1500);
+
+    window.addEventListener('popstate', onPopState);
+    window.addEventListener('keydown', onKeyDown);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    window.addEventListener('blur', onWindowBlur);
+    window.addEventListener('resize', syncFloatingRisk);
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
+    document.addEventListener('contextmenu', blockAction, true);
+    document.addEventListener('copy', blockAction, true);
+    document.addEventListener('cut', blockAction, true);
+    document.addEventListener('paste', blockAction, true);
+    document.addEventListener('selectstart', blockAction, true);
+    document.addEventListener('dragstart', blockAction, true);
+
+    return () => {
+      detachNativeBridge();
+      window.clearInterval(nativeCheck);
+      if (blurTimerRef.current !== null) {
+        window.clearTimeout(blurTimerRef.current);
+        blurTimerRef.current = null;
+      }
+      window.removeEventListener('popstate', onPopState);
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      document.removeEventListener('fullscreenchange', onFullscreenChange);
+      window.removeEventListener('blur', onWindowBlur);
+      window.removeEventListener('resize', syncFloatingRisk);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+      document.removeEventListener('contextmenu', blockAction, true);
+      document.removeEventListener('copy', blockAction, true);
+      document.removeEventListener('cut', blockAction, true);
+      document.removeEventListener('paste', blockAction, true);
+      document.removeEventListener('selectstart', blockAction, true);
+      document.removeEventListener('dragstart', blockAction, true);
+      delete window.onAndroidBackPressed;
+      delete window.onAndroidHomeOrRecentPressed;
+      delete window.onAndroidFloatingAppDetected;
+      delete window.onAndroidMultiWindowDetected;
+      delete window.onAndroidLockTaskExited;
+      delete window.onAndroidStatusBarPulled;
+    };
+  }, [
+    handleBackPressAttempt,
+    handleFloatingAppDetected,
+    handleHomeOrScreenExit,
+    isViewportFloatingRisk,
+  ]);
+
+  return (
+    <div
+      onContextMenuCapture={handleContainerCaptureBlock}
+      onCopyCapture={handleContainerCaptureBlock}
+      onCutCapture={handleContainerCaptureBlock}
+      onPasteCapture={handleContainerCaptureBlock}
+      onSelectCapture={handleContainerCaptureBlock}
+      onDragStartCapture={handleContainerCaptureBlock}
+      className="exam-no-select fixed inset-0 z-30 flex flex-col overflow-hidden"
+    >
+      <TopStatusBar
+        title={sessionState.subjectTitle}
+        t={t}
+        isExamActive={true}
+        elapsedSeconds={elapsedSeconds}
+        isAlarmActive={isAlarmActive}
+        onPanicLock={() => setIsPanicLocked(true)}
+        onRequestExit={handleNormalExit}
+      />
+
+      {/* Kontainer Utama Ujian */}
+      <main className="flex-1 min-h-0 relative m-2.5 sm:m-4 pb-safe app-surface overflow-hidden">
+        <div
+          aria-hidden="true"
+          onContextMenuCapture={handleContainerCaptureBlock}
+          className="absolute top-0 left-0 right-0 h-2.5 z-20 bg-transparent"
+        />
+
+        {/* Peringatan Singkat Tanpa Tombol Hentikan Alarm */}
+        <AnimatePresence>
+          {sessionState.statusBannerText && !isPanicLocked && !isFloatingBlocked && (
+            <motion.div
+              initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.16 }}
+              className="absolute top-2.5 left-2.5 right-2.5 sm:top-3 sm:left-4 sm:right-4 z-25 pointer-events-none"
+            >
+              <div
+                role="alert"
+                className="app-surface-elevated max-w-2xl mx-auto rounded-xl px-4 py-2.5 flex items-center justify-center gap-2.5 text-xs sm:text-sm border border-[var(--danger-border)] text-[var(--danger-text)] text-center"
+                style={{ backgroundColor: 'var(--banner-bg)' }}
+              >
+                <AlertTriangle className="w-4 h-4 text-[var(--danger-text)] shrink-0" />
+                <span className="font-bold tracking-wide leading-snug">
+                  {sessionState.statusBannerText}
+                </span>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {sessionState.examUrl && !isFloatingBlocked && (
+          <iframe
+            src={sessionState.examUrl}
+            title={sessionState.subjectTitle}
+            onLoad={handleIframeLoad}
+            draggable={false}
+            className="exam-no-select w-full h-full border-0 bg-white"
+            sandbox="allow-scripts allow-forms allow-same-origin allow-popups"
+            allow="fullscreen"
+          />
+        )}
+
+        {/* Pop-up Back ke-1 (Tepat: "eits mau keluar ya, kunci lagi gih", tanpa alarm) */}
+        <AnimatePresence>
+          {showFirstBackPopup && !isPanicLocked && !isFloatingBlocked && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.16 }}
+              className="absolute inset-0 z-30 flex items-center justify-center p-4 bg-[#14191d]/45 backdrop-blur-sm"
+              role="dialog"
+              aria-modal="true"
+            >
+              <motion.div
+                initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95, y: 6 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95, y: 4 }}
+                transition={{ duration: shouldReduceMotion ? 0 : 0.18, ease: [0.16, 1, 0.3, 1] }}
+                className="app-surface-elevated w-full max-w-sm p-6 text-center text-[var(--text-primary)]"
+              >
+                <div className="w-11 h-11 rounded-2xl bg-[var(--warning-bg)] text-[var(--warning-text)] flex items-center justify-center mx-auto mb-3">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <p className="text-base font-semibold leading-snug">
+                  {t.backPopupExactText}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setShowFirstBackPopup(false)}
+                  className="app-btn-primary btn-press mt-5 w-full min-h-[44px] px-4 rounded-xl text-sm font-semibold cursor-pointer"
+                >
+                  {t.backPopupContinueBtn}
+                </button>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Layar Perlindungan Otomatis Saat Floating App / Split Screen Aktif (Tanpa Tombol Hentikan Alarm) */}
+        <AnimatePresence>
+          {isFloatingBlocked && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 z-40 bg-[#2d1a1a]/92 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center text-white"
+            >
+              <div className="w-14 h-14 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center mb-4">
+                <ShieldAlert className="w-7 h-7 text-[#f5b7b7]" />
+              </div>
+              <h2 className="text-lg sm:text-xl font-bold tracking-wide max-w-md">
+                {SCREEN_EXIT_EXACT_MESSAGE}
+              </h2>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Layar Panic Lock */}
+        <AnimatePresence>
+          {isPanicLocked && !isFloatingBlocked && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 z-30 bg-[#1e2422]/88 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center text-white"
+            >
+              <Lock className="w-9 h-9 text-[#e8cf9b] mb-3" />
+              <h2 className="text-xl font-semibold">{t.panicOverlayTitle}</h2>
+              <p className="text-sm text-[#d4dbd7] max-w-md mt-1.5 leading-relaxed">
+                {t.panicOverlayDesc}
+              </p>
+              <button
+                type="button"
+                onClick={() => setIsPanicLocked(false)}
+                className="btn-press mt-5 min-h-[44px] px-5 rounded-xl bg-white text-[#1e2422] text-sm font-semibold cursor-pointer"
+              >
+                {t.unlockPanicBtn}
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </main>
+    </div>
+  );
+};

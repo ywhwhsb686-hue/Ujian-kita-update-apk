@@ -1,0 +1,288 @@
+name: Build Android APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-apk:
+    name: Build Ujian Kita - ExamBrowser Debug APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Setup Java (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Verify Java environment
+        run: |
+          java -version
+          echo "JAVA_HOME=$JAVA_HOME"
+          JAVA_MAJOR=$(java -version 2>&1 | awk -F '"' '/version/ {print $2}' | awk -F '.' '{if ($1 == "1") print $2; else print $1}')
+          if [ -z "$JAVA_MAJOR" ] || [ "$JAVA_MAJOR" -lt 17 ]; then
+            echo "Java 17 atau lebih baru diperlukan (terdeteksi: $JAVA_MAJOR)."
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --legacy-peer-deps
+          else
+            npm install --legacy-peer-deps
+          fi
+
+      - name: Build web bundle (dist)
+        run: npm run build
+
+      - name: Initialize & sync Capacitor Android
+        env:
+          CAP_TELEMETRY_DISABLED: '1'
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+          chmod +x android/gradlew
+
+      - name: Sync native MainActivity, AndroidManifest, styles, and APK launcher icons
+        run: |
+          set -e
+          mkdir -p android/app/src/main/java/com/rwnt/ujiankita/exambrowser
+          mkdir -p android/app/src/main/res/values
+          mkdir -p android/app/src/main/res/mipmap-anydpi-v26
+
+          cp android-native/app/src/main/java/com/rwnt/ujiankita/exambrowser/MainActivity.java \
+            android/app/src/main/java/com/rwnt/ujiankita/exambrowser/MainActivity.java
+          cp android-native/app/src/main/AndroidManifest.xml \
+            android/app/src/main/AndroidManifest.xml
+          cp android-native/app/src/main/res/values/styles.xml \
+            android/app/src/main/res/values/styles.xml
+
+          cat <<'XML' > android/app/src/main/res/values/strings.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="app_name">Ujian Kita - ExamBrowser</string>
+              <string name="title_activity_main">Ujian Kita - ExamBrowser</string>
+              <string name="package_name">com.rwnt.ujiankita.exambrowser</string>
+              <string name="custom_url_scheme">com.rwnt.ujiankita.exambrowser</string>
+          </resources>
+          XML
+
+          # Hapus fallback vector drawable bawaan agar adaptive icon selalu memakai PNG ikon terbaru
+          rm -f android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml
+          rm -f android/app/src/main/res/drawable/ic_launcher_background.xml
+
+          cat <<'XML' > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_launcher_background" />
+              <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+          </adaptive-icon>
+          XML
+          cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml \
+            android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+
+          # Pastikan ikon launcher Android APK identik dengan public/assets/app-icon.png tanpa sudut hitam
+          if [ -f "public/assets/app-icon.png" ]; then
+            python3 - <<'PY'
+          import os, subprocess, sys
+          from collections import deque
+          try:
+              from PIL import Image, ImageDraw
+          except ImportError:
+              subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "pillow"])
+              from PIL import Image, ImageDraw
+
+          src = Image.open("public/assets/app-icon.png").convert("RGBA")
+          w, h = src.size
+          px_data = src.load()
+
+          # Flood-fill sudut gelap dari tepi luar agar background squircle tidak menyisakan sudut hitam
+          visited = bytearray(w * h)
+          q = deque()
+          for sx, sy in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
+              q.append((sx, sy))
+              visited[sy * w + sx] = 1
+
+          while q:
+              x, y = q.popleft()
+              r, g, b, a = px_data[x, y]
+              if r < 42 and g < 42 and b < 42:
+                  px_data[x, y] = (r, g, b, 0)
+                  for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                      if 0 <= nx < w and 0 <= ny < h:
+                          idx = ny * w + nx
+                          if not visited[idx]:
+                              visited[idx] = 1
+                              q.append((nx, ny))
+
+          bbox = src.getbbox()
+          if bbox:
+              src = src.crop(bbox)
+
+          res_dir = "android/app/src/main/res"
+          sizes = {
+              "mdpi": (48, 108, 76),
+              "hdpi": (72, 162, 114),
+              "xhdpi": (96, 216, 152),
+              "xxhdpi": (144, 324, 228),
+              "xxxhdpi": (192, 432, 304),
+          }
+          for density, (px, fg_size, inner_size) in sizes.items():
+              out_dir = os.path.join(res_dir, f"mipmap-{density}")
+              os.makedirs(out_dir, exist_ok=True)
+
+              legacy = src.resize((px, px), Image.Resampling.LANCZOS)
+              legacy.save(os.path.join(out_dir, "ic_launcher.png"), format="PNG")
+
+              round_bg = Image.new("RGBA", (px, px), (245, 222, 192, 255))
+              round_inner = src.resize((int(px * 0.88), int(px * 0.88)), Image.Resampling.LANCZOS)
+              r_off = (px - round_inner.width) // 2
+              round_bg.paste(round_inner, (r_off, r_off), round_inner)
+              mask = Image.new("L", (px, px), 0)
+              ImageDraw.Draw(mask).ellipse((0, 0, px - 1, px - 1), fill=255)
+              round_out = Image.new("RGBA", (px, px), (0, 0, 0, 0))
+              round_out.paste(round_bg, (0, 0), mask)
+              round_out.save(os.path.join(out_dir, "ic_launcher_round.png"), format="PNG")
+
+              fg_canvas = Image.new("RGBA", (fg_size, fg_size), (0, 0, 0, 0))
+              fg_inner = src.resize((inner_size, inner_size), Image.Resampling.LANCZOS)
+              offset = (fg_size - inner_size) // 2
+              fg_canvas.paste(fg_inner, (offset, offset), fg_inner)
+              fg_canvas.save(os.path.join(out_dir, "ic_launcher_foreground.png"), format="PNG")
+
+          values_dir = os.path.join(res_dir, "values")
+          os.makedirs(values_dir, exist_ok=True)
+          with open(os.path.join(values_dir, "ic_launcher_background.xml"), "w", encoding="utf-8") as f:
+              f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#F5DEC0</color>\n</resources>\n')
+          PY
+          fi
+
+      # Catatan: Penguncian bilah status (status bar) dan blokir floating app / split screen
+      # di level sistem Android dijalankan oleh lapisan native Android (MainActivity / AndroidManifest)
+      # di dalam folder android/ saat APK berjalan di perangkat.
+      - name: Build debug APK
+        run: |
+          set -e
+          if [ -n "${ANDROID_HOME:-}" ] && [ -x "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          elif command -v sdkmanager >/dev/null 2>&1; then
+            yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          fi
+          cd android
+          ./gradlew assembleDebug --stacktrace --no-daemon
+
+      - name: Verify debug APK
+        id: verify_apk
+        run: |
+          APK_PATH="android/app/build/outputs/apk/debug/app-debug.apk"
+          if [ ! -f "$APK_PATH" ] || [ ! -s "$APK_PATH" ]; then
+            echo "File APK tidak ditemukan atau kosong di $APK_PATH"
+            if [ -d "android/app/build/outputs/apk" ]; then
+              find android/app/build/outputs/apk -type f -name "*.apk"
+            fi
+            exit 1
+          fi
+          echo "apk_path=$APK_PATH" >> "$GITHUB_OUTPUT"
+          ls -lh "$APK_PATH"
+
+      - name: Upload debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Prepare APK release asset
+        id: prepare_asset
+        run: |
+          RELEASE_DIR=$(mktemp -d)
+          cp "android/app/build/outputs/apk/debug/app-debug.apk" "$RELEASE_DIR/app-debug.apk"
+          if [ ! -s "$RELEASE_DIR/app-debug.apk" ]; then
+            echo "Gagal menyiapkan aset rilis app-debug.apk"
+            exit 1
+          fi
+          echo "asset_path=$RELEASE_DIR/app-debug.apk" >> "$GITHUB_OUTPUT"
+
+      - name: Publish APK to GitHub Releases
+        id: publish_release
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          gh --version
+          ASSET_PATH="${{ steps.prepare_asset.outputs.asset_path }}"
+          if [ ! -f "$ASSET_PATH" ] || [ ! -s "$ASSET_PATH" ]; then
+            echo "Aset APK tidak valid: $ASSET_PATH"
+            exit 1
+          fi
+          case "$ASSET_PATH" in
+            */app-debug.apk) ;;
+            *)
+              echo "Nama file aset rilis harus app-debug.apk"
+              exit 1
+              ;;
+          esac
+
+          TAG="debug-apk-build-${{ github.run_number }}-${{ github.run_attempt }}"
+          TITLE="Debug APK Build #${{ github.run_number }}"
+
+          gh release create "$TAG" "$ASSET_PATH" \
+            --target "${{ github.sha }}" \
+            --title "$TITLE" \
+            --latest \
+            --notes "Debug APK otomatis untuk **Ujian Kita - ExamBrowser** yang dibangun oleh GitHub Actions.
+          - Run number: ${{ github.run_number }}
+          - Run attempt: ${{ github.run_attempt }}
+          - Commit SHA: ${{ github.sha }}
+          - APK ini ditujukan untuk pengujian (ditandatangani dengan debug keystore sementara, bukan rilis produksi Play Store)."
+
+          echo "release_tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "release_title=$TITLE" >> "$GITHUB_OUTPUT"
+
+      - name: Report APK download result
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          DIRECT_URL="https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/app-debug.apk"
+          if [ "${{ steps.publish_release.outcome }}" = "success" ]; then
+            TAG="${{ steps.publish_release.outputs.release_tag }}"
+            echo "Release tag: $TAG"
+            echo "Release title: ${{ steps.publish_release.outputs.release_title }}"
+            gh release view "$TAG"
+            echo "APK filename: app-debug.apk"
+            echo "DIRECT APK DOWNLOAD: $DIRECT_URL"
+            {
+              echo "### DIRECT APK DOWNLOAD"
+              echo ""
+              echo "$DIRECT_URL"
+              echo ""
+              echo "Artifact cadangan \`app-debug-apk\` juga tetap tersedia di halaman GitHub Actions run ini."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::Publikasi GitHub Release gagal, namun build APK dan artifact cadangan app-debug-apk tetap tersedia."
+            {
+              echo "### Status Build APK"
+              echo ""
+              echo "APK debug berhasil dibuat dan tersimpan pada artifact GitHub Actions bernama \`app-debug-apk\`, tetapi publikasi ke GitHub Releases gagal."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi

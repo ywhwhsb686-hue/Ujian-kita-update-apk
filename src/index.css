@@ -1,0 +1,1034 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* ==========================================================================
+   PALET WARNA DASAR & TOKEN SEMANTIK LINTAS TEMA
+   ========================================================================== */
+[data-palette="sage_sand"],
+:root {
+  --accent-primary: #3f6a58;
+  --accent-primary-hover: #325547;
+  --accent-secondary: #4e6b85;
+  --accent-soft-tint: rgba(63, 106, 88, 0.13);
+  --accent-soft-border: rgba(63, 106, 88, 0.28);
+  --accent-ink-strong: #274639;
+  --glass-base: #dde7e0;
+  --glass-grad: linear-gradient(145deg, #edf3ec 0%, #e1ebe6 45%, #d6e4e7 100%);
+  --orb-1: rgba(132, 186, 158, 0.68);
+  --orb-2: rgba(135, 183, 196, 0.65);
+  --orb-3: rgba(226, 200, 154, 0.72);
+  --standard-bg: #eef0f2;
+  --standard-surface: #ffffff;
+  --standard-border: #cfd6df;
+
+  --text-primary: #1e2422;
+  --text-secondary: #535e59;
+  --text-muted: #78837e;
+  --divider-subtle: rgba(30, 36, 34, 0.10);
+  --divider-strong: rgba(30, 36, 34, 0.22);
+  --subtle-chip-bg: rgba(30, 36, 34, 0.055);
+  --hover-tint: rgba(30, 36, 34, 0.045);
+  --seg-active-bg: #ffffff;
+  --danger-text: #9e2f2f;
+  --danger-bg: rgba(163, 59, 59, 0.12);
+  --danger-border: rgba(163, 59, 59, 0.32);
+  --banner-bg: rgba(253, 244, 244, 0.96);
+  --warning-text: #8c5a1f;
+  --warning-bg: rgba(154, 103, 40, 0.14);
+  --heading-font: var(--font-sans);
+  --surface-radius: 1rem;
+  --bg-app: #f3f1ec;
+  --surface-solid: #fbfaf7;
+  --surface-glass: rgba(255, 255, 255, 0.24);
+  --glass-border: rgba(255, 255, 255, 0.62);
+  --text-main: #1b2220;
+  --accent: #3d6b5c;
+  --radius-pill: 999px;
+}
+
+[data-palette="terracotta_cream"] {
+  --accent-primary: #8c5246;
+  --accent-primary-hover: #734137;
+  --accent-secondary: #6f6259;
+  --accent-soft-tint: rgba(140, 82, 70, 0.13);
+  --accent-soft-border: rgba(140, 82, 70, 0.28);
+  --accent-ink-strong: #5a322a;
+  --glass-base: #e9dfd5;
+  --glass-grad: linear-gradient(145deg, #f4ece3 0%, #eadfd3 50%, #e1d6cc 100%);
+  --orb-1: rgba(206, 152, 134, 0.66);
+  --orb-2: rgba(226, 202, 168, 0.70);
+  --orb-3: rgba(182, 166, 154, 0.62);
+  --standard-bg: #f2eee9;
+  --standard-surface: #fdfbf8;
+  --standard-border: #dcd4ca;
+}
+
+[data-palette="slate_mint"] {
+  --accent-primary: #3b5b75;
+  --accent-primary-hover: #2d475d;
+  --accent-secondary: #4e7569;
+  --accent-soft-tint: rgba(59, 91, 117, 0.13);
+  --accent-soft-border: rgba(59, 91, 117, 0.28);
+  --accent-ink-strong: #233a4d;
+  --glass-base: #dce6eb;
+  --glass-grad: linear-gradient(145deg, #eaf1f0 0%, #dde8ed 50%, #d4e1eb 100%);
+  --orb-1: rgba(138, 180, 206, 0.66);
+  --orb-2: rgba(146, 196, 178, 0.66);
+  --orb-3: rgba(195, 210, 224, 0.70);
+  --standard-bg: #ecf0f3;
+  --standard-surface: #ffffff;
+  --standard-border: #cad4de;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 1 !important;
+  visibility: visible !important;
+  background-color: var(--glass-base, #dde7e0);
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.app-smooth-surface {
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.lenis) {
+    scroll-behavior: smooth;
+  }
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-stopped {
+  overflow: clip;
+}
+
+.theme-heading {
+  font-family: var(--heading-font);
+  text-wrap: balance;
+}
+
+/* ==========================================================================
+   1. MODE LIQUID GLASS
+   ========================================================================== */
+[data-ui-style="liquid_glass"] {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--glass-base);
+  color: var(--text-primary);
+  --surface-radius: 1.35rem;
+}
+
+[data-ui-style="liquid_glass"] .liquid-orbs {
+  display: block;
+  background-image: var(--glass-grad);
+}
+
+[data-ui-style="liquid_glass"] .app-surface {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.44) 0%,
+    rgba(255, 255, 255, 0.22) 48%,
+    rgba(255, 255, 255, 0.32) 100%
+  );
+  backdrop-filter: blur(16px) saturate(155%);
+  -webkit-backdrop-filter: blur(16px) saturate(155%);
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  border-radius: var(--surface-radius);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.84),
+    inset 0 -1px 2px rgba(255, 255, 255, 0.22),
+    0 10px 24px rgba(15, 23, 42, 0.12);
+  transform: translateZ(0);
+}
+
+[data-ui-style="liquid_glass"] .app-surface::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 44%;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.40) 0%,
+    rgba(255, 255, 255, 0.08) 65%,
+    transparent 100%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+[data-ui-style="liquid_glass"] .app-surface::after {
+  content: "";
+  position: absolute;
+  top: -35%;
+  left: -25%;
+  width: 68%;
+  height: 140%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 255, 255, 0.26) 0%,
+    rgba(255, 255, 255, 0.05) 45%,
+    transparent 72%
+  );
+  transform: rotate(-18deg);
+  pointer-events: none;
+  z-index: 0;
+}
+
+[data-ui-style="liquid_glass"] .app-surface > * {
+  position: relative;
+  z-index: 1;
+}
+
+[data-ui-style="liquid_glass"] .app-surface-elevated {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.68) 0%,
+    rgba(255, 255, 255, 0.44) 50%,
+    rgba(255, 255, 255, 0.56) 100%
+  );
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  border-radius: var(--surface-radius);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
+    inset 0 -1px 2px rgba(255, 255, 255, 0.24),
+    0 18px 40px -14px rgba(15, 23, 42, 0.20);
+  transform: translateZ(0);
+}
+
+[data-ui-style="liquid_glass"] .app-topbar {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.64) 0%,
+    rgba(255, 255, 255, 0.44) 100%
+  );
+  backdrop-filter: blur(16px) saturate(155%);
+  -webkit-backdrop-filter: blur(16px) saturate(155%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 6px 18px -10px rgba(15, 23, 42, 0.10);
+}
+
+[data-ui-style="liquid_glass"] .app-bottombar {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.54) 0%,
+    rgba(255, 255, 255, 0.72) 100%
+  );
+  backdrop-filter: blur(16px) saturate(155%);
+  -webkit-backdrop-filter: blur(16px) saturate(155%);
+  border-top: 1px solid rgba(255, 255, 255, 0.84);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.92),
+    0 -6px 18px -12px rgba(28, 42, 36, 0.12);
+}
+
+[data-ui-style="liquid_glass"] .app-input {
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  color: var(--text-primary);
+  box-shadow:
+    inset 0 1.5px 2px rgba(28, 42, 36, 0.05),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.65),
+    0 2px 8px -4px rgba(28, 42, 36, 0.06);
+}
+
+[data-ui-style="liquid_glass"] .app-btn-primary {
+  position: relative;
+  overflow: hidden;
+  background: var(--accent-primary);
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 10px 22px -10px rgba(30, 44, 38, 0.4);
+}
+
+[data-ui-style="liquid_glass"] .app-btn-primary:hover {
+  background: var(--accent-primary-hover);
+}
+
+[data-ui-style="liquid_glass"] .app-btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 22%, rgba(255, 255, 255, 0.28) 50%, transparent 78%);
+  transform: translateX(-115%);
+  transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+[data-ui-style="liquid_glass"] .app-btn-primary:hover::after {
+  transform: translateX(115%);
+}
+
+[data-ui-style="liquid_glass"] .app-btn-secondary {
+  background: rgba(255, 255, 255, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  color: var(--text-primary);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.90),
+    0 3px 10px -6px rgba(30, 44, 38, 0.10);
+}
+
+.app-glass-chip {
+  background: var(--subtle-chip-bg);
+  border: 1px solid var(--divider-subtle);
+}
+
+.app-glass-callout {
+  background: var(--subtle-chip-bg);
+  border: 1px solid var(--divider-subtle);
+}
+
+.app-glass-callout-accent {
+  background: var(--accent-soft-tint);
+  border: 1px solid var(--accent-soft-border);
+}
+
+[data-ui-style="liquid_glass"] .app-glass-chip,
+[data-ui-style="liquid_glass"] .app-glass-callout {
+  background: rgba(255, 255, 255, 0.44);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.84);
+}
+
+[data-ui-style="liquid_glass"] .app-glass-callout-accent {
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.22)),
+    var(--accent-soft-tint);
+  border: 1px solid rgba(255, 255, 255, 0.74);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.86);
+}
+
+/* ==========================================================================
+   2. MODE UI BIASA (STANDARD FORMAL)
+   ========================================================================== */
+[data-ui-style="standard"] {
+  background-color: var(--standard-bg);
+  color: var(--text-primary);
+  --surface-radius: 0.75rem;
+}
+
+[data-ui-style="standard"] .liquid-orbs {
+  display: none;
+}
+
+[data-ui-style="standard"] .app-surface {
+  background: var(--standard-surface);
+  border: 1.5px solid var(--standard-border);
+  border-radius: var(--surface-radius);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+[data-ui-style="standard"] .app-surface-elevated {
+  background: var(--standard-surface);
+  border: 1.5px solid var(--standard-border);
+  border-radius: var(--surface-radius);
+  box-shadow: 0 10px 24px -8px rgba(15, 23, 42, 0.14);
+}
+
+[data-ui-style="standard"] .app-topbar {
+  background: var(--standard-surface);
+  border-bottom: 1.5px solid var(--standard-border);
+}
+
+[data-ui-style="standard"] .app-bottombar {
+  background: var(--standard-surface);
+  border-top: 1.5px solid var(--standard-border);
+}
+
+[data-ui-style="standard"] .app-input {
+  background: #f8f9fa;
+  border: 1.5px solid var(--standard-border);
+  color: var(--text-primary);
+}
+
+[data-ui-style="standard"] .app-btn-primary {
+  background: var(--accent-primary);
+  border: 1.5px solid var(--accent-primary-hover);
+  color: #ffffff;
+}
+
+[data-ui-style="standard"] .app-btn-primary:hover {
+  background: var(--accent-primary-hover);
+}
+
+[data-ui-style="standard"] .app-btn-secondary {
+  background: #f7f9fa;
+  border: 1.5px solid var(--standard-border);
+  color: var(--text-primary);
+}
+
+[data-ui-style="standard"] .app-btn-secondary:hover {
+  background: #eceff2;
+}
+
+/* ==========================================================================
+   3. TAMPILAN MALAM (DARK MODE LEMBUT & NYAMAN DI MATA)
+   ========================================================================== */
+[data-ui-style="dark"] {
+  background-color: #14191d;
+  color: #edf2f6;
+  --text-primary: #edf2f6;
+  --text-secondary: #b4c0ca;
+  --text-muted: #8493a0;
+  --divider-subtle: rgba(226, 234, 240, 0.12);
+  --divider-strong: rgba(226, 234, 240, 0.24);
+  --subtle-chip-bg: rgba(226, 234, 240, 0.08);
+  --hover-tint: rgba(226, 234, 240, 0.06);
+  --seg-active-bg: #2a343d;
+  --accent-primary: #4e8c77;
+  --accent-primary-hover: #3e7361;
+  --accent-secondary: #7ea3bd;
+  --accent-soft-tint: rgba(78, 140, 119, 0.20);
+  --accent-soft-border: rgba(112, 178, 155, 0.36);
+  --accent-ink-strong: #c5e8db;
+  --danger-text: #f3a6a6;
+  --danger-bg: rgba(185, 70, 70, 0.22);
+  --danger-border: rgba(220, 108, 108, 0.42);
+  --banner-bg: rgba(45, 27, 29, 0.96);
+  --warning-text: #ebc484;
+  --warning-bg: rgba(191, 138, 56, 0.22);
+  --surface-radius: 0.9rem;
+}
+
+[data-ui-style="dark"] .liquid-orbs {
+  display: none;
+}
+
+[data-ui-style="dark"] .app-surface {
+  background: #1c2329;
+  border: 1.5px solid #2d3842;
+  border-radius: var(--surface-radius);
+  box-shadow: 0 6px 20px -10px rgba(0, 0, 0, 0.45);
+}
+
+[data-ui-style="dark"] .app-surface-elevated {
+  background: #232c33;
+  border: 1.5px solid #384652;
+  border-radius: var(--surface-radius);
+  box-shadow: 0 20px 44px -14px rgba(0, 0, 0, 0.65);
+}
+
+[data-ui-style="dark"] .app-topbar {
+  background: #181f24;
+  border-bottom: 1.5px solid #2b353f;
+}
+
+[data-ui-style="dark"] .app-bottombar {
+  background: #181f24;
+  border-top: 1.5px solid #2b353f;
+}
+
+[data-ui-style="dark"] .app-input {
+  background: #141a1f;
+  border: 1.5px solid #323e49;
+  color: #edf2f6;
+}
+
+[data-ui-style="dark"] .app-btn-primary {
+  background: var(--accent-primary);
+  border: 1.5px solid #5fa28b;
+  color: #ffffff;
+}
+
+[data-ui-style="dark"] .app-btn-primary:hover {
+  background: var(--accent-primary-hover);
+}
+
+[data-ui-style="dark"] .app-btn-secondary {
+  background: #252e36;
+  border: 1.5px solid #374450;
+  color: #edf2f6;
+}
+
+[data-ui-style="dark"] .app-btn-secondary:hover {
+  background: #2d3841;
+}
+
+/* ==========================================================================
+   4. TAMPILAN SIANG (DAYLIGHT MODE BERSIH & KONTRASTINGGI)
+   ========================================================================== */
+[data-ui-style="daylight"] {
+  background-color: #f4f7fa;
+  color: #141c24;
+  --text-primary: #141c24;
+  --text-secondary: #43505c;
+  --text-muted: #687684;
+  --divider-subtle: rgba(20, 28, 36, 0.11);
+  --divider-strong: rgba(20, 28, 36, 0.24);
+  --subtle-chip-bg: rgba(20, 28, 36, 0.05);
+  --hover-tint: rgba(35, 77, 110, 0.05);
+  --seg-active-bg: #ffffff;
+  --accent-primary: #214e72;
+  --accent-primary-hover: #183b57;
+  --accent-secondary: #396b64;
+  --accent-soft-tint: rgba(33, 78, 114, 0.11);
+  --accent-soft-border: rgba(33, 78, 114, 0.28);
+  --accent-ink-strong: #15354f;
+  --danger-text: #a12929;
+  --danger-bg: rgba(161, 41, 41, 0.10);
+  --danger-border: rgba(161, 41, 41, 0.32);
+  --banner-bg: #fff6f6;
+  --surface-radius: 0.85rem;
+}
+
+[data-ui-style="daylight"] .liquid-orbs {
+  display: none;
+}
+
+[data-ui-style="daylight"] .app-surface {
+  background: #ffffff;
+  border: 1.5px solid #d5dfe8;
+  border-radius: var(--surface-radius);
+  box-shadow: 0 2px 8px -4px rgba(20, 40, 60, 0.06);
+}
+
+[data-ui-style="daylight"] .app-surface-elevated {
+  background: #ffffff;
+  border: 1.5px solid #c6d4e1;
+  border-radius: var(--surface-radius);
+  box-shadow: 0 14px 32px -12px rgba(20, 40, 60, 0.16);
+}
+
+[data-ui-style="daylight"] .app-topbar {
+  background: #ffffff;
+  border-bottom: 1.5px solid #d5dfe8;
+}
+
+[data-ui-style="daylight"] .app-bottombar {
+  background: #ffffff;
+  border-top: 1.5px solid #d5dfe8;
+}
+
+[data-ui-style="daylight"] .app-input {
+  background: #f8fafc;
+  border: 1.5px solid #cbd7e2;
+  color: #141c24;
+}
+
+[data-ui-style="daylight"] .app-btn-primary {
+  background: var(--accent-primary);
+  border: 1.5px solid var(--accent-primary-hover);
+  color: #ffffff;
+}
+
+[data-ui-style="daylight"] .app-btn-primary:hover {
+  background: var(--accent-primary-hover);
+}
+
+[data-ui-style="daylight"] .app-btn-secondary {
+  background: #f4f7fa;
+  border: 1.5px solid #cbd7e2;
+  color: #141c24;
+}
+
+[data-ui-style="daylight"] .app-btn-secondary:hover {
+  background: #e9eff5;
+}
+
+/* ==========================================================================
+   5. TAMPILAN MUSIM GUGUR (AUTUMN HANGAT & ELEGAN)
+   ========================================================================== */
+[data-ui-style="autumn"] {
+  background-color: #f4ece3;
+  background-image: linear-gradient(170deg, #f6efe7 0%, #efe3d6 100%);
+  color: #2c201a;
+  --text-primary: #2c201a;
+  --text-secondary: #635046;
+  --text-muted: #8a7568;
+  --divider-subtle: rgba(74, 48, 34, 0.13);
+  --divider-strong: rgba(74, 48, 34, 0.27);
+  --subtle-chip-bg: rgba(92, 56, 36, 0.07);
+  --hover-tint: rgba(147, 75, 56, 0.06);
+  --seg-active-bg: #fffaf4;
+  --accent-primary: #934b38;
+  --accent-primary-hover: #773b2b;
+  --accent-secondary: #8c6234;
+  --accent-soft-tint: rgba(147, 75, 56, 0.13);
+  --accent-soft-border: rgba(147, 75, 56, 0.30);
+  --accent-ink-strong: #612e20;
+  --danger-text: #9e2f2f;
+  --danger-bg: rgba(163, 59, 59, 0.12);
+  --danger-border: rgba(163, 59, 59, 0.32);
+  --banner-bg: #fdf3f1;
+  --surface-radius: 1.05rem;
+}
+
+[data-ui-style="autumn"] .liquid-orbs {
+  display: none;
+}
+
+[data-ui-style="autumn"] .app-surface {
+  background: #fdf9f4;
+  border: 1.5px solid #dfd1c4;
+  border-radius: var(--surface-radius);
+  box-shadow: 0 4px 16px -8px rgba(74, 44, 28, 0.10);
+}
+
+[data-ui-style="autumn"] .app-surface-elevated {
+  background: #fffcf8;
+  border: 1.5px solid #d5c1b0;
+  border-radius: var(--surface-radius);
+  box-shadow: 0 18px 36px -14px rgba(74, 44, 28, 0.18);
+}
+
+[data-ui-style="autumn"] .app-topbar {
+  background: #fbf5ee;
+  border-bottom: 1.5px solid #dfd1c4;
+}
+
+[data-ui-style="autumn"] .app-bottombar {
+  background: #fbf5ee;
+  border-top: 1.5px solid #dfd1c4;
+}
+
+[data-ui-style="autumn"] .app-input {
+  background: #f9f3ec;
+  border: 1.5px solid #d6c5b6;
+  color: #2c201a;
+}
+
+[data-ui-style="autumn"] .app-btn-primary {
+  background: var(--accent-primary);
+  border: 1.5px solid var(--accent-primary-hover);
+  color: #ffffff;
+}
+
+[data-ui-style="autumn"] .app-btn-primary:hover {
+  background: var(--accent-primary-hover);
+}
+
+[data-ui-style="autumn"] .app-btn-secondary {
+  background: #f6ede4;
+  border: 1.5px solid #d6c5b6;
+  color: #2c201a;
+}
+
+[data-ui-style="autumn"] .app-btn-secondary:hover {
+  background: #ede0d2;
+}
+
+/* ==========================================================================
+   6. TAMPILAN ROBOT (MECHANICAL / INDUSTRIAL PRESISI, TANPA NEON)
+   ========================================================================== */
+[data-ui-style="robot"] {
+  background-color: #dde2e7;
+  background-image:
+    linear-gradient(to right, rgba(44, 62, 80, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(44, 62, 80, 0.045) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: #1b2229;
+  --text-primary: #1b2229;
+  --text-secondary: #485461;
+  --text-muted: #6c7987;
+  --divider-subtle: rgba(38, 52, 66, 0.16);
+  --divider-strong: rgba(38, 52, 66, 0.32);
+  --subtle-chip-bg: rgba(38, 52, 66, 0.08);
+  --hover-tint: rgba(44, 80, 107, 0.07);
+  --seg-active-bg: #ffffff;
+  --accent-primary: #2d516b;
+  --accent-primary-hover: #213c50;
+  --accent-secondary: #536878;
+  --accent-soft-tint: rgba(45, 81, 107, 0.12);
+  --accent-soft-border: rgba(45, 81, 107, 0.34);
+  --accent-ink-strong: #1b3447;
+  --danger-text: #9a2f2f;
+  --danger-bg: rgba(154, 47, 47, 0.12);
+  --danger-border: rgba(154, 47, 47, 0.36);
+  --banner-bg: #faf2f2;
+  --surface-radius: 0.45rem;
+}
+
+[data-ui-style="robot"] .liquid-orbs {
+  display: none;
+}
+
+[data-ui-style="robot"] .app-surface {
+  background: #eff2f5;
+  border: 1.5px solid #9aa6b2;
+  border-radius: var(--surface-radius);
+  box-shadow: inset 0 1px 0 #ffffff, 0 2px 4px rgba(27, 34, 41, 0.06);
+}
+
+[data-ui-style="robot"] .app-surface-elevated {
+  background: #f5f7f9;
+  border: 1.5px solid #82909e;
+  border-radius: var(--surface-radius);
+  box-shadow: inset 0 1px 0 #ffffff, 0 12px 24px -8px rgba(27, 34, 41, 0.22);
+}
+
+[data-ui-style="robot"] .app-topbar {
+  background: #e9edf1;
+  border-bottom: 1.5px solid #9aa6b2;
+}
+
+[data-ui-style="robot"] .app-bottombar {
+  background: #e9edf1;
+  border-top: 1.5px solid #9aa6b2;
+}
+
+[data-ui-style="robot"] .app-input {
+  background: #ffffff;
+  border: 1.5px solid #8e9ba8;
+  color: #1b2229;
+}
+
+[data-ui-style="robot"] .app-btn-primary {
+  background: var(--accent-primary);
+  border: 1.5px solid #1d3546;
+  color: #ffffff;
+}
+
+[data-ui-style="robot"] .app-btn-primary:hover {
+  background: var(--accent-primary-hover);
+}
+
+[data-ui-style="robot"] .app-btn-secondary {
+  background: #e4e9ee;
+  border: 1.5px solid #93a0ad;
+  color: #1b2229;
+}
+
+[data-ui-style="robot"] .app-btn-secondary:hover {
+  background: #d8dfe6;
+}
+
+/* ==========================================================================
+   7. TAMPILAN RETRO (CLASSIC EDITORIAL KERTAS GADING)
+   ========================================================================== */
+[data-ui-style="retro"] {
+  background-color: #f2ead8;
+  color: #25211a;
+  --text-primary: #25211a;
+  --text-secondary: #5a5141;
+  --text-muted: #7f7462;
+  --divider-subtle: rgba(74, 61, 41, 0.16);
+  --divider-strong: rgba(74, 61, 41, 0.34);
+  --subtle-chip-bg: rgba(74, 61, 41, 0.08);
+  --hover-tint: rgba(38, 73, 58, 0.06);
+  --seg-active-bg: #fffdf7;
+  --accent-primary: #26493a;
+  --accent-primary-hover: #1b362a;
+  --accent-secondary: #754c29;
+  --accent-soft-tint: rgba(38, 73, 58, 0.12);
+  --accent-soft-border: rgba(38, 73, 58, 0.32);
+  --accent-ink-strong: #193227;
+  --danger-text: #8e2c26;
+  --danger-bg: rgba(142, 44, 38, 0.11);
+  --danger-border: rgba(142, 44, 38, 0.35);
+  --banner-bg: #fbf3ee;
+  --heading-font: var(--font-serif);
+  --surface-radius: 0.55rem;
+}
+
+[data-ui-style="retro"] .liquid-orbs {
+  display: none;
+}
+
+[data-ui-style="retro"] .app-surface {
+  background: #fbf7ec;
+  border: 1.5px solid #b9ac94;
+  border-radius: var(--surface-radius);
+  box-shadow: 0 2px 0 rgba(59, 49, 32, 0.12);
+}
+
+[data-ui-style="retro"] .app-surface-elevated {
+  background: #fdfaf2;
+  border: 1.5px solid #9f9177;
+  border-radius: var(--surface-radius);
+  box-shadow: 0 4px 0 rgba(59, 49, 32, 0.14), 0 16px 32px -12px rgba(45, 36, 22, 0.22);
+}
+
+[data-ui-style="retro"] .app-topbar {
+  background: #f7f0e0;
+  border-bottom: 1.5px solid #b5a78d;
+}
+
+[data-ui-style="retro"] .app-bottombar {
+  background: #f7f0e0;
+  border-top: 1.5px solid #b5a78d;
+}
+
+[data-ui-style="retro"] .app-input {
+  background: #fffdf7;
+  border: 1.5px solid #b0a288;
+  color: #25211a;
+}
+
+[data-ui-style="retro"] .app-btn-primary {
+  background: var(--accent-primary);
+  border: 1.5px solid #162e23;
+  color: #fffcf5;
+}
+
+[data-ui-style="retro"] .app-btn-primary:hover {
+  background: var(--accent-primary-hover);
+}
+
+[data-ui-style="retro"] .app-btn-secondary {
+  background: #f4ecda;
+  border: 1.5px solid #b0a288;
+  color: #25211a;
+}
+
+[data-ui-style="retro"] .app-btn-secondary:hover {
+  background: #ebe1ca;
+}
+
+/* ==========================================================================
+   UTILITAS SAFE AREA, SELEKSI TEKS & ANIMASI
+   ========================================================================== */
+.safe-top-bar {
+  padding-top: max(env(safe-area-inset-top, 0px), 14px);
+}
+
+@media (min-width: 768px) {
+  .safe-top-bar {
+    padding-top: max(env(safe-area-inset-top, 0px), 4px);
+  }
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.exam-no-select,
+.exam-no-select * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.allow-input-select {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+  scroll-margin-top: 88px;
+  scroll-margin-bottom: 120px;
+}
+
+.btn-press {
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.btn-press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   BAR NAVIGASI BAWAH (LIQUID GLASS MENGAMBANG VS DOCKED STYLE LAIN)
+   ========================================================================== */
+.bottom-nav--liquid {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  z-index: 40;
+}
+
+.liquid-dock {
+  position: relative;
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  padding: 6px;
+  border-radius: 999px;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.36) 0%,
+    rgba(255, 255, 255, 0.16) 48%,
+    rgba(255, 255, 255, 0.24) 100%
+  );
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.58);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.78),
+    inset 0 -2px 6px rgba(255, 255, 255, 0.20),
+    0 10px 24px rgba(15, 23, 42, 0.14);
+  transform: translateZ(0);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* Kilau pantulan cembung di bagian atas kaca */
+.liquid-dock::before,
+.liquid-scan-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 48%;
+  border-radius: inherit;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.44) 0%,
+    rgba(255, 255, 255, 0.08) 65%,
+    transparent 100%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Gelembung indikator aktif yang meluncur cair */
+.liquid-thumb {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 0;
+  opacity: 1;
+  border-radius: 999px;
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(255, 255, 255, 0.48) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    0 3px 10px rgba(0, 0, 0, 0.08),
+    inset 0 2px 3px rgba(255, 255, 255, 0.94);
+  transition:
+    transform 240ms cubic-bezier(0.22, 1.18, 0.36, 1),
+    width 200ms cubic-bezier(0.22, 1.18, 0.36, 1);
+  will-change: transform, width;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.liquid-tab {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border-radius: 999px;
+  background: transparent;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  transition:
+    transform 160ms cubic-bezier(0.22, 1.2, 0.36, 1),
+    color 140ms ease;
+}
+
+.liquid-tab:active {
+  transform: scale(0.94);
+}
+
+.liquid-scan-btn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  width: 54px;
+  height: 54px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(255, 255, 255, 0.22) 48%,
+    rgba(255, 255, 255, 0.30) 100%
+  );
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.58);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.78),
+    inset 0 -2px 6px rgba(255, 255, 255, 0.20),
+    0 10px 24px rgba(15, 23, 42, 0.14);
+  display: grid;
+  place-items: center;
+  color: var(--accent-ink-strong);
+  transform: translateZ(0);
+  transition: transform 160ms cubic-bezier(0.22, 1.2, 0.36, 1);
+}
+
+.liquid-scan-btn:active {
+  transform: scale(0.94);
+}
+
+.bottom-nav--standard {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 8px 12px max(10px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 40;
+}
+
+.bottom-nav__scan--standard {
+  min-width: 56px;
+  height: 46px;
+  padding: 0 12px;
+  flex-shrink: 0;
+  border-radius: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  [data-ui-style="liquid_glass"] .app-btn-primary::after {
+    display: none;
+  }
+}

@@ -1,0 +1,221 @@
+import {
+  ColorPaletteId,
+  ExamHistoryRecord,
+  ExamSettings,
+  HistoryDeleteLockInfo,
+  UiStyleMode,
+} from '../types/exam';
+
+const SETTINGS_KEY = 'exambrowser_settings_v1_1_6';
+const LEGACY_SETTINGS_KEYS = [
+  'exambrowser_settings_v1_1_5',
+  'exambrowser_settings_v1_1_4',
+  'exambrowser_settings_v1_1_3',
+  'exambrowser_settings_v1_1_2',
+];
+const HISTORY_KEY = 'exambrowser_history_v1';
+const HISTORY_LOCK_KEY = 'exambrowser_history_lock_ts_v1';
+const COMPLETED_SESSION_HASHES_KEY = 'exambrowser_completed_hashes_v1';
+
+export const APP_VERSION = '1.1.6';
+export const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+export const DEVELOPER_PROFILE = {
+  creatorName: 'RWNT.DEV',
+  tiktokHandle: 'gooming_12',
+  feedbackEmail: 'want48251@gmail.com',
+  supportTitle: 'Dukung RWNT yuk',
+} as const;
+
+export const DEFAULT_SETTINGS: ExamSettings = {
+  language: 'id',
+  uiStyle: 'liquid_glass',
+  colorPalette: 'sage_sand',
+  defaultSessionTitle: 'Ujian Sekolah',
+  enforceFullscreen: true,
+  strictFloatingAppStop: true,
+};
+
+function parsePalette(val: unknown): ColorPaletteId {
+  if (val === 'terracotta_cream' || val === 'slate_mint') return val;
+  return 'sage_sand';
+}
+
+function parseUiStyle(val: unknown): UiStyleMode {
+  if (
+    val === 'standard' ||
+    val === 'dark' ||
+    val === 'daylight' ||
+    val === 'autumn' ||
+    val === 'robot' ||
+    val === 'retro'
+  ) {
+    return val;
+  }
+  return 'liquid_glass';
+}
+
+export function loadSettings(): ExamSettings {
+  try {
+    let raw = localStorage.getItem(SETTINGS_KEY);
+    if (!raw) {
+      for (const legacyKey of LEGACY_SETTINGS_KEYS) {
+        raw = localStorage.getItem(legacyKey);
+        if (raw) break;
+      }
+    }
+    if (!raw) return DEFAULT_SETTINGS;
+    const parsed = JSON.parse(raw) as Partial<ExamSettings>;
+    return {
+      language: parsed.language === 'en' ? 'en' : 'id',
+      uiStyle: parseUiStyle(parsed.uiStyle),
+      colorPalette: parsePalette(parsed.colorPalette),
+      defaultSessionTitle:
+        typeof parsed.defaultSessionTitle === 'string' && parsed.defaultSessionTitle.trim()
+          ? parsed.defaultSessionTitle.trim()
+          : DEFAULT_SETTINGS.defaultSessionTitle,
+      enforceFullscreen: true,
+      strictFloatingAppStop: true,
+    };
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
+export function saveSettings(settings: ExamSettings): void {
+  localStorage.setItem(
+    SETTINGS_KEY,
+    JSON.stringify({ ...settings, enforceFullscreen: true, strictFloatingAppStop: true })
+  );
+}
+
+/**
+ * Sidik jari satu-arah (FNV-1a 64-bit) dari tautan sesi yang sudah diselesaikan.
+ * Tidak menyimpan tautan asli sehingga privasi/keamanan tautan ujian tetap terjaga.
+ */
+function hashUrlFingerprint(normalizedUrl: string): string {
+  const input = normalizedUrl.trim().toLowerCase();
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < input.length; i += 1) {
+    const c = input.charCodeAt(i);
+    h1 ^= c;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 ^= c + i;
+    h2 = Math.imul(h2, 0x85ebca6b);
+  }
+  return `${(h1 >>> 0).toString(16)}_${(h2 >>> 0).toString(16)}_${input.length}`;
+}
+
+function loadCompletedHashes(): string[] {
+  try {
+    const raw = localStorage.getItem(COMPLETED_SESSION_HASHES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+export function isUrlSessionCompleted(normalizedUrl: string): boolean {
+  const fp = hashUrlFingerprint(normalizedUrl);
+  return loadCompletedHashes().includes(fp);
+}
+
+export function markUrlSessionCompleted(normalizedUrl: string): void {
+  const fp = hashUrlFingerprint(normalizedUrl);
+  const existing = loadCompletedHashes();
+  if (!existing.includes(fp)) {
+    const updated = [fp, ...existing].slice(0, 100);
+    localStorage.setItem(COMPLETED_SESSION_HASHES_KEY, JSON.stringify(updated));
+  }
+}
+
+function sanitizeHistoryRecord(record: ExamHistoryRecord): ExamHistoryRecord {
+  return {
+    id: String(record.id),
+    sessionTitle: String(record.sessionTitle || 'Sesi Ujian'),
+    startedAt: String(record.startedAt),
+    endedAt: String(record.endedAt),
+    durationSeconds: Math.max(0, Math.round(Number(record.durationSeconds) || 0)),
+    unauthorizedExitAttempts: Math.max(0, Math.round(Number(record.unauthorizedExitAttempts) || 0)),
+    statusBarOrScreenExitAttempts: Math.max(
+      0,
+      Math.round(Number(record.statusBarOrScreenExitAttempts) || 0)
+    ),
+    terminationReason: record.terminationReason || 'normal',
+  };
+}
+
+export function loadHistory(): ExamHistoryRecord[] {
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map((item) => sanitizeHistoryRecord(item as ExamHistoryRecord));
+  } catch {
+    return [];
+  }
+}
+
+export function appendHistoryRecord(record: ExamHistoryRecord): ExamHistoryRecord[] {
+  const existing = loadHistory();
+  const clean = sanitizeHistoryRecord(record);
+  const updated = [clean, ...existing];
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(updated));
+  ensureHistoryCycleAnchor();
+  return updated;
+}
+
+export function ensureHistoryCycleAnchor(): number {
+  const raw = localStorage.getItem(HISTORY_LOCK_KEY);
+  const parsed = raw ? Number(raw) : NaN;
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    const now = Date.now();
+    localStorage.setItem(HISTORY_LOCK_KEY, String(now));
+    return now;
+  }
+  return parsed;
+}
+
+export function getHistoryDeleteLockInfo(nowMs: number = Date.now()): HistoryDeleteLockInfo {
+  const lastCycleAtMs = ensureHistoryCycleAnchor();
+  const unlockAtMs = lastCycleAtMs + SEVEN_DAYS_MS;
+  const remainingMs = Math.max(0, unlockAtMs - nowMs);
+  const isLocked = remainingMs > 0;
+
+  const remainingDays = Math.floor(remainingMs / (24 * 60 * 60 * 1000));
+  const remainingHours = Math.floor(
+    (remainingMs % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000)
+  );
+  const remainingMinutes = Math.ceil((remainingMs % (60 * 60 * 1000)) / (60 * 1000));
+
+  return {
+    isLocked,
+    lastCycleAtMs,
+    unlockAtMs,
+    remainingMs,
+    remainingDays,
+    remainingHours,
+    remainingMinutes,
+  };
+}
+
+export function clearHistoryIfUnlocked(nowMs: number = Date.now()): {
+  cleared: boolean;
+  lockInfo: HistoryDeleteLockInfo;
+} {
+  const lockInfo = getHistoryDeleteLockInfo(nowMs);
+  if (lockInfo.isLocked) {
+    return { cleared: false, lockInfo };
+  }
+
+  localStorage.setItem(HISTORY_KEY, JSON.stringify([]));
+  localStorage.setItem(HISTORY_LOCK_KEY, String(nowMs));
+  return {
+    cleared: true,
+    lockInfo: getHistoryDeleteLockInfo(nowMs),
+  };
+}

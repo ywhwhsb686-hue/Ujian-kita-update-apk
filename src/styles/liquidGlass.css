@@ -1,0 +1,82 @@
+/* ==========================================================================
+   LIQUID GLASS TEBAL + PANTULAN CAHAYA CAIR (GPU-OPTIMIZED)
+   ========================================================================== */
+
+.liquid-glass-surface {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(255, 255, 255, 0.22) 48%,
+    rgba(255, 255, 255, 0.30) 100%
+  );
+  backdrop-filter: blur(16px) saturate(155%);
+  -webkit-backdrop-filter: blur(16px) saturate(155%);
+  border: 1px solid rgba(255, 255, 255, 0.56);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.78),
+    inset 0 -1px 2px rgba(255, 255, 255, 0.22),
+    0 10px 24px rgba(15, 23, 42, 0.12);
+  transform: translateZ(0);
+}
+
+/* Pantulan cahaya cair (specular highlight) di bagian atas */
+.liquid-glass-surface::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 46%;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.44) 0%,
+    rgba(255, 255, 255, 0.08) 65%,
+    transparent 100%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Kilau diagonal halus khas pantulan cairan */
+.liquid-glass-surface::after {
+  content: "";
+  position: absolute;
+  top: -35%;
+  left: -25%;
+  width: 68%;
+  height: 140%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 255, 255, 0.30) 0%,
+    rgba(255, 255, 255, 0.06) 45%,
+    transparent 72%
+  );
+  transform: rotate(-18deg);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Pastikan seluruh konten interaktif di atas lapisan specular tetap tajam */
+.liquid-glass-surface > *:not(.liquid-thumb):not([data-glass-layer="bg"]) {
+  position: relative;
+  z-index: 1;
+}
+
+[data-ui-style="liquid_glass"] .liquid-glass-surface-elevated {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.66) 0%,
+    rgba(255, 255, 255, 0.42) 52%,
+    rgba(255, 255, 255, 0.54) 100%
+  );
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.84);
+  box-shadow:
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.94),
+    inset 0 -1.5px 3px rgba(255, 255, 255, 0.28),
+    0 18px 40px -14px rgba(15, 23, 42, 0.20);
+  transform: translateZ(0);
+}
