@@ -202,13 +202,13 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
       </div>
 
       {clearFeedback && (
-        <div className="app-surface px-4 py-3 text-xs font-medium text-[var(--text-secondary)]">
+        <div className="app-surface surface-card px-4 py-3 text-xs font-medium text-[var(--text-secondary)]">
           {clearFeedback}
         </div>
       )}
 
       {records.length === 0 ? (
-        <div className="app-surface p-10 text-center">
+        <div className="app-surface surface-card p-10 text-center">
           <Clock className="w-7 h-7 text-[var(--text-muted)] mx-auto mb-3" />
           <p className="text-base font-semibold text-[var(--text-primary)]">
             {t.historyEmptyTitle}
@@ -233,7 +233,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                     className="border-t-2 border-[var(--divider-strong)] my-1"
                   />
                 )}
-                <article className="history-gsap-card app-surface p-5 sm:p-6">
+                <article className="history-gsap-card app-surface surface-card p-5 sm:p-6">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 pb-3.5 border-b border-[var(--divider-subtle)]">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span className="text-xs font-mono tabular-nums font-semibold text-[var(--text-muted)] shrink-0">

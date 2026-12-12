@@ -154,6 +154,14 @@ export default function App() {
         return;
       }
 
+      const activeEl = document.activeElement as HTMLElement | null;
+      const isEditableFocused = Boolean(
+        activeEl &&
+          (activeEl.tagName === 'INPUT' ||
+            activeEl.tagName === 'TEXTAREA' ||
+            activeEl.isContentEditable)
+      );
+
       const currentHeight = window.visualViewport?.height ?? window.innerHeight;
       if (Math.abs(window.innerWidth - baselineViewportRef.current.width) > 40) {
         baselineViewportRef.current = {
@@ -164,8 +172,8 @@ export default function App() {
         baselineViewportRef.current.height = currentHeight;
       }
 
-      const viewportShrunk = currentHeight < baselineViewportRef.current.height * 0.84;
-      setIsKeyboardOpen(viewportShrunk);
+      const viewportShrunk = currentHeight < baselineViewportRef.current.height * 0.78;
+      setIsKeyboardOpen(isEditableFocused && viewportShrunk);
     };
 
     let focusTimers: number[] = [];
@@ -284,8 +292,9 @@ export default function App() {
       const target = e.target as HTMLElement | null;
       const isEditableField = Boolean(
         target &&
-          (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') &&
-          target.classList.contains('allow-input-select')
+          (target.tagName === 'INPUT' ||
+            target.tagName === 'TEXTAREA' ||
+            Boolean(target.closest('.allow-input-select')))
       );
 
       if (isEditableField) {
@@ -469,7 +478,13 @@ export default function App() {
     <div
       data-ui-style={settings.uiStyle}
       data-palette={settings.colorPalette}
-      className="app-smooth-surface exam-no-select min-h-[100dvh] flex flex-col relative overflow-x-clip"
+      className={`app-shell exam-no-select min-h-[100dvh] flex flex-col relative overflow-x-clip ${
+        settings.uiStyle === 'liquid_glass'
+          ? 'ui-style-glass'
+          : settings.uiStyle === 'standard'
+          ? 'ui-style-plain'
+          : ''
+      }`}
     >
       {/* Lapisan cahaya latar GPU-friendly khusus mode Liquid Glass (tanpa filter blur berat) */}
       <div
@@ -510,7 +525,7 @@ export default function App() {
           <TopStatusBar title={t.appName} t={t} isExamActive={false} />
 
           <main
-            className={`flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-5 sm:pt-6 ${
+            className={`app-scroll-content flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-5 sm:pt-6 ${
               isKeyboardOpen ? 'pb-6' : 'pb-32'
             } md:pb-12`}
           >
@@ -623,6 +638,7 @@ export default function App() {
                   duration: shouldReduceMotion ? 0 : 0.15,
                   ease: [0.16, 1, 0.3, 1],
                 }}
+                className="tab-panel-enter"
                 onAnimationComplete={() => {
                   if (!shouldReduceMotion) {
                     ScrollTrigger.refresh();
@@ -665,7 +681,10 @@ export default function App() {
           {/* Bottom Nav Bar: Kapsul Mengambang di Liquid Glass vs Docked Rapi di Style Lainnya + Pintasan Scan QR */}
           {!isKeyboardOpen &&
             (settings.uiStyle === 'liquid_glass' ? (
-              <nav aria-label="Navigasi Bawah" className="bottom-nav--liquid md:hidden">
+              <nav
+                aria-label="Navigasi Bawah"
+                className="bottom-nav--liquid fixed-bottom-nav md:hidden"
+              >
                 <div className="max-w-lg mx-auto w-full flex items-center gap-2.5">
                   <div ref={liquidDockRef} className="liquid-dock">
                     <span
@@ -724,7 +743,7 @@ export default function App() {
             ) : (
               <nav
                 aria-label="Navigasi Bawah"
-                className="bottom-nav--standard app-bottombar md:hidden"
+                className="bottom-nav--standard fixed-bottom-nav app-bottombar md:hidden"
               >
                 <div className="max-w-lg mx-auto w-full flex items-center gap-2">
                   <div className="flex-1 grid grid-cols-3 items-center gap-1">

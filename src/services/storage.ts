@@ -6,8 +6,9 @@ import {
   UiStyleMode,
 } from '../types/exam';
 
-const SETTINGS_KEY = 'exambrowser_settings_v1_1_6';
+const SETTINGS_KEY = 'exambrowser_settings_v1_1_8';
 const LEGACY_SETTINGS_KEYS = [
+  'exambrowser_settings_v1_1_6',
   'exambrowser_settings_v1_1_5',
   'exambrowser_settings_v1_1_4',
   'exambrowser_settings_v1_1_3',
@@ -17,7 +18,7 @@ const HISTORY_KEY = 'exambrowser_history_v1';
 const HISTORY_LOCK_KEY = 'exambrowser_history_lock_ts_v1';
 const COMPLETED_SESSION_HASHES_KEY = 'exambrowser_completed_hashes_v1';
 
-export const APP_VERSION = '1.1.6';
+export const APP_VERSION = '1.1.8';
 export const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
 export const DEVELOPER_PROFILE = {

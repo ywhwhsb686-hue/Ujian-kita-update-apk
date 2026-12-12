@@ -3,6 +3,7 @@ import App from './App.tsx';
 import {AppErrorBoundary} from './components/AppErrorBoundary.tsx';
 import './index.css';
 import './styles/liquidGlass.css';
+import './styles/uiStyles.css';
 
 createRoot(document.getElementById('root')!).render(
   <AppErrorBoundary>

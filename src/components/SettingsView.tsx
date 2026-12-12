@@ -371,14 +371,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   return (
     <div className="max-w-3xl mx-auto pt-2 sm:pt-4 pb-10">
-      <AnimatePresence mode="wait">
+      <AnimatePresence mode="wait" initial={false}>
         {subMenu === 'root' ? (
           <motion.div
             key="settings-root"
-            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
+            initial={shouldReduceMotion ? false : { opacity: 0.94, y: 5 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
-            transition={{ duration: shouldReduceMotion ? 0 : 0.16 }}
+            exit={shouldReduceMotion ? { opacity: 1 } : { opacity: 0.94, y: -4 }}
+            transition={{
+              duration: shouldReduceMotion ? 0 : 0.15,
+              ease: [0.16, 1, 0.3, 1],
+            }}
             className="space-y-5"
           >
             <div className="pb-4 border-b-2 border-[var(--divider-strong)]">
@@ -393,7 +396,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <nav
               ref={rootMenuRef}
               aria-label={t.settingsTitle}
-              className="app-surface overflow-hidden divide-y divide-[var(--divider-subtle)]"
+              className="app-surface surface-card overflow-hidden divide-y divide-[var(--divider-subtle)]"
             >
               {menuRows.map((row) => {
                 const Icon = row.icon;
@@ -433,10 +436,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         ) : (
           <motion.div
             key={`settings-${subMenu}`}
-            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: 10 }}
+            initial={shouldReduceMotion ? false : { opacity: 0.94, x: 8 }}
             animate={{ opacity: 1, x: 0 }}
-            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: -8 }}
-            transition={{ duration: shouldReduceMotion ? 0 : 0.16 }}
+            exit={shouldReduceMotion ? { opacity: 1 } : { opacity: 0.94, x: -6 }}
+            transition={{
+              duration: shouldReduceMotion ? 0 : 0.15,
+              ease: [0.16, 1, 0.3, 1],
+            }}
             onAnimationComplete={() => {
               if (!shouldReduceMotion) {
                 ScrollTrigger.refresh();
@@ -469,7 +475,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             {/* SUB-MENU 1: TAMPILAN & TEMA UI */}
             {subMenu === 'appearance' && (
               <div className="space-y-5">
-                <section className="app-surface p-5 sm:p-6 space-y-5">
+                <section className="app-surface surface-card p-5 sm:p-6 space-y-5">
                   <div>
                     <h2 className="theme-heading text-sm font-semibold text-[var(--text-primary)]">
                       {t.appearanceBaseTitle}
@@ -568,7 +574,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
                 {(settings.uiStyle === 'liquid_glass' || settings.uiStyle === 'standard') && (
                   <ScrollReveal>
-                    <section className="app-surface p-5 sm:p-6 space-y-4">
+                    <section className="app-surface surface-card p-5 sm:p-6 space-y-4">
                       <div>
                         <h2 className="theme-heading text-sm font-semibold text-[var(--text-primary)]">
                           {t.paletteLabel}
@@ -632,7 +638,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <section
                   role="radiogroup"
                   aria-label={t.languageLabel}
-                  className="app-surface overflow-hidden divide-y divide-[var(--divider-subtle)]"
+                  className="app-surface surface-card overflow-hidden divide-y divide-[var(--divider-subtle)]"
                 >
                   <button
                     type="button"
@@ -680,7 +686,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             {/* SUB-MENU 3: KEAMANAN & SESI UJIAN (Anti Floating App Otomatis + Aksesibilitas Android) */}
             {subMenu === 'security' && (
               <div className="space-y-5">
-                <section className="app-surface p-5 sm:p-6">
+                <section className="app-surface surface-card p-5 sm:p-6">
                   <form onSubmit={handleSaveTitle}>
                     <label
                       htmlFor="default-session-title"
@@ -717,7 +723,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </section>
 
                 <ScrollReveal immediate>
-                  <section className="app-surface p-5 sm:p-6 space-y-3.5">
+                  <section className="app-surface surface-card p-5 sm:p-6 space-y-3.5">
                     <div className="flex items-start gap-3">
                       <div className="w-9 h-9 rounded-xl bg-[var(--accent-soft-tint)] border border-[var(--accent-soft-border)] flex items-center justify-center shrink-0">
                         <ShieldCheck className="w-[18px] h-[18px] text-[var(--accent-primary)]" />
@@ -768,7 +774,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </ScrollReveal>
 
                 <ScrollReveal>
-                  <section className="app-surface overflow-hidden divide-y divide-[var(--divider-subtle)]">
+                  <section className="app-surface surface-card overflow-hidden divide-y divide-[var(--divider-subtle)]">
                     <div className="px-5 sm:px-6 py-4">
                       <h2 className="text-sm font-semibold text-[var(--accent-ink-strong)]">
                         {t.autoFloatingRuleTitle}
@@ -811,7 +817,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
             {/* SUB-MENU 4: UJI PERANGKAT & DIAGNOSTIK (TANPA MENU/TOMBOL LAYAR PENUH) */}
             {subMenu === 'diagnostics' && (
-              <section className="app-surface overflow-hidden">
+              <section className="app-surface surface-card overflow-hidden">
                 <div className="p-5 sm:p-6 border-b border-[var(--divider-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                     {t.diagSubtitle}
@@ -930,7 +936,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             {/* SUB-MENU 5: TENTANG & PENGEMBANG */}
             {subMenu === 'about' && (
               <div className="space-y-5">
-                <section className="app-surface overflow-hidden">
+                <section className="app-surface surface-card overflow-hidden">
                   {/* Dashboard Banner Video Aliran Not Balok / Tinta Halus */}
                   <div className="relative h-36 sm:h-44 w-full overflow-hidden bg-[#f2f2ef] border-b border-[var(--divider-subtle)]">
                     <video
@@ -984,7 +990,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
                 {/* Informasi Pengembang */}
                 <ScrollReveal>
-                  <section className="app-surface overflow-hidden divide-y divide-[var(--divider-subtle)]">
+                  <section className="app-surface surface-card overflow-hidden divide-y divide-[var(--divider-subtle)]">
                     <div className="px-5 sm:px-6 py-4">
                       <h2 className="theme-heading text-sm font-semibold text-[var(--text-primary)]">
                         {t.developerSectionTitle}
@@ -1074,7 +1080,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
                 {/* Dukungan QR: Dukung RWNT yuk */}
                 <ScrollReveal>
-                  <section className="app-surface p-5 sm:p-6 text-center space-y-4">
+                  <section className="app-surface surface-card p-5 sm:p-6 text-center space-y-4">
                     <div className="space-y-1">
                       <div className="inline-flex items-center justify-center gap-2 text-[var(--accent-primary)]">
                         <Heart className="w-4 h-4 shrink-0" />
