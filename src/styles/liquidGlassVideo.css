@@ -1,0 +1,103 @@
+/* ==========================================================================
+   ADAPTASI LIQUID GLASS GAYA VIDEO (RINGAN & AMAN UNTUK HP SPEK RENDAH)
+   Lensa kaca membulat dengan specular highlight, Fresnel rim, dan bias tepi halus.
+   ========================================================================== */
+
+.liquid-lens-card,
+[data-ui-style="liquid_glass"] .app-surface.liquid-lens-card,
+[data-ui-style="liquid_glass"] .surface-card.liquid-lens-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  background:
+    radial-gradient(circle at 22% 16%, rgba(255, 255, 255, 0.42), transparent 46%),
+    linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.24) 0%,
+      rgba(255, 255, 255, 0.08) 52%,
+      rgba(255, 255, 255, 0.18) 100%
+    );
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.48);
+  /* Fresnel rim + pantulan tepi + bias warna tipis + bayangan lembut */
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.78),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.18),
+    inset 1.5px 0 1px rgba(255, 110, 110, 0.16),
+    inset -1.5px 0 1px rgba(110, 180, 255, 0.18),
+    0 14px 28px rgba(0, 0, 0, 0.16);
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+}
+
+/* Specular highlight & diagonal sheen khas kaca */
+.liquid-lens-card::before,
+[data-ui-style="liquid_glass"] .app-surface.liquid-lens-card::before,
+[data-ui-style="liquid_glass"] .surface-card.liquid-lens-card::before {
+  content: "";
+  position: absolute;
+  top: -32%;
+  left: -18%;
+  width: 72%;
+  height: 120%;
+  border-radius: inherit;
+  background: linear-gradient(
+    120deg,
+    rgba(255, 255, 255, 0.44) 0%,
+    rgba(255, 255, 255, 0.12) 45%,
+    transparent 75%
+  );
+  transform: rotate(-14deg);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.liquid-lens-card::after,
+[data-ui-style="liquid_glass"] .app-surface.liquid-lens-card::after,
+[data-ui-style="liquid_glass"] .surface-card.liquid-lens-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 16px rgba(255, 255, 255, 0.22);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.liquid-lens-card > *:not(.liquid-thumb):not([data-glass-layer="bg"]) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Terapkan karakter Fresnel & specular yang sama pada kapsul navigasi Liquid Glass */
+[data-ui-style="liquid_glass"] .liquid-dock.liquid-lens-card,
+[data-ui-style="liquid_glass"] .liquid-scan-btn.liquid-lens-card {
+  border-radius: 999px;
+}
+
+/* Mode hemat performa untuk HP spek rendah / perangkat low-end */
+.low-spec-mode .liquid-lens-card,
+.low-spec-mode [data-ui-style="liquid_glass"] .app-surface,
+.low-spec-mode [data-ui-style="liquid_glass"] .surface-card,
+.low-spec-mode .liquid-dock,
+.low-spec-mode .liquid-scan-btn {
+  backdrop-filter: blur(10px) saturate(130%);
+  -webkit-backdrop-filter: blur(10px) saturate(130%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 8px 18px rgba(0, 0, 0, 0.12);
+}
+
+.low-spec-mode .liquid-lens-card::before,
+.low-spec-mode [data-ui-style="liquid_glass"] .app-surface::before,
+.low-spec-mode .liquid-dock::before,
+.low-spec-mode .liquid-scan-btn::before {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liquid-lens-card {
+    will-change: auto;
+  }
+}

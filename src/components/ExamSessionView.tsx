@@ -19,8 +19,14 @@ import {
   ExamSettings,
   TerminationReason,
 } from '../types/exam';
+import { useExamSessionController } from '../hooks/useExamSessionController';
 import { attachExamSecurityListeners } from '../utils/examSecurityBridge';
 import { shouldTriggerExamViolation } from '../utils/examSessionGuard';
+import {
+  ExamHistoryRecord as RuleHistoryRecord,
+  HARD_EXIT_ALARM_DURATION_MS,
+  LIGHT_EXIT_ALARM_THRESHOLD,
+} from '../utils/examSessionRules';
 import { TopStatusBar } from './TopStatusBar';
 
 interface ExamSessionViewProps {
@@ -32,18 +38,18 @@ interface ExamSessionViewProps {
   onCompleteAfterViolation: () => void;
 }
 
-const SCREEN_EXIT_EXACT_MESSAGE = 'TERDETEKSI KELUAR LAYAR, TINDAKAN AKAN DI REKAM';
+const SCREEN_EXIT_EXACT_MESSAGE = 'TERDETEKSI KELUAR LAYAR, TINDAKAN AKAN DIREKAM.';
 
 function handleScreenExitDetected(
   state: ExamSessionState,
-  triggerAlarm: (seconds: 5 | 10, loop: boolean) => void
+  triggerAlarm: (seconds: 15, loop: boolean) => void
 ): ExamSessionState {
   if (!state.isActive) return state;
-  triggerAlarm(10, true);
+  triggerAlarm(15, true);
   return {
     ...state,
     statusBannerText: SCREEN_EXIT_EXACT_MESSAGE,
-    alarmDurationSec: 10,
+    alarmDurationSec: 15,
     alarmLoop: true,
   };
 }
@@ -66,7 +72,6 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
   }));
 
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const [showFirstBackPopup, setShowFirstBackPopup] = useState(false);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
   const [isAlarmActive, setIsAlarmActive] = useState(false);
   const [isPanicLocked, setIsPanicLocked] = useState(false);
@@ -99,27 +104,6 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
     height: typeof window !== 'undefined' ? window.innerHeight : 768,
   });
 
-  const buildHistoryRecord = useCallback(
-    (reason: TerminationReason): ExamHistoryRecord => {
-      const endedAtMs = Date.now();
-      const durationSeconds = Math.max(
-        1,
-        Math.round((endedAtMs - session.startedAtMs) / 1000)
-      );
-      return {
-        id: session.id,
-        sessionTitle: session.sessionTitle,
-        startedAt: new Date(session.startedAtMs).toISOString(),
-        endedAt: new Date(endedAtMs).toISOString(),
-        durationSeconds,
-        unauthorizedExitAttempts: metricsRef.current.unauthorizedExitAttempts,
-        statusBarOrScreenExitAttempts: metricsRef.current.statusBarOrScreenExitAttempts,
-        terminationReason: reason,
-      };
-    },
-    [session.id, session.sessionTitle, session.startedAtMs]
-  );
-
   const stopAllAlarmsCleanly = useCallback(() => {
     examAlarmAudio.stopAlarm();
     setIsAlarmActive(false);
@@ -135,32 +119,61 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
     }
   }, []);
 
-  /**
-   * Sesi hanya berakhir saat pengguna menekan tombol Selesai.
-   * Link soal langsung dikosongkan total dari state aktif agar tidak bisa disalin ulang.
-   */
-  const handleNormalExit = useCallback(async () => {
-    if (sessionFinalizedRef.current) return;
-    sessionFinalizedRef.current = true;
+  const handleControllerFinishToHome = useCallback(
+    async (ruleHistory: RuleHistoryRecord) => {
+      if (sessionFinalizedRef.current) return;
+      sessionFinalizedRef.current = true;
 
-    if (blurTimerRef.current !== null) {
-      window.clearTimeout(blurTimerRef.current);
-      blurTimerRef.current = null;
-    }
-    stopAllAlarmsCleanly();
-    setSessionState((prev) => ({
-      ...prev,
-      isActive: false,
-      examUrl: '',
-      statusBannerText: null,
-      alarmDurationSec: 0,
-      alarmLoop: false,
-    }));
-    window.getSelection()?.removeAllRanges();
-    closeNativeExamWebView();
-    await exitProtectedExamScreen();
-    onFinishNormal(buildHistoryRecord(metricsRef.current.lastViolationReason));
-  }, [buildHistoryRecord, onFinishNormal, stopAllAlarmsCleanly]);
+      if (blurTimerRef.current !== null) {
+        window.clearTimeout(blurTimerRef.current);
+        blurTimerRef.current = null;
+      }
+
+      const finalRecord: ExamHistoryRecord = {
+        id: session.id || ruleHistory.id,
+        sessionTitle: ruleHistory.examName,
+        startedAt: new Date(ruleHistory.startedAt).toISOString(),
+        endedAt: new Date(ruleHistory.endedAt).toISOString(),
+        durationSeconds: ruleHistory.durationSeconds,
+        status: ruleHistory.status,
+        unauthorizedExitAttempts: ruleHistory.exitAttempts,
+        statusBarOrScreenExitAttempts: metricsRef.current.statusBarOrScreenExitAttempts,
+        homeOrHardExitTriggered: ruleHistory.homeOrHardExitTriggered,
+        terminationReason: 'normal',
+      };
+
+      stopAllAlarmsCleanly();
+      setSessionState((prev) => ({
+        ...prev,
+        isActive: false,
+        examUrl: '',
+        statusBannerText: null,
+        alarmDurationSec: 0,
+        alarmLoop: false,
+      }));
+      window.getSelection()?.removeAllRanges();
+      closeNativeExamWebView();
+      await exitProtectedExamScreen();
+      onFinishNormal(finalRecord);
+    },
+    [onFinishNormal, session.id, stopAllAlarmsCleanly]
+  );
+
+  const {
+    lightExitCount,
+    showSoftWarning,
+    dismissSoftWarning,
+    clearAlarmState,
+    handleLightExitAttempt,
+    handleHomeOrHardExit,
+    handleCompleteExam,
+  } = useExamSessionController({
+    examName: session.sessionTitle,
+    url: session.targetUrl,
+    startedAt: session.startedAtMs,
+    enteredAt: examEnteredAtRef.current,
+    onFinishToHome: handleControllerFinishToHome,
+  });
 
   const isViewportFloatingRisk = useCallback((): boolean => {
     const w = window.innerWidth;
@@ -183,33 +196,31 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
   }, []);
 
   /**
-   * Aturan Tombol Back Bertingkat:
-   * - Back ke-1: pop-up tepat "eits mau keluar ya, kunci lagi gih" TANPA alarm.
-   * - Back ke-2+: bunyikan alarm peringatan 5 detik + pesan singkat.
+   * Aturan Percobaan Keluar Ringan / Tombol Back:
+   * - Percobaan 1 s.d. 5 (<= LIGHT_EXIT_ALARM_THRESHOLD): peringatan ringan saja TANPA bunyi alarm kuat.
+   * - Percobaan ke-6 atau lebih (> 5): bunyikan alarm kuat 15 detik + banner peringatan.
    */
   const handleBackPressAttempt = useCallback(() => {
     if (sessionFinalizedRef.current || isPanicLocked || isFloatingBlockedRef.current) return;
 
     examAlarmAudio.primeAudio();
-    metricsRef.current.unauthorizedExitAttempts += 1;
+    const { triggeredStrongAlarm, count } = handleLightExitAttempt();
+    metricsRef.current.unauthorizedExitAttempts = count;
 
-    const nextBackCount = sessionStateRef.current.backPressCount + 1;
     setSessionState((prev) => ({
       ...prev,
-      backPressCount: prev.backPressCount + 1,
+      backPressCount: count,
     }));
 
-    if (nextBackCount === 1) {
-      setShowFirstBackPopup(true);
+    if (!triggeredStrongAlarm) {
       return;
     }
 
-    setShowFirstBackPopup(false);
     setIsAlarmActive(true);
     setSessionState((prev) => ({
       ...prev,
-      statusBannerText: SCREEN_EXIT_EXACT_MESSAGE,
-      alarmDurationSec: 5,
+      statusBannerText: t.screenExitExactWarning,
+      alarmDurationSec: 15,
       alarmLoop: false,
     }));
 
@@ -222,26 +233,30 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
         statusBannerText: null,
         alarmDurationSec: 0,
       }));
-    }, 5200);
+    }, HARD_EXIT_ALARM_DURATION_MS + 200);
 
-    examAlarmAudio.playBackWarning5s(() => {
-      if (bannerTimerRef.current !== null) {
-        window.clearTimeout(bannerTimerRef.current);
-        bannerTimerRef.current = null;
-      }
-      setIsAlarmActive(false);
-      setSessionState((prev) => ({
-        ...prev,
-        statusBannerText: null,
-        alarmDurationSec: 0,
-      }));
-    });
-  }, [isPanicLocked]);
+    examAlarmAudio.playScreenExit15s(
+      () => false,
+      () => {
+        if (bannerTimerRef.current !== null) {
+          window.clearTimeout(bannerTimerRef.current);
+          bannerTimerRef.current = null;
+        }
+        clearAlarmState();
+        setIsAlarmActive(false);
+        setSessionState((prev) => ({
+          ...prev,
+          statusBannerText: null,
+          alarmDurationSec: 0,
+        }));
+      },
+      HARD_EXIT_ALARM_DURATION_MS
+    );
+  }, [clearAlarmState, handleLightExitAttempt, isPanicLocked, t.screenExitExactWarning]);
 
   /**
-   * Aturan Keluar Layar / Tombol Home / Pindah Aplikasi:
-   * Tampilkan tepat "TERDETEKSI KELUAR LAYAR, TINDAKAN AKAN DI REKAM" + alarm 10 detik loop
-   * selama layar belum kembali/terkunci lagi.
+   * Aturan Tombol Home / Sengaja Keluar Aplikasi:
+   * Cukup 1x percobaan (setelah jeda aman masuk ujian) langsung bunyikan alarm kuat 15 detik (15000 ms).
    */
   const handleHomeOrScreenExit = useCallback(() => {
     if (sessionFinalizedRef.current) return;
@@ -251,6 +266,10 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
       return;
     }
     lastScreenExitAtRef.current = now;
+
+    if (!handleHomeOrHardExit()) {
+      return;
+    }
 
     examAlarmAudio.primeAudio();
     metricsRef.current.statusBarOrScreenExitAttempts += 1;
@@ -264,7 +283,7 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
       bannerTimerRef.current = null;
     }
 
-    const triggerAlarm10sLoop = (_seconds: 5 | 10, _loop: boolean) => {
+    const triggerAlarm15s = (_seconds: 15, _loop: boolean) => {
       const isStillAway = () => {
         if (sessionFinalizedRef.current) return false;
         const hidden = document.hidden;
@@ -272,24 +291,33 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
         return hidden || unfocused || isFloatingBlockedRef.current;
       };
 
-      examAlarmAudio.playScreenExit10s(isStillAway, () => {
-        setIsAlarmActive(false);
-        setSessionState((prev) => ({
-          ...prev,
-          statusBannerText: null,
-          alarmDurationSec: 0,
-          alarmLoop: false,
-        }));
-      });
+      examAlarmAudio.playScreenExit15s(
+        isStillAway,
+        () => {
+          clearAlarmState();
+          setIsAlarmActive(false);
+          setSessionState((prev) => ({
+            ...prev,
+            statusBannerText: null,
+            alarmDurationSec: 0,
+            alarmLoop: false,
+          }));
+        },
+        HARD_EXIT_ALARM_DURATION_MS
+      );
     };
 
-    setSessionState((prev) => handleScreenExitDetected(prev, triggerAlarm10sLoop));
-  }, []);
+    setSessionState((prev) => {
+      const next = handleScreenExitDetected(prev, triggerAlarm15s);
+      return next.statusBannerText
+        ? { ...next, statusBannerText: t.screenExitExactWarning }
+        : next;
+    });
+  }, [clearAlarmState, handleHomeOrHardExit, t.screenExitExactWarning]);
 
   /**
    * Deteksi Floating App / Split Screen / PiP Otomatis:
-   * Mengamankan soal (menutupi iframe) dan membunyikan alarm 10 detik loop
-   * sampai layar penuh kembali normal atau peserta menekan Selesai.
+   * Mengamankan soal (menutupi iframe) dan membunyikan alarm kuat 15 detik.
    */
   const handleFloatingAppDetected = useCallback(() => {
     if (sessionFinalizedRef.current) return;
@@ -302,10 +330,10 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
 
     metricsRef.current.unauthorizedExitAttempts += 1;
     metricsRef.current.lastViolationReason = 'floating_app';
-    setShowFirstBackPopup(false);
+    dismissSoftWarning();
     setIsFloatingBlocked(true);
     handleHomeOrScreenExit();
-  }, [handleHomeOrScreenExit]);
+  }, [dismissSoftWarning, handleHomeOrScreenExit]);
 
   const handleContainerCaptureBlock = useCallback((e: React.SyntheticEvent) => {
     e.preventDefault();
@@ -394,7 +422,7 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
   useEffect(() => {
     if (!usingNativeWebView) return;
     const anyModalOpen =
-      showFirstBackPopup ||
+      showSoftWarning ||
       showExitConfirm ||
       isPanicLocked ||
       isFloatingBlocked ||
@@ -405,7 +433,7 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
     isPanicLocked,
     sessionState.statusBannerText,
     showExitConfirm,
-    showFirstBackPopup,
+    showSoftWarning,
     usingNativeWebView,
   ]);
 
@@ -698,9 +726,9 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
           />
         )}
 
-        {/* Pop-up Back ke-1 (Tepat: "eits mau keluar ya, kunci lagi gih", tanpa alarm) */}
+        {/* Pop-up Peringatan Keluar Ringan (Percobaan 1..5 tanpa alarm kuat) */}
         <AnimatePresence>
-          {showFirstBackPopup && !isPanicLocked && !isFloatingBlocked && (
+          {showSoftWarning && !isPanicLocked && !isFloatingBlocked && (
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -721,11 +749,18 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
                   <AlertTriangle className="w-5 h-5" />
                 </div>
                 <p className="text-base font-semibold leading-snug">
-                  {t.backPopupExactText}
+                  {lightExitCount <= 1
+                    ? t.backPopupExactText
+                    : t.lightExitWarningTitle}
+                </p>
+                <p className="text-xs text-[var(--text-secondary)] mt-2 leading-relaxed">
+                  {t.lightExitAttemptCounter
+                    .replace('{count}', String(lightExitCount))
+                    .replace('{max}', String(LIGHT_EXIT_ALARM_THRESHOLD))}
                 </p>
                 <button
                   type="button"
-                  onClick={() => setShowFirstBackPopup(false)}
+                  onClick={dismissSoftWarning}
                   className="app-btn-primary btn-press mt-5 w-full min-h-[44px] px-4 rounded-xl text-sm font-semibold cursor-pointer"
                 >
                   {t.backPopupContinueBtn}
@@ -748,7 +783,7 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
                 <ShieldAlert className="w-7 h-7 text-[#f5b7b7]" />
               </div>
               <h2 className="text-lg sm:text-xl font-bold tracking-wide max-w-md">
-                {SCREEN_EXIT_EXACT_MESSAGE}
+                {t.screenExitExactWarning}
               </h2>
             </motion.div>
           )}
@@ -779,15 +814,15 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
           )}
         </AnimatePresence>
 
-        {/* Dialog Konfirmasi Selesai Ujian */}
+        {/* Dialog Konfirmasi Selesai Ujian (Selalu bisa diakses kapan saja) */}
         <AnimatePresence>
-          {showExitConfirm && !isFloatingBlocked && (
+          {showExitConfirm && (
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: shouldReduceMotion ? 0 : 0.15 }}
-              className="absolute inset-0 z-35 flex items-center justify-center p-4 bg-[#14191d]/55 backdrop-blur-sm"
+              className="absolute inset-0 z-50 flex items-center justify-center p-4 bg-[#14191d]/55 backdrop-blur-sm"
               role="dialog"
               aria-modal="true"
             >
@@ -821,7 +856,7 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
                     type="button"
                     onClick={() => {
                       setShowExitConfirm(false);
-                      handleNormalExit();
+                      handleCompleteExam();
                     }}
                     className="app-btn-primary btn-press flex-1 min-h-[42px] px-3 rounded-xl text-xs font-semibold cursor-pointer"
                   >

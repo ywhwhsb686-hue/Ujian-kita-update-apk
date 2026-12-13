@@ -6,8 +6,9 @@ import {
   UiStyleMode,
 } from '../types/exam';
 
-const SETTINGS_KEY = 'exambrowser_settings_v1_1_8';
+const SETTINGS_KEY = 'exambrowser_settings_v1_1_9';
 const LEGACY_SETTINGS_KEYS = [
+  'exambrowser_settings_v1_1_8',
   'exambrowser_settings_v1_1_6',
   'exambrowser_settings_v1_1_5',
   'exambrowser_settings_v1_1_4',
@@ -18,7 +19,7 @@ const HISTORY_KEY = 'exambrowser_history_v1';
 const HISTORY_LOCK_KEY = 'exambrowser_history_lock_ts_v1';
 const COMPLETED_SESSION_HASHES_KEY = 'exambrowser_completed_hashes_v1';
 
-export const APP_VERSION = '1.1.8';
+export const APP_VERSION = '1.1.9';
 export const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
 export const DEVELOPER_PROFILE = {
@@ -35,6 +36,7 @@ export const DEFAULT_SETTINGS: ExamSettings = {
   defaultSessionTitle: 'Ujian Sekolah',
   enforceFullscreen: true,
   strictFloatingAppStop: true,
+  lowSpecMode: 'auto',
 };
 
 function parsePalette(val: unknown): ColorPaletteId {
@@ -86,6 +88,10 @@ export function loadSettings(): ExamSettings {
           : DEFAULT_SETTINGS.defaultSessionTitle,
       enforceFullscreen: true,
       strictFloatingAppStop: true,
+      lowSpecMode:
+        parsed.lowSpecMode === 'on' || parsed.lowSpecMode === 'off'
+          ? parsed.lowSpecMode
+          : 'auto',
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -149,11 +155,13 @@ function sanitizeHistoryRecord(record: ExamHistoryRecord): ExamHistoryRecord {
     startedAt: String(record.startedAt),
     endedAt: String(record.endedAt),
     durationSeconds: Math.max(0, Math.round(Number(record.durationSeconds) || 0)),
+    status: record.status === 'Selesai' || !record.status ? 'Selesai' : 'Selesai',
     unauthorizedExitAttempts: Math.max(0, Math.round(Number(record.unauthorizedExitAttempts) || 0)),
     statusBarOrScreenExitAttempts: Math.max(
       0,
       Math.round(Number(record.statusBarOrScreenExitAttempts) || 0)
     ),
+    homeOrHardExitTriggered: Boolean(record.homeOrHardExitTriggered),
     terminationReason: record.terminationReason || 'normal',
   };
 }

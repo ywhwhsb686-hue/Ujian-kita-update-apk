@@ -33,10 +33,14 @@ export interface ExamHistoryRecord {
   startedAt: string;
   endedAt: string;
   durationSeconds: number;
+  status?: 'Selesai';
   unauthorizedExitAttempts: number;
   statusBarOrScreenExitAttempts: number;
+  homeOrHardExitTriggered?: boolean;
   terminationReason: TerminationReason;
 }
+
+export type LowSpecModePreference = 'auto' | 'on' | 'off';
 
 export interface ExamSettings {
   language: AppLanguage;
@@ -45,6 +49,7 @@ export interface ExamSettings {
   defaultSessionTitle: string;
   enforceFullscreen: boolean;
   strictFloatingAppStop: boolean;
+  lowSpecMode?: LowSpecModePreference;
 }
 
 export interface BatteryStatusState {
@@ -61,7 +66,7 @@ export interface ExamSessionState {
   examUrl: string;
   backPressCount: number;
   statusBannerText: string | null;
-  alarmDurationSec: 0 | 5 | 10;
+  alarmDurationSec: 0 | 5 | 10 | 15;
   alarmLoop: boolean;
 }
 

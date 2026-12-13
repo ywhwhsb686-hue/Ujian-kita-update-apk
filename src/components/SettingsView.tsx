@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   Activity,
   ArrowLeft,
@@ -46,6 +46,7 @@ import {
   BatteryStatusState,
   ColorPaletteId,
   ExamSettings,
+  LowSpecModePreference,
   UiStyleMode,
 } from '../types/exam';
 
@@ -81,6 +82,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 }) => {
   const shouldReduceMotion = useReducedMotion();
   const [subMenu, setSubMenu] = useState<SettingsSubMenu>('root');
+  const [renderedSubMenu, setRenderedSubMenu] =
+    useState<Exclude<SettingsSubMenu, 'root'>>('appearance');
   const [sessionTitleInput, setSessionTitleInput] = useState(
     settings.defaultSessionTitle
   );
@@ -107,7 +110,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const rootMenuRef = useRef<HTMLDivElement | null>(null);
 
   useLayoutEffect(() => {
-    if (subMenu !== 'root' || prefersReducedMotion() || !rootMenuRef.current) return;
+    if (prefersReducedMotion() || !rootMenuRef.current) return;
 
     ensureGsapPlugins();
     const ctx = gsap.context(() => {
@@ -127,7 +130,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     }, rootMenuRef);
 
     return () => ctx.revert();
-  }, [subMenu]);
+  }, []);
+
+  useEffect(() => {
+    if (shouldReduceMotion) return;
+    const timer = window.setTimeout(() => {
+      ScrollTrigger.refresh();
+    }, 310);
+    return () => window.clearTimeout(timer);
+  }, [subMenu, shouldReduceMotion]);
 
   const handleCopyFeedbackEmail = useCallback(async () => {
     try {
@@ -155,6 +166,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     if (subMenu === 'diagnostics' && next !== 'diagnostics') {
       examAlarmAudio.stopAlarm();
       setIsTestAlarmPlaying(false);
+    }
+    if (next !== 'root') {
+      setRenderedSubMenu(next);
     }
     setSubMenu(next);
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -196,6 +210,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const handlePaletteChange = (colorPalette: ColorPaletteId) => {
     onUpdateSettings({ ...settings, colorPalette });
+  };
+
+  const handleLowSpecChange = (lowSpecMode: LowSpecModePreference) => {
+    onUpdateSettings({ ...settings, lowSpecMode });
   };
 
   const handleSaveTitle = (e: React.FormEvent) => {
@@ -394,117 +412,103 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       : t.diagBatterySourceSim;
 
   return (
-    <div className="max-w-3xl mx-auto pt-2 sm:pt-4 pb-10">
-      <AnimatePresence mode="wait" initial={false}>
-        {subMenu === 'root' ? (
-          <motion.div
-            key="settings-root"
-            initial={shouldReduceMotion ? false : { opacity: 0.94, y: 5 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={shouldReduceMotion ? { opacity: 1 } : { opacity: 0.94, y: -4 }}
-            transition={{
-              duration: shouldReduceMotion ? 0 : 0.15,
-              ease: [0.16, 1, 0.3, 1],
-            }}
-            className="space-y-5"
-          >
-            <div className="pb-4 border-b-2 border-[var(--divider-strong)]">
-              <h1 className="theme-heading text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-                {t.settingsTitle}
-              </h1>
-              <p className="text-sm text-[var(--text-secondary)] mt-1">
-                {t.settingsSubtitle}
-              </p>
-            </div>
+    <div className="max-w-3xl mx-auto pt-1 sm:pt-3 pb-10">
+      <div className="spatial-stage">
+        <div
+          aria-hidden={subMenu !== 'root'}
+          className={`spatial-root-view space-y-5 ${
+            subMenu !== 'root' ? 'main-underlay-shifted' : ''
+          }`}
+        >
+          <header className="pb-4 border-b border-[var(--divider-subtle)] space-y-1">
+            <h1 className="screen-heading text-[var(--text-primary)]">
+              {t.settingsTitle}
+            </h1>
+            <p className="text-sm text-[var(--text-secondary)]">
+              {t.settingsSubtitle}
+            </p>
+          </header>
 
-            <nav
-              ref={rootMenuRef}
-              aria-label={t.settingsTitle}
-              className="app-surface surface-card overflow-hidden divide-y divide-[var(--divider-subtle)]"
-            >
-              {menuRows.map((row) => {
-                const Icon = row.icon;
-                return (
-                  <motion.button
-                    key={row.id}
-                    type="button"
-                    whileTap={shouldReduceMotion ? undefined : { scale: 0.99 }}
-                    onClick={() => openSubMenu(row.id)}
-                    className="settings-root-row w-full text-left px-4 sm:px-6 py-4 min-h-[68px] flex items-center justify-between gap-4 hover:bg-[var(--hover-tint)] transition-colors cursor-pointer"
-                  >
-                    <div className="flex items-center gap-3.5 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-[var(--accent-soft-tint)] border border-[var(--accent-soft-border)] flex items-center justify-center shrink-0">
-                        <Icon className="w-[18px] h-[18px] text-[var(--accent-primary)]" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-sm font-semibold text-[var(--text-primary)] truncate">
-                          {row.title}
-                        </div>
-                        <div className="text-xs text-[var(--text-secondary)] mt-0.5 line-clamp-1">
-                          {row.desc}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2.5 shrink-0">
-                      <span className="hidden sm:inline text-xs font-medium text-[var(--text-muted)] max-w-[150px] truncate">
-                        {row.summary}
-                      </span>
-                      <ChevronRight className="w-4 h-4 text-[var(--text-muted)]" />
-                    </div>
-                  </motion.button>
-                );
-              })}
-            </nav>
-          </motion.div>
-        ) : (
-          <motion.div
-            key={`settings-${subMenu}`}
-            initial={shouldReduceMotion ? false : { opacity: 0.94, x: 8 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={shouldReduceMotion ? { opacity: 1 } : { opacity: 0.94, x: -6 }}
-            transition={{
-              duration: shouldReduceMotion ? 0 : 0.15,
-              ease: [0.16, 1, 0.3, 1],
-            }}
-            onAnimationComplete={() => {
-              if (!shouldReduceMotion) {
-                ScrollTrigger.refresh();
-              }
-            }}
-            className="space-y-5"
+          <nav
+            ref={rootMenuRef}
+            aria-label={t.settingsTitle}
+            className={`app-surface surface-card ${
+              settings.uiStyle === 'liquid_glass' ? 'liquid-lens-card liquid-video-glass' : ''
+            } overflow-hidden divide-y divide-[var(--divider-subtle)]`}
           >
-            {/* Header Navigasi Sub-Menu */}
-            <div className="pb-4 border-b-2 border-[var(--divider-strong)] flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <button
+            {menuRows.map((row) => {
+              const Icon = row.icon;
+              return (
+                <motion.button
+                  key={row.id}
                   type="button"
-                  onClick={() => openSubMenu('root')}
-                  aria-label={t.backToSettingsBtn}
-                  className="app-btn-secondary btn-press min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center shrink-0 cursor-pointer"
+                  whileTap={shouldReduceMotion ? undefined : { scale: 0.99 }}
+                  onClick={() => openSubMenu(row.id)}
+                  className="settings-root-row w-full text-left px-4 sm:px-6 py-4 min-h-[68px] flex items-center justify-between gap-4 hover:bg-[var(--hover-tint)] transition-colors cursor-pointer"
                 >
-                  <ArrowLeft className="w-4 h-4 text-[var(--text-primary)]" />
-                </button>
-                <div className="min-w-0">
-                  <div className="text-xs font-medium text-[var(--text-muted)]">
-                    {t.settingsTitle}
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-[var(--accent-soft-tint)] border border-[var(--accent-soft-border)] flex items-center justify-center shrink-0">
+                      <Icon className="w-[18px] h-[18px] text-[var(--accent-primary)]" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                        {row.title}
+                      </div>
+                      <div className="text-xs text-[var(--text-secondary)] mt-0.5 line-clamp-1">
+                        {row.desc}
+                      </div>
+                    </div>
                   </div>
-                  <h1 className="theme-heading text-lg sm:text-xl font-bold tracking-tight text-[var(--text-primary)] truncate">
-                    {currentSubTitle[subMenu]}
-                  </h1>
+
+                  <div className="flex items-center gap-2.5 shrink-0">
+                    <span className="hidden sm:inline text-xs font-medium text-[var(--text-muted)] max-w-[160px] truncate">
+                      {row.summary}
+                    </span>
+                    <ChevronRight className="w-4 h-4 text-[var(--text-muted)]" />
+                  </div>
+                </motion.button>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div
+          aria-hidden={subMenu === 'root'}
+          className={`subpage-drawer space-y-5 ${subMenu !== 'root' ? 'is-open' : ''}`}
+        >
+          {/* Header Navigasi Sub-Menu */}
+          <div className="pb-4 border-b border-[var(--divider-subtle)] flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => openSubMenu('root')}
+                aria-label={t.backToSettingsBtn}
+                className="app-btn-secondary action-secondary btn-press min-w-[40px] min-h-[40px] flex items-center justify-center shrink-0 cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4 text-[var(--text-primary)]" />
+              </button>
+              <div className="min-w-0">
+                <div className="section-label">
+                  {t.settingsTitle}
                 </div>
+                <h1 className="screen-heading text-lg sm:text-xl text-[var(--text-primary)] truncate">
+                  {currentSubTitle[renderedSubMenu]}
+                </h1>
               </div>
             </div>
+          </div>
 
-            {/* SUB-MENU 1: TAMPILAN & TEMA UI */}
-            {subMenu === 'appearance' && (
-              <div className="space-y-5">
-                <section className="app-surface surface-card p-5 sm:p-6 space-y-5">
+          {/* SUB-MENU 1: TAMPILAN & TEMA UI */}
+          {renderedSubMenu === 'appearance' && (
+              <section
+                className={`app-surface surface-card ${
+                  settings.uiStyle === 'liquid_glass' ? 'liquid-lens-card liquid-video-glass' : ''
+                } divide-y divide-[var(--divider-subtle)]`}
+              >
+                <div className="p-5 sm:p-6 space-y-5">
                   <div>
-                    <h2 className="theme-heading text-sm font-semibold text-[var(--text-primary)]">
-                      {t.appearanceBaseTitle}
-                    </h2>
-                    <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                    <p className="section-label mb-1">{t.appearanceBaseTitle}</p>
+                    <p className="text-xs text-[var(--text-secondary)]">
                       {t.uiStyleDesc}
                     </p>
                   </div>
@@ -518,7 +522,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                           key={theme.id}
                           type="button"
                           onClick={() => handleUiStyleChange(theme.id)}
-                          className={`btn-press text-left p-4 rounded-xl border transition-all cursor-pointer ${
+                          className={`btn-press action-secondary text-left p-4 border transition-all cursor-pointer ${
                             active
                               ? 'bg-[var(--accent-soft-tint)] border-[var(--accent-primary)] text-[var(--text-primary)]'
                               : 'app-btn-secondary'
@@ -550,9 +554,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   </div>
 
                   <div className="pt-4 border-t border-[var(--divider-subtle)] space-y-3">
-                    <h3 className="theme-heading text-sm font-semibold text-[var(--text-primary)]">
-                      {t.appearanceThemesTitle}
-                    </h3>
+                    <h2 className="section-label">{t.appearanceThemesTitle}</h2>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       {themeOptions.slice(2).map((theme) => {
@@ -563,7 +565,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                             key={theme.id}
                             type="button"
                             onClick={() => handleUiStyleChange(theme.id)}
-                            className={`btn-press text-left p-4 rounded-xl border transition-all cursor-pointer ${
+                            className={`btn-press action-secondary text-left p-4 border transition-all cursor-pointer ${
                               active
                                 ? 'bg-[var(--accent-soft-tint)] border-[var(--accent-primary)] text-[var(--text-primary)]'
                                 : 'app-btn-secondary'
@@ -594,61 +596,93 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       })}
                     </div>
                   </div>
-                </section>
+                </div>
 
                 {(settings.uiStyle === 'liquid_glass' || settings.uiStyle === 'standard') && (
-                  <ScrollReveal>
-                    <section className="app-surface surface-card p-5 sm:p-6 space-y-4">
-                      <div>
-                        <h2 className="theme-heading text-sm font-semibold text-[var(--text-primary)]">
-                          {t.paletteLabel}
-                        </h2>
-                        <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-                          {t.paletteDesc}
-                        </p>
-                      </div>
+                  <div className="p-5 sm:p-6 space-y-4">
+                    <div>
+                      <h2 className="section-label">{t.paletteLabel}</h2>
+                      <p className="text-xs text-[var(--text-secondary)] mt-1">
+                        {t.paletteDesc}
+                      </p>
+                    </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                        {paletteOptions.map((pal) => {
-                          const selected = settings.colorPalette === pal.id;
-                          return (
-                            <button
-                              key={pal.id}
-                              type="button"
-                              onClick={() => handlePaletteChange(pal.id)}
-                              className={`btn-press text-left p-3.5 rounded-xl border transition-all cursor-pointer ${
-                                selected
-                                  ? 'bg-[var(--accent-soft-tint)] border-[var(--accent-primary)]'
-                                  : 'app-btn-secondary'
-                              }`}
-                            >
-                              <div className="flex items-center gap-1.5 mb-2">
-                                {pal.swatches.map((hex) => (
-                                  <span
-                                    key={hex}
-                                    className="w-4 h-4 rounded-full border border-black/15 shrink-0"
-                                    style={{ backgroundColor: hex }}
-                                  />
-                                ))}
-                              </div>
-                              <div className="text-xs font-semibold text-[var(--text-primary)]">
-                                {pal.name}
-                              </div>
-                              <div className="text-xs text-[var(--text-secondary)] mt-0.5 leading-snug">
-                                {pal.desc}
-                              </div>
-                            </button>
-                          );
-                        })}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                      {paletteOptions.map((pal) => {
+                        const selected = settings.colorPalette === pal.id;
+                        return (
+                          <button
+                            key={pal.id}
+                            type="button"
+                            onClick={() => handlePaletteChange(pal.id)}
+                            className={`btn-press action-secondary text-left p-3.5 border transition-all cursor-pointer ${
+                              selected
+                                ? 'bg-[var(--accent-soft-tint)] border-[var(--accent-primary)]'
+                                : 'app-btn-secondary'
+                            }`}
+                          >
+                            <div className="flex items-center gap-1.5 mb-2">
+                              {pal.swatches.map((hex) => (
+                                <span
+                                  key={hex}
+                                  className="w-4 h-4 rounded-full border border-black/15 shrink-0"
+                                  style={{ backgroundColor: hex }}
+                                />
+                              ))}
+                            </div>
+                            <div className="text-xs font-semibold text-[var(--text-primary)]">
+                              {pal.name}
+                            </div>
+                            <div className="text-xs text-[var(--text-secondary)] mt-0.5 leading-snug">
+                              {pal.desc}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {settings.uiStyle === 'liquid_glass' && (
+                      <div className="pt-4 border-t border-[var(--divider-subtle)] space-y-2.5">
+                        <div>
+                          <h3 className="section-label">{t.performanceModeLabel}</h3>
+                          <p className="text-xs text-[var(--text-secondary)] mt-1">
+                            {t.performanceModeDesc}
+                          </p>
+                        </div>
+                        <div className="grid grid-cols-3 gap-2">
+                          {(
+                            [
+                              { id: 'auto', label: t.performanceAuto },
+                              { id: 'on', label: t.performanceOn },
+                              { id: 'off', label: t.performanceOff },
+                            ] as { id: LowSpecModePreference; label: string }[]
+                          ).map((opt) => {
+                            const activePref = (settings.lowSpecMode ?? 'auto') === opt.id;
+                            return (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() => handleLowSpecChange(opt.id)}
+                                className={`btn-press action-secondary min-h-[38px] px-3 border text-xs font-semibold cursor-pointer transition-colors ${
+                                  activePref
+                                    ? 'bg-[var(--accent-soft-tint)] border-[var(--accent-primary)] text-[var(--accent-ink-strong)]'
+                                    : 'app-btn-secondary'
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
-                    </section>
-                  </ScrollReveal>
+                    )}
+                  </div>
                 )}
-              </div>
+              </section>
             )}
 
             {/* SUB-MENU 2: BAHASA (Label Terpisah Jelas dari Daftar Pilihan) */}
-            {subMenu === 'language' && (
+            {renderedSubMenu === 'language' && (
               <div className="space-y-3">
                 <div className="px-1">
                   <h2 className="theme-heading text-sm font-semibold text-[var(--text-primary)]">
@@ -708,13 +742,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             )}
 
             {/* SUB-MENU 3: KEAMANAN & SESI UJIAN (Anti Floating App Otomatis + Aksesibilitas Android) */}
-            {subMenu === 'security' && (
-              <div className="space-y-5">
-                <section className="app-surface surface-card p-5 sm:p-6">
+            {renderedSubMenu === 'security' && (
+              <section
+                className={`app-surface surface-card ${
+                  settings.uiStyle === 'liquid_glass' ? 'liquid-lens-card liquid-video-glass' : ''
+                } overflow-hidden divide-y divide-[var(--divider-subtle)]`}
+              >
+                <div className="p-5 sm:p-6">
                   <form onSubmit={handleSaveTitle}>
                     <label
                       htmlFor="default-session-title"
-                      className="block text-xs font-semibold text-[var(--text-secondary)] mb-2"
+                      className="section-label block mb-2"
                     >
                       {t.defaultSessionLabel}
                     </label>
@@ -738,109 +776,103 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       />
                       <button
                         type="submit"
-                        className="app-btn-primary btn-press min-h-[44px] px-4 rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap"
+                        className="app-btn-primary action-primary btn-press min-h-[44px] px-4 text-xs font-semibold cursor-pointer whitespace-nowrap"
                       >
                         {titleSavedMsg ? t.savedNotice : t.saveBtn}
                       </button>
                     </div>
                   </form>
-                </section>
+                </div>
 
-                <ScrollReveal immediate>
-                  <section className="app-surface surface-card p-5 sm:p-6 space-y-3.5">
-                    <div className="flex items-start gap-3">
-                      <div className="w-9 h-9 rounded-xl bg-[var(--accent-soft-tint)] border border-[var(--accent-soft-border)] flex items-center justify-center shrink-0">
-                        <ShieldCheck className="w-[18px] h-[18px] text-[var(--accent-primary)]" />
-                      </div>
-                      <div className="min-w-0">
-                        <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-                          {t.readinessSectionTitle}
-                        </h2>
-                        <p className="text-xs text-[var(--text-secondary)] mt-0.5 leading-relaxed">
-                          {securityReadiness.isNativeApk
-                            ? t.readinessModeNative
-                            : t.readinessModeWeb}
-                        </p>
-                      </div>
+                <div className="p-5 sm:p-6 space-y-3.5">
+                  <div className="flex items-start gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-[var(--accent-soft-tint)] border border-[var(--accent-soft-border)] flex items-center justify-center shrink-0">
+                      <ShieldCheck className="w-[18px] h-[18px] text-[var(--accent-primary)]" />
                     </div>
-
-                    <div className="pt-3 border-t border-[var(--divider-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <span className="text-xs font-medium text-[var(--text-secondary)]">
-                        {securityReadiness.accessibilityReady
-                          ? t.readinessAccessibilityActive
-                          : t.readinessAccessibilityGuide}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const opened = openAndroidAccessibilitySettings();
-                          setAccessibilityWebNote(!opened);
-                          if (opened) {
-                            window.setTimeout(
-                              () => setSecurityReadiness(getDeviceSecurityReadiness()),
-                              600
-                            );
-                          }
-                        }}
-                        className="app-btn-secondary btn-press min-h-[40px] px-4 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer whitespace-nowrap"
-                      >
-                        <Settings2 className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
-                        <span>{t.accessibilityBtn}</span>
-                      </button>
-                    </div>
-
-                    {accessibilityWebNote && (
-                      <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                        {t.accessibilityWebNotice}
-                      </p>
-                    )}
-                  </section>
-                </ScrollReveal>
-
-                <ScrollReveal>
-                  <section className="app-surface surface-card overflow-hidden divide-y divide-[var(--divider-subtle)]">
-                    <div className="px-5 sm:px-6 py-4">
-                      <h2 className="text-sm font-semibold text-[var(--accent-ink-strong)]">
-                        {t.autoFloatingRuleTitle}
-                      </h2>
-                      <p className="text-[13px] text-[var(--text-secondary)] mt-1 leading-[1.6]">
-                        {t.autoFloatingRuleDesc}
-                      </p>
-                    </div>
-
-                    <div className="px-5 sm:px-6 py-4">
-                      <h2 className="text-sm font-semibold text-[var(--accent-ink-strong)]">
-                        {t.fixedAlarmPolicyTitle}
-                      </h2>
-                      <p className="text-[13px] text-[var(--text-secondary)] mt-1 leading-[1.6]">
-                        {t.fixedAlarmPolicyDesc}
-                      </p>
-                    </div>
-
-                    <div className="px-5 sm:px-6 py-4">
+                    <div className="min-w-0">
                       <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-                        {t.androidStatusBarNoteTitle}
+                        {t.readinessSectionTitle}
                       </h2>
-                      <p className="text-[13px] text-[var(--text-secondary)] mt-1 leading-[1.6]">
-                        {t.androidStatusBarNoteDesc}
+                      <p className="text-xs text-[var(--text-secondary)] mt-0.5 leading-relaxed">
+                        {securityReadiness.isNativeApk
+                          ? t.readinessModeNative
+                          : t.readinessModeWeb}
                       </p>
                     </div>
+                  </div>
 
-                    <div className="px-5 sm:px-6 py-4">
-                      <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-                        {t.crossDomainSelectionNoteTitle}
-                      </h2>
-                      <p className="text-[13px] text-[var(--text-secondary)] mt-1 leading-[1.6]">
-                        {t.crossDomainSelectionNoteDesc}
-                      </p>
-                    </div>
-                  </section>
-                </ScrollReveal>
-              </div>
+                  <div className="pt-3 border-t border-[var(--divider-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <span className="text-xs font-medium text-[var(--text-secondary)]">
+                      {securityReadiness.accessibilityReady
+                        ? t.readinessAccessibilityActive
+                        : t.readinessAccessibilityGuide}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const opened = openAndroidAccessibilitySettings();
+                        setAccessibilityWebNote(!opened);
+                        if (opened) {
+                          window.setTimeout(
+                            () => setSecurityReadiness(getDeviceSecurityReadiness()),
+                            600
+                          );
+                        }
+                      }}
+                      className="app-btn-secondary action-secondary btn-press min-h-[40px] px-4 text-xs font-semibold inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer whitespace-nowrap"
+                    >
+                      <Settings2 className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
+                      <span>{t.accessibilityBtn}</span>
+                    </button>
+                  </div>
+
+                  {accessibilityWebNote && (
+                    <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                      {t.accessibilityWebNotice}
+                    </p>
+                  )}
+                </div>
+
+                <div className="px-5 sm:px-6 py-4">
+                  <h2 className="text-sm font-semibold text-[var(--accent-ink-strong)]">
+                    {t.autoFloatingRuleTitle}
+                  </h2>
+                  <p className="text-[13px] text-[var(--text-secondary)] mt-1 leading-[1.6]">
+                    {t.autoFloatingRuleDesc}
+                  </p>
+                </div>
+
+                <div className="px-5 sm:px-6 py-4">
+                  <h2 className="text-sm font-semibold text-[var(--accent-ink-strong)]">
+                    {t.fixedAlarmPolicyTitle}
+                  </h2>
+                  <p className="text-[13px] text-[var(--text-secondary)] mt-1 leading-[1.6]">
+                    {t.fixedAlarmPolicyDesc}
+                  </p>
+                </div>
+
+                <div className="px-5 sm:px-6 py-4">
+                  <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                    {t.androidStatusBarNoteTitle}
+                  </h2>
+                  <p className="text-[13px] text-[var(--text-secondary)] mt-1 leading-[1.6]">
+                    {t.androidStatusBarNoteDesc}
+                  </p>
+                </div>
+
+                <div className="px-5 sm:px-6 py-4">
+                  <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                    {t.crossDomainSelectionNoteTitle}
+                  </h2>
+                  <p className="text-[13px] text-[var(--text-secondary)] mt-1 leading-[1.6]">
+                    {t.crossDomainSelectionNoteDesc}
+                  </p>
+                </div>
+              </section>
             )}
 
             {/* SUB-MENU 4: UJI PERANGKAT & DIAGNOSTIK (TANPA MENU/TOMBOL LAYAR PENUH) */}
-            {subMenu === 'diagnostics' && (
+            {renderedSubMenu === 'diagnostics' && (
               <section className="app-surface surface-card overflow-hidden">
                 <div className="p-5 sm:p-6 border-b border-[var(--divider-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
@@ -958,7 +990,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             )}
 
             {/* SUB-MENU 5: TENTANG & PENGEMBANG */}
-            {subMenu === 'about' && (
+            {renderedSubMenu === 'about' && (
               <div className="space-y-5">
                 <section className="app-surface surface-card overflow-hidden">
                   {/* Dashboard Banner Video Aliran Not Balok / Tinta Halus */}
@@ -1128,10 +1160,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   </section>
                 </ScrollReveal>
               </div>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
+          )}
+        </div>
+      </div>
     </div>
   );
 };

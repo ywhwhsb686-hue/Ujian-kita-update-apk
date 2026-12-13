@@ -67,6 +67,8 @@ export interface AppStrings {
   closeBtn: string;
   // Peringatan Ujian Aktif & Aturan Bertingkat Back / Home
   backPopupExactText: string;
+  lightExitWarningTitle: string;
+  lightExitAttemptCounter: string;
   backPopupContinueBtn: string;
   screenExitExactWarning: string;
   severeViolationHandleBtn: string;
@@ -155,6 +157,11 @@ export interface AppStrings {
   paletteAmberDesc: string;
   paletteSlate: string;
   paletteSlateDesc: string;
+  performanceModeLabel: string;
+  performanceModeDesc: string;
+  performanceAuto: string;
+  performanceOn: string;
+  performanceOff: string;
   // Bahasa
   languageLabel: string;
   languageDesc: string;
@@ -244,10 +251,10 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     examAgreementRequiredError:
       'Centang persetujuan aturan ujian terlebih dahulu sebelum masuk ke ruang ujian.',
     readinessSectionTitle: 'Kesiapan Perangkat & Aksesibilitas',
-    readinessModeNative: 'Mode APK Android Native aktif (FLAG_SECURE & Lock Task)',
-    readinessModeWeb: 'Mode Pratinjau Web (penguncian sistem penuh aktif di APK Android)',
-    readinessAccessibilityActive: 'Layanan Aksesibilitas terdeteksi aktif',
-    readinessAccessibilityGuide: 'Aksesibilitas perlu diatur di Pengaturan Android',
+    readinessModeNative: 'Mode APK Android Native aktif (FLAG_SECURE dan Lock Task).',
+    readinessModeWeb: 'Mode Pratinjau Web aktif (penguncian sistem penuh berjalan di APK Android).',
+    readinessAccessibilityActive: 'Layanan Aksesibilitas terdeteksi aktif.',
+    readinessAccessibilityGuide: 'Aksesibilitas perlu diatur di Pengaturan Android.',
     accessibilityBtn: 'Pengaturan Aksesibilitas',
     accessibilityWebNotice:
       'Menu Pengaturan Aksesibilitas sistem hanya dapat dibuka langsung saat aplikasi dijalankan sebagai APK Android.',
@@ -256,8 +263,8 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
       'Setujui aturan pengamanan layar dan cek izin aksesibilitas sebelum memulai sesi.',
     consentLockTitle: 'Kunci Layar Saat Pengerjaan Ujian',
     consentLockDesc:
-      'Saya bersedia mengikuti ujian dalam mode layar penuh terkunci, tidak keluar dari aplikasi, tidak membuka aplikasi mengambang / layar belah, dan tidak menurunkan volume perangkat selama ujian berlangsung.',
-    consentVolumeNote: 'Volume perangkat otomatis dijaga aktif minimal 70%',
+      'Saya bersedia mengikuti ujian dalam mode layar penuh terkunci, tidak keluar dari aplikasi, tidak membuka aplikasi mengambang atau layar belah, dan tidak menurunkan volume perangkat selama ujian berlangsung.',
+    consentVolumeNote: 'Volume perangkat otomatis dijaga aktif minimal 70%.',
     consentAccessibilityTitle: 'Izin & Pengaturan Aksesibilitas',
     consentAccessibilityDesc:
       'Saya telah memeriksa pengaturan Aksesibilitas perangkat agar proteksi layar ujian berjalan optimal.',
@@ -268,7 +275,7 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     qrTitle: 'Pindai Kode QR Ujian',
     qrSubtitle: 'Arahkan kamera ke kode QR soal atau unggah gambar QR.',
     qrStarting: 'Menyiapkan kamera...',
-    qrInactiveTitle: 'Kamera tidak aktif',
+    qrInactiveTitle: 'Kamera tidak aktif.',
     qrInactiveDesc: 'Unggah gambar kode QR dari perangkat untuk membaca tautan ujian.',
     qrUploadBtn: 'Unggah Gambar QR',
     qrNotFound: 'Kode QR tidak ditemukan pada gambar tersebut.',
@@ -277,21 +284,24 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     qrCameraUnavailable:
       'Kamera tidak didukung oleh peramban ini. Gunakan tombol unggah gambar QR.',
     closeBtn: 'Tutup',
-    backPopupExactText: 'eits mau keluar ya, kunci lagi gih',
+    backPopupExactText: 'Eits, mau keluar ya? Kunci lagi gih!',
+    lightExitWarningTitle: 'Peringatan: Tetap di Ruang Ujian!',
+    lightExitAttemptCounter:
+      'Percobaan keluar ringan ke-{count} dari batas {max}. Lebih dari {max} kali akan membunyikan alarm kuat.',
     backPopupContinueBtn: 'Kembali ke Ujian',
-    screenExitExactWarning: 'TERDETEKSI KELUAR LAYAR, TINDAKAN AKAN DI REKAM',
+    screenExitExactWarning: 'TERDETEKSI KELUAR LAYAR, TINDAKAN AKAN DIREKAM.',
     severeViolationHandleBtn: 'Tutup & Lihat Histori',
     severeViolationLogged:
       'Sesi dihentikan karena pelanggaran layar atau jendela mengambang, dan tautan ujian telah dihapus otomatis.',
     sessionEndedNormal:
-      'Sesi ujian selesai. Tautan soal telah dihapus otomatis dan catatan waktu disimpan ke Histori Pengerjaan.',
+      'Sesi ujian selesai. Catatan status Selesai dan durasi pengerjaan telah disimpan di Histori.',
     panicOverlayTitle: 'Layar Dikunci Sementara',
     panicOverlayDesc: 'Tampilan soal disembunyikan sementara selama mode kunci layar aktif.',
     unlockPanicBtn: 'Buka Kunci Layar',
     exitConfirmTitle: 'Akhiri Sesi Ujian?',
     exitConfirmDesc:
-      'Pastikan seluruh jawaban sudah dikirim. Tautan soal akan dihapus otomatis dan sesi ini dikunci setelah keluar.',
-    exitConfirmBtn: 'Ya, Selesai Ujian',
+      'Tombol Selesai dapat digunakan kapan saja. Sesi akan ditutup bersih, tautan soal dihapus, dan durasi dicatat dengan status Selesai di Histori.',
+    exitConfirmBtn: 'Ya, Selesai',
     continueExamBtn: 'Lanjutkan Ujian',
     reloadExamBtn: 'Muat Ulang Halaman',
     webIframeFallbackNote:
@@ -319,11 +329,11 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     timesUnit: 'kali',
     minutesShort: 'mnt',
     secondsShort: 'dtk',
-    reasonNormal: 'Selesai normal',
+    reasonNormal: 'Selesai',
     reasonFloatingApp: 'Dihentikan: Floating App / Split Screen',
     reasonScreenExit: 'Keluar Layar / Tombol Home',
     settingsTitle: 'Pengaturan Aplikasi',
-    settingsSubtitle: 'Sesuaikan dengan seleramu!',
+    settingsSubtitle: 'Sesuaikan tampilan dan keamanan sesuai seleramu.',
     backToSettingsBtn: 'Kembali ke Pengaturan',
     menuAppearanceTitle: 'Tampilan & Tema UI',
     menuAppearanceDesc: 'Pilih gaya Liquid Glass, UI Biasa, dan tema warna.',
@@ -358,7 +368,7 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     styleRetro: 'Klasik Retro',
     styleRetroDesc: 'Nuansa kertas gading, tinta hijau tua, dan tipografi editorial klasik.',
     paletteLabel: 'Variasi Aksen Warna',
-    paletteDesc: 'Pilih kombinasi aksen warna rapi untuk seluruh antarmuka (tanpa mengubah font).',
+    paletteDesc: 'Pilih kombinasi aksen warna rapi untuk seluruh antarmuka tanpa mengubah font.',
     paletteSageSand: 'Soft Sage & Sand',
     paletteSageSandDesc: 'Hijau sage tenang dengan krem pasir hangat.',
     paletteTerracottaCream: 'Warm Terracotta & Cream',
@@ -373,6 +383,12 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     paletteAmberDesc: 'Kuning amber hangat dengan aksen crimson tegas.',
     paletteSlate: 'Slate & Neutral',
     paletteSlateDesc: 'Abu batu netral berkarakter formal dan bersih.',
+    performanceModeLabel: 'Performa Liquid Glass (HP Spek Rendah)',
+    performanceModeDesc:
+      'Sesuaikan intensitas blur kaca agar gulir dan transisi tab tetap mulus di semua perangkat.',
+    performanceAuto: 'Otomatis',
+    performanceOn: 'Hemat (Ringan)',
+    performanceOff: 'Penuh',
     languageLabel: 'Bahasa Antarmuka',
     languageDesc:
       'Perubahan bahasa langsung diterapkan pada seluruh menu dan pesan peringatan.',
@@ -387,7 +403,7 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
       'Deteksi jendela mengambang (floating app), layar belah (split screen), dan Picture-in-Picture aktif otomatis selama ujian berlangsung tanpa dapat dinonaktifkan.',
     fixedAlarmPolicyTitle: 'Aturan Baku Layar Penuh & Alarm',
     fixedAlarmPolicyDesc:
-      'Aplikasi otomatis masuk mode layar penuh saat ujian. Tekan Back ke-1 menampilkan pesan tanpa suara, Back ke-2 membunyikan alarm 5 detik, dan keluar layar atau tombol Home membunyikan alarm 10 detik. Sesi hanya berakhir melalui tombol Selesai.',
+      'Percobaan keluar ringan 1–5 kali hanya menampilkan peringatan tanpa suara. Masuk percobaan ke-6 (> 5 kali) akan membunyikan alarm kuat. Menekan tombol Home atau keluar aplikasi cukup 1 kali langsung membunyikan alarm kuat 15 detik. Tombol Selesai dapat digunakan kapan saja dan mencatat durasi dengan status Selesai.',
     crossDomainSelectionNoteTitle: 'Catatan Penguncian Salin pada Tautan Eksternal',
     crossDomainSelectionNoteDesc:
       'Aplikasi memblokir seleksi teks dan menu konteks pada wadah aplikasi maupun pembungkus soal. Untuk halaman lintas domain di dalam iframe (seperti Google Form), browser web membatasi akses ke dokumen eksternal sehingga penguncian penuh paling efektif saat dijalankan di aplikasi Android WebView.',
@@ -405,13 +421,13 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     diagStopAlarmBtn: 'Hentikan Uji Alarm',
     diagActive: 'Aktif',
     diagCutoutSafe: 'Penyangga aman aktif (minimal 14 px ditambah inset perangkat).',
-    diagBatterySourceNative: 'Sumber: Bridge Native Android',
-    diagBatterySourceWeb: 'Sumber: Web Battery API',
-    diagBatterySourceSim: 'Sumber: Simulasi Web (APK native membaca baterai asli)',
+    diagBatterySourceNative: 'Sumber: Bridge Native Android.',
+    diagBatterySourceWeb: 'Sumber: Web Battery API.',
+    diagBatterySourceSim: 'Sumber: Simulasi Web (APK native membaca baterai asli).',
     aboutSectionTitle: 'Tentang Aplikasi',
     aboutVersionLabel: 'Versi Resmi',
     aboutDesc:
-      'Exambroser adalah aplikasi ujian sekolah buatan anak bangsa yang dikembangkan sepenuhnya oleh anak sekolah.',
+      'ExamBrowser adalah aplikasi ujian sekolah buatan anak bangsa yang dikembangkan sepenuhnya oleh anak sekolah.',
     developerSectionTitle: 'Informasi Pengembang',
     creatorNameLabel: 'Nama Pembuat',
     developerLabel: 'TikTok Admin',
@@ -421,7 +437,7 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     sendGmailBtn: 'Kirim via Gmail',
     copyEmailBtn: 'Salin Email',
     copiedEmailNotice: 'Tersalin',
-    supportSectionTitle: 'Dukung RWNT yuk',
+    supportSectionTitle: 'Dukung RWNT yuk!',
     supportSectionDesc:
       'Pindai kode QR di bawah ini apabila ingin memberikan dukungan sukarela.',
     supportQrAlt: 'Kode QR Dukung RWNT yuk',
@@ -465,10 +481,10 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     examAgreementRequiredError:
       'Please check the exam rules agreement before entering the exam session.',
     readinessSectionTitle: 'Device Readiness & Accessibility',
-    readinessModeNative: 'Native Android APK active (FLAG_SECURE & Lock Task)',
-    readinessModeWeb: 'Web Preview mode (full system lock runs inside the Android APK)',
-    readinessAccessibilityActive: 'Accessibility Service detected as active',
-    readinessAccessibilityGuide: 'Configure Accessibility in Android System Settings',
+    readinessModeNative: 'Native Android APK active (FLAG_SECURE and Lock Task).',
+    readinessModeWeb: 'Web Preview mode active (full system lock runs inside the Android APK).',
+    readinessAccessibilityActive: 'Accessibility Service detected as active.',
+    readinessAccessibilityGuide: 'Configure Accessibility in Android System Settings.',
     accessibilityBtn: 'Accessibility Settings',
     accessibilityWebNotice:
       'System Accessibility Settings can only be opened directly when running inside the Android APK.',
@@ -478,7 +494,7 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     consentLockTitle: 'Lock Screen During Exam',
     consentLockDesc:
       'I agree to stay in locked fullscreen during the exam, without leaving the app, opening floating or split-screen apps, or lowering the device volume.',
-    consentVolumeNote: 'Device volume is kept active at a minimum threshold',
+    consentVolumeNote: 'Device volume is kept active at a minimum threshold of 70%.',
     consentAccessibilityTitle: 'Accessibility Permission & Settings',
     consentAccessibilityDesc:
       'I have checked device Accessibility settings so exam screen protection works properly.',
@@ -489,7 +505,7 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     qrTitle: 'Scan Exam QR Code',
     qrSubtitle: 'Point the camera at the exam QR code or upload a QR image.',
     qrStarting: 'Starting camera...',
-    qrInactiveTitle: 'Camera inactive',
+    qrInactiveTitle: 'Camera inactive.',
     qrInactiveDesc: 'Upload a QR image from your device to read the exam link.',
     qrUploadBtn: 'Upload QR Image',
     qrNotFound: 'No QR code detected in that image.',
@@ -497,21 +513,24 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     qrCameraError: 'Camera access unavailable. Please upload an exam QR image.',
     qrCameraUnavailable: 'Camera unsupported here. Please upload a QR image.',
     closeBtn: 'Close',
-    backPopupExactText: 'eits mau keluar ya, kunci lagi gih',
+    backPopupExactText: 'Hey, trying to leave? Keep the exam screen locked!',
+    lightExitWarningTitle: 'Warning: Stay in Exam Room!',
+    lightExitAttemptCounter:
+      'Light exit attempt {count} of {max}. More than {max} attempts will trigger the loud alarm.',
     backPopupContinueBtn: 'Return to Exam',
-    screenExitExactWarning: 'TERDETEKSI KELUAR LAYAR, TINDAKAN AKAN DI REKAM',
+    screenExitExactWarning: 'SCREEN EXIT DETECTED. ACTION WILL BE LOGGED.',
     severeViolationHandleBtn: 'Close & Open History',
     severeViolationLogged:
       'Session stopped due to floating app or screen exit, and the exam link has been cleared.',
     sessionEndedNormal:
-      'Exam session finished. Exam link cleared automatically and logged to Histori Pengerjaan.',
+      'Exam session finished. Logged to History with status Selesai and work duration.',
     panicOverlayTitle: 'Screen Temporarily Locked',
     panicOverlayDesc: 'Exam content is temporarily hidden behind the lock screen.',
     unlockPanicBtn: 'Unlock Screen',
     exitConfirmTitle: 'Finish Exam Session?',
     exitConfirmDesc:
-      'Make sure your answers are submitted. The exam link will be cleared and this session will be locked once you exit.',
-    exitConfirmBtn: 'Yes, Finish Exam',
+      'You can press Finish anytime. The session closes cleanly, the exam link is cleared, and duration is saved with status Selesai in History.',
+    exitConfirmBtn: 'Yes, Finish',
     continueExamBtn: 'Continue Exam',
     reloadExamBtn: 'Reload Page',
     webIframeFallbackNote:
@@ -538,11 +557,11 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     timesUnit: 'times',
     minutesShort: 'min',
     secondsShort: 'sec',
-    reasonNormal: 'Completed normally',
+    reasonNormal: 'Selesai',
     reasonFloatingApp: 'Stopped: Floating App / Split Screen',
     reasonScreenExit: 'Screen Exit / Home Button',
     settingsTitle: 'Application Settings',
-    settingsSubtitle: 'Sesuaikan dengan seleramu!',
+    settingsSubtitle: 'Customize appearance and protection settings to your liking.',
     backToSettingsBtn: 'Back to Settings',
     menuAppearanceTitle: 'Appearance & UI Theme',
     menuAppearanceDesc: 'Choose Liquid Glass, Standard UI, and color themes.',
@@ -590,6 +609,12 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     paletteAmberDesc: 'Warm amber paired with bold crimson.',
     paletteSlate: 'Slate & Neutral',
     paletteSlateDesc: 'Clean formal slate charcoal neutral tones.',
+    performanceModeLabel: 'Liquid Glass Performance (Low-Spec)',
+    performanceModeDesc:
+      'Adjust glass blur intensity so scrolling and tab transitions stay smooth on low-end phones.',
+    performanceAuto: 'Auto',
+    performanceOn: 'Light (Smooth)',
+    performanceOff: 'Full Glass',
     languageLabel: 'Interface Language',
     languageDesc: 'Language updates immediately across all menus, logs, and alerts.',
     languageIdDesc: 'Indonesian school exam interface.',
@@ -603,7 +628,7 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
       'Floating window, split screen, and Picture-in-Picture detection runs automatically throughout every exam session and cannot be turned off.',
     fixedAlarmPolicyTitle: 'Automatic Fullscreen & Alarm Rules',
     fixedAlarmPolicyDesc:
-      'Fullscreen stays active automatically during exams. 1st Back shows a silent pop-up, 2nd Back plays a 5s alarm, and screen exit or Home plays a 10s alarm. Sessions end only via Finish.',
+      'Light exit attempts 1–5 show a warning without loud audio. Reaching attempt 6 (> 5) triggers the strong alarm. Pressing Home or leaving the app triggers a 15-second alarm on the very first attempt. Finish can be used anytime and logs duration with status Selesai.',
     crossDomainSelectionNoteTitle: 'Cross-Domain Copy Protection Scope',
     crossDomainSelectionNoteDesc:
       'Text selection and context menus are blocked across the app shell and exam wrapper. For cross-domain external iframes (such as Google Forms), web browsers restrict access inside the external document, so full inner-page selection lock is most effective inside the configured Android WebView wrapper.',
@@ -621,13 +646,13 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     diagStopAlarmBtn: 'Stop Test Alarm',
     diagActive: 'Active',
     diagCutoutSafe: 'Safe top padding active (min 14 px plus device cutout inset).',
-    diagBatterySourceNative: 'Source: Native Android Bridge',
-    diagBatterySourceWeb: 'Source: Web Battery API',
-    diagBatterySourceSim: 'Source: Web Simulation (Native APK reads real battery)',
+    diagBatterySourceNative: 'Source: Native Android Bridge.',
+    diagBatterySourceWeb: 'Source: Web Battery API.',
+    diagBatterySourceSim: 'Source: Web Simulation (Native APK reads real battery).',
     aboutSectionTitle: 'About Application',
     aboutVersionLabel: 'Official Version',
     aboutDesc:
-      'Exambroser adalah aplikasi ujian sekolah buatan anak bangsa yang dikembangkan sepenuhnya oleh anak sekolah.',
+      'ExamBrowser is an Indonesian school exam browser application built to maintain clean and focused assessments.',
     developerSectionTitle: 'Developer Information',
     creatorNameLabel: 'Creator Name',
     developerLabel: 'Admin TikTok',
@@ -637,7 +662,7 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     sendGmailBtn: 'Send via Gmail',
     copyEmailBtn: 'Copy Email',
     copiedEmailNotice: 'Copied',
-    supportSectionTitle: 'Dukung RWNT yuk',
+    supportSectionTitle: 'Dukung RWNT yuk!',
     supportSectionDesc:
       'Scan the QR code below if you would like to send voluntary support.',
     supportQrAlt: 'Dukung RWNT yuk QR code',

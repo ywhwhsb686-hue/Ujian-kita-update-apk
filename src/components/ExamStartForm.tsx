@@ -239,15 +239,17 @@ export const ExamStartForm: React.FC<ExamStartFormProps> = ({
         />
       </div>
 
-      <button
-        type="submit"
-        className="app-btn-primary btn-press w-full min-h-[48px] px-5 rounded-xl text-sm sm:text-base font-semibold flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
-      >
-        <span>{t.startExamBtn}</span>
-        <ArrowRight className="w-4 h-4 shrink-0" />
-      </button>
+      <div className="action-cluster pt-1">
+        <button
+          type="submit"
+          className="app-btn-primary action-primary btn-press w-full min-h-[48px] px-5 text-sm sm:text-base font-semibold flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+        >
+          <span>{t.startExamBtn}</span>
+          <ArrowRight className="w-4 h-4 shrink-0" />
+        </button>
+      </div>
 
-      <p className="pt-3 border-t border-[var(--divider-subtle)] text-xs sm:text-[13px] text-[var(--text-secondary)] leading-[1.6]">
+      <p className="pt-3.5 border-t border-[var(--divider-subtle)] text-xs sm:text-[13px] text-[var(--text-secondary)] leading-[1.6]">
         {t.protocolNote}
       </p>
     </form>

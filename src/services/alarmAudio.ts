@@ -10,9 +10,9 @@ export const ALARM_MEDIA_SRC =
   '/assets/aistudio/59daf06a4b8e1d53f8b7d2c466139b15_1796992473566_e9a8f9dc.mp4';
 
 export const BACK_ALARM_DURATION_MS = 5000;
-export const HOME_EXIT_ALARM_DURATION_MS = 10000;
+export const HOME_EXIT_ALARM_DURATION_MS = 15000;
 
-export type AlarmMode = 'none' | 'back_5s' | 'exit_10s';
+export type AlarmMode = 'none' | 'back_5s' | 'exit_15s';
 
 class ExamAlarmAudioEngine {
   private mediaEl: HTMLVideoElement | null = null;
@@ -172,10 +172,10 @@ class ExamAlarmAudioEngine {
   }
 
   /**
-   * Percobaan Back ke-2: bunyikan alarm tepat 5 detik lalu berhenti otomatis.
+   * Uji alarm diagnostik 5 detik.
    */
   public playBackWarning5s(onComplete?: () => void): void {
-    if (this.mode === 'exit_10s') return;
+    if (this.mode === 'exit_15s') return;
 
     this.clearCycleTimer();
     this.stopWebAudioFallback();
@@ -193,36 +193,45 @@ class ExamAlarmAudioEngine {
   }
 
   /**
-   * Tombol Home / Keluar Layar / Pindah Aplikasi:
-   * Bunyikan alarm 10 detik. Jika setelah 10 detik kondisi layar masih belum kembali/terkunci,
-   * ulangi siklus 10 detik hingga layar kembali atau alarm dihentikan.
+   * Tombol Home / Keluar Aplikasi (1x percobaan = bunyi kuat 15 detik)
+   * atau percobaan keluar ringan > 5 kali:
+   * Bunyikan alarm kuat 15 detik (15000 ms). Jika masih di luar aplikasi setelah 15 detik,
+   * ulangi siklus 15 detik hingga kembali atau sesi diakhiri.
    */
-  public playScreenExit10s(
-    shouldRepeatAfterCycle: () => boolean,
-    onComplete?: () => void
+  public playScreenExit15s(
+    shouldRepeatAfterCycle?: () => boolean,
+    onComplete?: () => void,
+    durationMs: number = HOME_EXIT_ALARM_DURATION_MS
   ): void {
     this.clearCycleTimer();
     this.stopWebAudioFallback();
     this.activeToken += 1;
     const token = this.activeToken;
-    this.mode = 'exit_10s';
+    this.mode = 'exit_15s';
 
     const runCycle = () => {
-      if (this.mode !== 'exit_10s' || this.activeToken !== token) return;
+      if (this.mode !== 'exit_15s' || this.activeToken !== token) return;
       this.playMediaOnce(true, token);
 
       this.cycleTimer = window.setTimeout(() => {
-        if (this.mode !== 'exit_10s' || this.activeToken !== token) return;
-        if (shouldRepeatAfterCycle()) {
+        if (this.mode !== 'exit_15s' || this.activeToken !== token) return;
+        if (shouldRepeatAfterCycle?.()) {
           runCycle();
         } else {
           this.stopAlarm();
           onComplete?.();
         }
-      }, HOME_EXIT_ALARM_DURATION_MS);
+      }, durationMs);
     };
 
     runCycle();
+  }
+
+  public playScreenExit10s(
+    shouldRepeatAfterCycle: () => boolean,
+    onComplete?: () => void
+  ): void {
+    this.playScreenExit15s(shouldRepeatAfterCycle, onComplete, HOME_EXIT_ALARM_DURATION_MS);
   }
 
   public stopAlarm(): void {

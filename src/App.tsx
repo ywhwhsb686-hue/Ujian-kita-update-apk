@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { PointerEvent as ReactPointerEvent, useCallback, useEffect, useRef, useState } from 'react';
 import Lenis from 'lenis';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
@@ -13,6 +13,7 @@ import { ExamConsentModal } from './components/ExamConsentModal';
 import { ExamSessionView } from './components/ExamSessionView';
 import { HistoryView } from './components/HistoryView';
 import { HomePortalView } from './components/HomePortalView';
+import { LiquidRefractionDefs } from './components/LiquidRefractionDefs';
 import { PageWatermark } from './components/PageWatermark';
 import { QrScannerModal } from './components/QrScannerModal';
 import { SettingsView } from './components/SettingsView';
@@ -97,13 +98,27 @@ export default function App() {
   });
 
   const liquidDockRef = useRef<HTMLDivElement | null>(null);
-  const liquidThumbRef = useRef<HTMLSpanElement | null>(null);
-  const liquidTabRefs = useRef<Partial<Record<AppTab, HTMLButtonElement | null>>>({});
-  const liquidThumbSettleTimerRef = useRef<number | null>(null);
-  const prevLiquidTabRef = useRef<AppTab>(activeTab);
+  const scrubStateRef = useRef<{
+    active: boolean;
+    pointerId: number | null;
+    startX: number;
+    moved: boolean;
+  }>({ active: false, pointerId: null, startX: 0, moved: false });
+  const [isScrubbingNav, setIsScrubbingNav] = useState(false);
   const lenisRef = useRef<Lenis | null>(null);
 
   const t = TRANSLATIONS[settings.language];
+
+  const isLowSpecDevice = (() => {
+    if (settings.lowSpecMode === 'on') return true;
+    if (settings.lowSpecMode === 'off') return false;
+    if (shouldReduceMotion) return true;
+    if (typeof navigator === 'undefined') return false;
+    const nav = navigator as Navigator & { deviceMemory?: number };
+    const cores = nav.hardwareConcurrency ?? 8;
+    const memoryGb = nav.deviceMemory ?? 8;
+    return cores <= 4 || memoryGb <= 3;
+  })();
 
   const navItems: { id: AppTab; label: string; icon: typeof Home }[] = [
     { id: 'ujian', label: t.navExam, icon: Home },
@@ -221,86 +236,96 @@ export default function App() {
     };
   }, [activeSession, activeTab]);
 
-  const moveLiquidThumb = useCallback(
-    (animateStretch: boolean) => {
-      const thumbEl = liquidThumbRef.current;
-      const activeTabEl = liquidTabRefs.current[activeTab];
-      if (!thumbEl || !activeTabEl) return;
+  useEffect(() => {
+    if (activeSession || shouldReduceMotion) return;
+    const timer = window.setTimeout(() => {
+      ScrollTrigger.refresh();
+    }, 280);
+    return () => window.clearTimeout(timer);
+  }, [activeSession, activeTab, shouldReduceMotion]);
 
-      const width = activeTabEl.offsetWidth;
-      if (width <= 0) return;
-
-      const x = activeTabEl.offsetLeft;
-      thumbEl.style.width = `${width}px`;
-      thumbEl.style.opacity = '1';
-
-      if (animateStretch && !shouldReduceMotion) {
-        thumbEl.style.transform = `translate3d(${x}px, 0, 0) scale(1.05, 0.96)`;
-        if (liquidThumbSettleTimerRef.current !== null) {
-          window.clearTimeout(liquidThumbSettleTimerRef.current);
-        }
-        liquidThumbSettleTimerRef.current = window.setTimeout(() => {
-          const currentThumb = liquidThumbRef.current;
-          const currentTab = liquidTabRefs.current[activeTab];
-          if (currentThumb && currentTab && currentTab.offsetWidth > 0) {
-            currentThumb.style.width = `${currentTab.offsetWidth}px`;
-            currentThumb.style.transform = `translate3d(${currentTab.offsetLeft}px, 0, 0) scale(1, 1)`;
-          }
-        }, 160);
-      } else {
-        thumbEl.style.transform = `translate3d(${x}px, 0, 0) scale(1, 1)`;
-      }
-    },
-    [activeTab, shouldReduceMotion]
+  const activeTabIndex = Math.max(
+    0,
+    navItems.findIndex((item) => item.id === activeTab)
   );
 
-  useLayoutEffect(() => {
-    if (activeSession || settings.uiStyle !== 'liquid_glass' || isKeyboardOpen) {
-      return;
-    }
-    const tabChanged = prevLiquidTabRef.current !== activeTab;
-    prevLiquidTabRef.current = activeTab;
-    moveLiquidThumb(tabChanged);
+  const updateLiquidScrubX = useCallback((clientX: number): number => {
+    const pill = liquidDockRef.current;
+    if (!pill) return 0;
+    const rect = pill.getBoundingClientRect();
+    const innerLeft = rect.left + 6;
+    const innerWidth = Math.max(1, rect.width - 12);
+    const gliderWidth = innerWidth / 3;
+    const rawX = clientX - innerLeft - gliderWidth / 2;
+    const clampedX = Math.max(0, Math.min(innerWidth - gliderWidth, rawX));
+    pill.style.setProperty('--drag-x', `${clampedX}px`);
+    return Math.min(2, Math.max(0, Math.floor(((clientX - innerLeft) / innerWidth) * 3)));
+  }, []);
 
-    const rafId = window.requestAnimationFrame(() => {
-      moveLiquidThumb(false);
-    });
+  const handleNavPointerDown = useCallback(
+    (e: ReactPointerEvent<HTMLDivElement>) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      scrubStateRef.current = {
+        active: true,
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        moved: false,
+      };
+      updateLiquidScrubX(e.clientX);
+      setIsScrubbingNav(true);
+    },
+    [updateLiquidScrubX]
+  );
 
-    return () => {
-      window.cancelAnimationFrame(rafId);
-    };
-  }, [
-    activeSession,
-    activeTab,
-    isKeyboardOpen,
-    moveLiquidThumb,
-    settings.language,
-    settings.uiStyle,
-  ]);
-
-  useEffect(() => {
-    if (activeSession || settings.uiStyle !== 'liquid_glass' || isKeyboardOpen) {
-      return;
-    }
-    const onResize = () => moveLiquidThumb(false);
-    window.addEventListener('resize', onResize);
-
-    let resizeObserver: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== 'undefined' && liquidDockRef.current) {
-      resizeObserver = new ResizeObserver(() => {
-        moveLiquidThumb(false);
-      });
-      resizeObserver.observe(liquidDockRef.current);
-    }
-
-    return () => {
-      window.removeEventListener('resize', onResize);
-      resizeObserver?.disconnect();
-      if (liquidThumbSettleTimerRef.current !== null) {
-        window.clearTimeout(liquidThumbSettleTimerRef.current);
+  const handleNavPointerMove = useCallback(
+    (e: ReactPointerEvent<HTMLDivElement>) => {
+      const state = scrubStateRef.current;
+      if (!state.active || state.pointerId !== e.pointerId) return;
+      if (!state.moved && Math.abs(e.clientX - state.startX) > 4) {
+        state.moved = true;
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          // Abaikan jika browser membatasi pointer capture
+        }
       }
-    };
-  }, [activeSession, isKeyboardOpen, moveLiquidThumb, settings.uiStyle]);
+      updateLiquidScrubX(e.clientX);
+    },
+    [updateLiquidScrubX]
+  );
+
+  const handleNavPointerEnd = useCallback(
+    (e: ReactPointerEvent<HTMLDivElement>, shouldSelectOnDrag: boolean) => {
+      const state = scrubStateRef.current;
+      if (!state.active || state.pointerId !== e.pointerId) return;
+      const targetIdx = updateLiquidScrubX(e.clientX);
+      const didMove = state.moved;
+      scrubStateRef.current = {
+        active: false,
+        pointerId: null,
+        startX: 0,
+        moved: false,
+      };
+      setIsScrubbingNav(false);
+      try {
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        }
+      } catch {
+        // Abaikan jika sudah terlepas
+      }
+      if (shouldSelectOnDrag && didMove) {
+        const nextItem = navItems[targetIdx];
+        if (nextItem) {
+          setActiveTab(nextItem.id);
+          window.getSelection()?.removeAllRanges();
+          lenisRef.current?.scrollTo(0, { immediate: true });
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        }
+      }
+    },
+    [navItems, updateLiquidScrubX]
+  );
 
   // Blokir seleksi teks, menu konteks, salin, potong, dan seret di seluruh wadah aplikasi non-ujian
   // (tetap izinkan mengetik & tempel di kolom input sebelum ujian dimulai)
@@ -482,7 +507,7 @@ export default function App() {
     ]
   );
 
-  // Auto-hapus link soal HANYA setelah siswa menekan Selesai Ujian, kunci sesi, matikan alarm, dan rapikan scroll
+  // Auto-hapus link soal setelah siswa menekan Selesai, simpan ke Histori status Selesai, dan kembali ke Beranda
   const handleFinishNormal = useCallback(
     (record: ExamHistoryRecord) => {
       examAlarmAudio.stopAlarm();
@@ -495,7 +520,7 @@ export default function App() {
       clearCompletedExamSession();
       setActiveSession(null);
       handleChangeUrlInput('');
-      setActiveTab('riwayat');
+      setActiveTab('ujian');
       lenisRef.current?.scrollTo(0, { immediate: true });
       window.scrollTo({ top: 0, behavior: 'auto' });
       setSessionAlert({
@@ -554,8 +579,10 @@ export default function App() {
           : settings.uiStyle === 'standard'
           ? 'ui-style-plain'
           : ''
-      }`}
+      } ${isLowSpecDevice ? 'low-spec-mode' : ''}`}
     >
+      {settings.uiStyle === 'liquid_glass' && !isLowSpecDevice && <LiquidRefractionDefs />}
+
       {/* Lapisan cahaya latar GPU-friendly khusus mode Liquid Glass (tanpa filter blur berat) */}
       <div
         className="liquid-orbs pointer-events-none fixed inset-0 -z-10 overflow-hidden"
@@ -604,12 +631,18 @@ export default function App() {
               className="hidden md:flex items-center justify-center gap-2.5 mb-7"
             >
               <div
-                className={`app-surface ${
+                data-active-index={activeTabIndex}
+                className={`app-surface v119-nav-pill ${
                   settings.uiStyle === 'liquid_glass'
-                    ? 'liquid-glass-surface liquid-glass-luminous !rounded-full'
+                    ? 'liquid-glass-surface liquid-glass-luminous liquid-glass-pro liquid-lens-card liquid-video-glass !rounded-full'
                     : ''
-                } grid grid-cols-3 items-center gap-1 p-1.5`}
+                } gap-1 p-1.5`}
               >
+                <span
+                  data-glass-layer="bg"
+                  aria-hidden="true"
+                  className="v119-nav-glider v119-desktop-glider"
+                />
                 {navItems.map((item) => {
                   const Icon = item.icon;
                   const active = activeTab === item.id;
@@ -627,22 +660,6 @@ export default function App() {
                           : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                       }`}
                     >
-                      {active && (
-                        <motion.span
-                          layoutId="desktop-nav-active"
-                          transition={{
-                            type: 'spring',
-                            stiffness: 460,
-                            damping: 32,
-                            duration: shouldReduceMotion ? 0 : undefined,
-                          }}
-                          className={`absolute inset-0 ${
-                            isLiquid
-                              ? 'rounded-full bg-white/58 border border-white/88 shadow-[inset_0_1.5px_2px_rgba(255,255,255,0.94),0_3px_10px_rgba(0,0,0,0.08)]'
-                              : 'rounded-lg bg-[var(--accent-soft-tint)] border border-[var(--accent-soft-border)]'
-                          }`}
-                        />
-                      )}
                       <Icon className="w-3.5 h-3.5 relative z-10 shrink-0" />
                       <span className="relative z-10">{item.label}</span>
                     </button>
@@ -659,7 +676,7 @@ export default function App() {
                 title={t.scanShortcutLabel}
                 className={`app-surface btn-press min-h-[48px] px-4 ${
                   settings.uiStyle === 'liquid_glass'
-                    ? 'liquid-glass-surface liquid-glass-luminous !rounded-full'
+                    ? 'liquid-glass-surface liquid-glass-luminous liquid-glass-pro liquid-lens-card liquid-video-glass !rounded-full'
                     : 'rounded-xl'
                 } text-xs font-semibold text-[var(--accent-primary)] flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer`}
               >
@@ -700,53 +717,46 @@ export default function App() {
               )}
             </AnimatePresence>
 
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={activeTab}
-                initial={shouldReduceMotion ? false : { opacity: 0.94, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={shouldReduceMotion ? { opacity: 1 } : { opacity: 0.94, y: -4 }}
-                transition={{
-                  duration: shouldReduceMotion ? 0 : 0.15,
-                  ease: [0.16, 1, 0.3, 1],
-                }}
-                className="tab-panel-enter"
-                onAnimationComplete={() => {
-                  if (!shouldReduceMotion) {
-                    ScrollTrigger.refresh();
-                  }
-                }}
+            <div className="tab-stage">
+              <section
+                aria-hidden={activeTab !== 'ujian'}
+                className={`tab-view ${activeTab === 'ujian' ? 'is-active' : ''}`}
               >
-                {activeTab === 'ujian' && (
-                  <HomePortalView
-                    settings={settings}
-                    t={t}
-                    onStartExam={handleRequestExamConsent}
-                    onOpenQrScanner={() => setIsQrOpen(true)}
-                    urlInput={urlInput}
-                    urlRef={urlInputRef}
-                    onChangeUrlInput={handleChangeUrlInput}
-                  />
-                )}
+                <HomePortalView
+                  settings={settings}
+                  t={t}
+                  onStartExam={handleRequestExamConsent}
+                  onOpenQrScanner={() => setIsQrOpen(true)}
+                  urlInput={urlInput}
+                  urlRef={urlInputRef}
+                  onChangeUrlInput={handleChangeUrlInput}
+                />
+              </section>
 
-                {activeTab === 'riwayat' && (
-                  <HistoryView
-                    records={historyRecords}
-                    language={settings.language}
-                    t={t}
-                    onClearHistory={handleClearHistory}
-                  />
-                )}
+              <section
+                aria-hidden={activeTab !== 'riwayat'}
+                className={`tab-view ${activeTab === 'riwayat' ? 'is-active' : ''}`}
+              >
+                <HistoryView
+                  records={historyRecords}
+                  language={settings.language}
+                  t={t}
+                  isLiquid={settings.uiStyle === 'liquid_glass'}
+                  onClearHistory={handleClearHistory}
+                />
+              </section>
 
-                {activeTab === 'pengaturan' && (
-                  <SettingsView
-                    settings={settings}
-                    t={t}
-                    onUpdateSettings={handleUpdateSettings}
-                  />
-                )}
-              </motion.div>
-            </AnimatePresence>
+              <section
+                aria-hidden={activeTab !== 'pengaturan'}
+                className={`tab-view ${activeTab === 'pengaturan' ? 'is-active' : ''}`}
+              >
+                <SettingsView
+                  settings={settings}
+                  t={t}
+                  onUpdateSettings={handleUpdateSettings}
+                />
+              </section>
+            </div>
 
             <PageWatermark />
           </main>
@@ -756,62 +766,62 @@ export default function App() {
             (settings.uiStyle === 'liquid_glass' ? (
               <nav
                 aria-label="Navigasi Bawah"
-                className="bottom-nav--liquid fixed-bottom-nav md:hidden"
+                className="bottom-dock-fixed flex md:hidden"
               >
-                <div className="max-w-lg mx-auto w-full flex items-center gap-2.5">
-                  <div ref={liquidDockRef} className="liquid-dock liquid-glass-luminous">
-                    <span
-                      ref={liquidThumbRef}
-                      aria-hidden="true"
-                      className="liquid-thumb"
-                    />
-                    {navItems.map((item) => {
-                      const Icon = item.icon;
-                      const active = activeTab === item.id;
-                      return (
-                        <motion.button
-                          key={item.id}
-                          ref={(el) => {
-                            liquidTabRefs.current[item.id] = el;
-                          }}
-                          type="button"
-                          whileTap={shouldReduceMotion ? undefined : { scale: 0.94 }}
-                          onClick={() => handleSelectTab(item.id)}
-                          className={`liquid-tab cursor-pointer ${
-                            active
-                              ? 'text-[var(--accent-ink-strong)]'
-                              : 'text-[var(--text-primary)]/80 hover:text-[var(--text-primary)]'
-                          }`}
-                        >
-                          <motion.span
-                            animate={shouldReduceMotion ? undefined : { y: active ? -1 : 0 }}
-                            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                            className="inline-flex items-center justify-center"
-                          >
-                            <Icon
-                              className="w-[18px] h-[18px]"
-                              strokeWidth={active ? 2.25 : 1.85}
-                            />
-                          </motion.span>
-                          <span className="text-[10.5px] font-semibold tracking-tight whitespace-nowrap">
-                            {item.label}
-                          </span>
-                        </motion.button>
-                      );
-                    })}
-                  </div>
-
-                  <motion.button
-                    type="button"
-                    whileTap={shouldReduceMotion ? undefined : { scale: 0.94 }}
-                    onClick={() => setIsQrOpen(true)}
-                    aria-label={t.scanShortcutLabel}
-                    title={t.scanShortcutLabel}
-                    className="liquid-scan-btn liquid-glass-luminous cursor-pointer"
-                  >
-                    <QrCode className="w-5 h-5 relative z-10" strokeWidth={2} />
-                  </motion.button>
+                <div
+                  ref={liquidDockRef}
+                  data-active-index={activeTabIndex}
+                  onPointerDown={handleNavPointerDown}
+                  onPointerMove={handleNavPointerMove}
+                  onPointerUp={(e) => handleNavPointerEnd(e, true)}
+                  onPointerCancel={(e) => handleNavPointerEnd(e, false)}
+                  className={`liquid-dock liquid-nav-pill v119-nav-pill liquid-glass-luminous liquid-glass-pro liquid-lens-card liquid-video-glass ${
+                    isScrubbingNav ? 'is-scrubbing' : ''
+                  }`}
+                >
+                  <span
+                    data-glass-layer="bg"
+                    aria-hidden="true"
+                    className="liquid-lens-glider v119-nav-glider"
+                  />
+                  {navItems.map((item) => {
+                    const Icon = item.icon;
+                    const active = activeTab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => handleSelectTab(item.id)}
+                        className={`liquid-tab cursor-pointer ${
+                          active
+                            ? 'text-[var(--accent-ink-strong)]'
+                            : 'text-[var(--text-primary)]/80 hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        <span className="inline-flex items-center justify-center">
+                          <Icon
+                            className="w-[18px] h-[18px]"
+                            strokeWidth={active ? 2.25 : 1.85}
+                          />
+                        </span>
+                        <span className="text-[10.5px] font-semibold tracking-tight whitespace-nowrap">
+                          {item.label}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
+
+                <motion.button
+                  type="button"
+                  whileTap={shouldReduceMotion ? undefined : { scale: 0.94 }}
+                  onClick={() => setIsQrOpen(true)}
+                  aria-label={t.scanShortcutLabel}
+                  title={t.scanShortcutLabel}
+                  className="liquid-scan-btn liquid-glass-luminous liquid-glass-pro liquid-lens-card liquid-video-glass cursor-pointer"
+                >
+                  <QrCode className="w-5 h-5 relative z-10" strokeWidth={2} />
+                </motion.button>
               </nav>
             ) : (
               <nav
@@ -819,7 +829,14 @@ export default function App() {
                 className="bottom-nav--standard fixed-bottom-nav app-bottombar md:hidden"
               >
                 <div className="max-w-lg mx-auto w-full flex items-center gap-2">
-                  <div className="flex-1 grid grid-cols-3 items-center gap-1">
+                  <div
+                    data-active-index={activeTabIndex}
+                    className="flex-1 v119-nav-pill gap-1 p-1"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="v119-nav-glider v119-standard-glider"
+                    />
                     {navItems.map((item) => {
                       const Icon = item.icon;
                       const active = activeTab === item.id;
@@ -830,7 +847,7 @@ export default function App() {
                           onClick={() => handleSelectTab(item.id)}
                           className={`btn-press min-h-[46px] rounded-xl flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer ${
                             active
-                              ? 'bg-[var(--accent-soft-tint)] text-[var(--accent-primary)]'
+                              ? 'text-[var(--accent-primary)]'
                               : 'text-[var(--text-secondary)]'
                           }`}
                         >
