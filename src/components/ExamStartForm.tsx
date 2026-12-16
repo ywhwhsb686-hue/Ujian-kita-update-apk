@@ -10,6 +10,7 @@ interface ExamStartFormProps {
   urlInput: string;
   urlRef?: React.MutableRefObject<string>;
   onChangeUrlInput: (next: string) => void;
+  isLiquid?: boolean;
   t: AppStrings;
   onStartExam: (payload: { sessionTitle: string; targetUrl: string }) => void;
 }
@@ -19,6 +20,7 @@ export const ExamStartForm: React.FC<ExamStartFormProps> = ({
   urlInput,
   urlRef,
   onChangeUrlInput,
+  isLiquid = false,
   t,
   onStartExam,
 }) => {
@@ -147,19 +149,28 @@ export const ExamStartForm: React.FC<ExamStartFormProps> = ({
   };
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
-      <div>
+    <form
+      noValidate
+      onSubmit={handleSubmit}
+      className={`app-surface surface-card ${
+        isLiquid ? 'liquid-lens-card liquid-video-glass' : ''
+      } exam-card-padded v1110-field-stack`}
+    >
+      <div className="space-y-1">
         <label
           htmlFor="exam-url-input"
-          className="theme-heading block text-base sm:text-lg font-bold tracking-[-0.01em] text-[var(--text-primary)]"
+          className="theme-heading block text-base sm:text-lg font-bold text-[var(--text-primary)]"
         >
           {t.examUrlLabel}
         </label>
-        <p className="text-[13px] sm:text-sm text-[var(--text-secondary)] mt-1 mb-3 leading-[1.55]">
+        <p className="text-xs sm:text-[13px] text-[var(--text-secondary)] leading-relaxed">
           {t.examUrlHelper}
         </p>
+      </div>
+
+      <div>
         <div className="relative">
-          <Link2 className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Link2 className="w-4 h-4 text-[var(--text-muted)] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             ref={urlFieldRef}
             id="exam-url-input"
@@ -206,7 +217,7 @@ export const ExamStartForm: React.FC<ExamStartFormProps> = ({
             onFocus={handleFieldFocus}
             onBlur={handleFieldBlur}
             placeholder={t.examUrlPlaceholder}
-            className="app-input allow-input-select w-full h-12 pl-10 pr-3.5 rounded-xl text-sm sm:text-base font-mono placeholder:font-sans placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/25 focus:border-[var(--accent-primary)] transition-colors"
+            className="app-input allow-input-select w-full min-h-[48px] pl-11 pr-4 rounded-2xl text-sm font-mono placeholder:font-sans placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/25 focus:border-[var(--accent-primary)] transition-colors"
           />
         </div>
         {errorMsg && (
@@ -222,7 +233,7 @@ export const ExamStartForm: React.FC<ExamStartFormProps> = ({
       <div>
         <label
           htmlFor="exam-name-input"
-          className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+          className="block text-xs sm:text-[13px] font-medium text-[var(--text-secondary)] mb-1.5"
         >
           {t.sessionTitleLabel}
         </label>
@@ -235,21 +246,19 @@ export const ExamStartForm: React.FC<ExamStartFormProps> = ({
           onBlur={handleFieldBlur}
           placeholder={t.sessionTitlePlaceholder}
           autoComplete="off"
-          className="app-input allow-input-select w-full h-11 px-3.5 rounded-xl text-sm placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/25 focus:border-[var(--accent-primary)] transition-colors"
+          className="app-input allow-input-select w-full min-h-[46px] px-4 rounded-2xl text-sm placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/25 focus:border-[var(--accent-primary)] transition-colors"
         />
       </div>
 
-      <div className="action-cluster pt-1">
-        <button
-          type="submit"
-          className="app-btn-primary action-primary btn-press w-full min-h-[48px] px-5 text-sm sm:text-base font-semibold flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
-        >
-          <span>{t.startExamBtn}</span>
-          <ArrowRight className="w-4 h-4 shrink-0" />
-        </button>
-      </div>
+      <button
+        type="submit"
+        className="app-btn-primary action-primary btn-press w-full min-h-[50px] px-5 text-sm sm:text-[15px] font-semibold flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+      >
+        <span>{t.startExamBtn}</span>
+        <ArrowRight className="w-4 h-4 shrink-0" />
+      </button>
 
-      <p className="pt-3.5 border-t border-[var(--divider-subtle)] text-xs sm:text-[13px] text-[var(--text-secondary)] leading-[1.6]">
+      <p className="v1110-hairline-top text-xs text-[var(--text-muted)] leading-relaxed">
         {t.protocolNote}
       </p>
     </form>

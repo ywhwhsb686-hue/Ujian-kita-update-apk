@@ -5,9 +5,15 @@ import {
   HistoryDeleteLockInfo,
   UiStyleMode,
 } from '../types/exam';
+import {
+  appendExamHistory,
+  mapUiStyleToMaster,
+  saveAppSettings,
+} from '../utils/examMasterFix';
 
-const SETTINGS_KEY = 'exambrowser_settings_v1_1_9';
+const SETTINGS_KEY = 'exambrowser_settings_v1_1_10';
 const LEGACY_SETTINGS_KEYS = [
+  'exambrowser_settings_v1_1_9',
   'exambrowser_settings_v1_1_8',
   'exambrowser_settings_v1_1_6',
   'exambrowser_settings_v1_1_5',
@@ -19,7 +25,7 @@ const HISTORY_KEY = 'exambrowser_history_v1';
 const HISTORY_LOCK_KEY = 'exambrowser_history_lock_ts_v1';
 const COMPLETED_SESSION_HASHES_KEY = 'exambrowser_completed_hashes_v1';
 
-export const APP_VERSION = '1.1.9';
+export const APP_VERSION = '1.1.10';
 export const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
 export const DEVELOPER_PROFILE = {
@@ -46,7 +52,10 @@ function parsePalette(val: unknown): ColorPaletteId {
     val === 'emerald' ||
     val === 'indigo' ||
     val === 'amber' ||
-    val === 'slate'
+    val === 'slate' ||
+    val === 'sage-olive' ||
+    val === 'forest-cream' ||
+    val === 'sapphire-slate'
   ) {
     return val;
   }
@@ -99,10 +108,18 @@ export function loadSettings(): ExamSettings {
 }
 
 export function saveSettings(settings: ExamSettings): void {
-  localStorage.setItem(
-    SETTINGS_KEY,
-    JSON.stringify({ ...settings, enforceFullscreen: true, strictFloatingAppStop: true })
-  );
+  const normalized: ExamSettings = {
+    ...settings,
+    enforceFullscreen: true,
+    strictFloatingAppStop: true,
+  };
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(normalized));
+  saveAppSettings({
+    uiStyle: mapUiStyleToMaster(normalized.uiStyle),
+    accent: normalized.colorPalette,
+    lowSpecMode: normalized.lowSpecMode === 'on',
+    soundAlarmEnabled: true,
+  });
 }
 
 /**
@@ -184,6 +201,17 @@ export function appendHistoryRecord(record: ExamHistoryRecord): ExamHistoryRecor
   const updated = [clean, ...existing];
   localStorage.setItem(HISTORY_KEY, JSON.stringify(updated));
   ensureHistoryCycleAnchor();
+  appendExamHistory({
+    id: clean.id,
+    examName: clean.sessionTitle,
+    url: '',
+    startedAt: Date.parse(clean.startedAt) || Date.now(),
+    finishedAt: Date.parse(clean.endedAt) || Date.now(),
+    durationSec: clean.durationSeconds,
+    status: 'Selesai',
+    lightExitCount: clean.unauthorizedExitAttempts,
+    hardExitTriggered: Boolean(clean.homeOrHardExitTriggered),
+  });
   return updated;
 }
 

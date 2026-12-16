@@ -1,4 +1,4 @@
-import { PointerEvent as ReactPointerEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Lenis from 'lenis';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { ExamConsentModal } from './components/ExamConsentModal';
 import { ExamSessionView } from './components/ExamSessionView';
+import { FixedBottomNav, MainTabKey } from './components/FixedBottomNav';
 import { HistoryView } from './components/HistoryView';
 import { HomePortalView } from './components/HomePortalView';
 import { LiquidRefractionDefs } from './components/LiquidRefractionDefs';
@@ -48,6 +49,7 @@ import {
   saveDraftExamUrl,
   startActiveExamSession,
 } from './utils/examSessionStore';
+import { syncDocumentUiAttributes } from './utils/examMasterFix';
 import { validateExamUrl } from './utils/urlValidator';
 
 export default function App() {
@@ -97,14 +99,6 @@ export default function App() {
     height: typeof window !== 'undefined' ? window.innerHeight : 844,
   });
 
-  const liquidDockRef = useRef<HTMLDivElement | null>(null);
-  const scrubStateRef = useRef<{
-    active: boolean;
-    pointerId: number | null;
-    startX: number;
-    moved: boolean;
-  }>({ active: false, pointerId: null, startX: 0, moved: false });
-  const [isScrubbingNav, setIsScrubbingNav] = useState(false);
   const lenisRef = useRef<Lenis | null>(null);
 
   const t = TRANSLATIONS[settings.language];
@@ -125,6 +119,15 @@ export default function App() {
     { id: 'riwayat', label: t.navHistory, icon: Clock },
     { id: 'pengaturan', label: t.navSettings, icon: SettingsIcon },
   ];
+
+  // Sinkronkan atribut gaya, aksen, dan mode performa ke root dokumen setiap kali pengaturan berubah
+  useEffect(() => {
+    syncDocumentUiAttributes({
+      uiStyle: settings.uiStyle,
+      palette: settings.colorPalette,
+      lowSpec: isLowSpecDevice,
+    });
+  }, [isLowSpecDevice, settings.colorPalette, settings.uiStyle]);
 
   // Lenis Smooth Scroll tersinkronisasi dengan GSAP ScrollTrigger saat di luar sesi ujian
   useEffect(() => {
@@ -174,12 +177,24 @@ export default function App() {
     }
   }, [isQrOpen, pendingExamPayload]);
 
-  // Deteksi keyboard virtual berbasis tinggi viewport aktual sehingga navigasi bawah selalu kembali stabil
+  // Deteksi instan saat input/textarea aktif atau keyboard virtual membuka sehingga bar bawah langsung sembunyi
   useEffect(() => {
     if (activeSession) {
       setIsKeyboardOpen(false);
       return;
     }
+
+    const isEditableElement = (el: Element | null): boolean => {
+      if (!el || !(el instanceof HTMLElement)) return false;
+      return (
+        el.tagName === 'INPUT' ||
+        el.tagName === 'TEXTAREA' ||
+        el.tagName === 'SELECT' ||
+        el.isContentEditable
+      );
+    };
+
+    let blurTimerId: number | null = null;
 
     const syncKeyboardState = () => {
       const isMobile = window.innerWidth < 768;
@@ -188,35 +203,40 @@ export default function App() {
         return;
       }
 
-      const activeEl = document.activeElement as HTMLElement | null;
-      const isEditableFocused = Boolean(
-        activeEl &&
-          (activeEl.tagName === 'INPUT' ||
-            activeEl.tagName === 'TEXTAREA' ||
-            activeEl.isContentEditable)
-      );
-
+      const activeEditable = isEditableElement(document.activeElement);
       const currentHeight = window.visualViewport?.height ?? window.innerHeight;
+
       if (Math.abs(window.innerWidth - baselineViewportRef.current.width) > 40) {
         baselineViewportRef.current = {
           width: window.innerWidth,
           height: currentHeight,
         };
-      } else if (currentHeight > baselineViewportRef.current.height) {
+      } else if (!activeEditable && currentHeight > baselineViewportRef.current.height) {
         baselineViewportRef.current.height = currentHeight;
       }
 
-      const viewportShrunk = currentHeight < baselineViewportRef.current.height * 0.78;
-      setIsKeyboardOpen(isEditableFocused && viewportShrunk);
+      const viewportShrunk = currentHeight < baselineViewportRef.current.height * 0.84;
+      setIsKeyboardOpen(activeEditable || viewportShrunk);
     };
 
-    let focusTimers: number[] = [];
-    const onFocusCheck = () => {
-      focusTimers.forEach((id) => window.clearTimeout(id));
-      focusTimers = [
-        window.setTimeout(syncKeyboardState, 180),
-        window.setTimeout(syncKeyboardState, 360),
-      ];
+    const onFocusIn = (e: FocusEvent) => {
+      if (blurTimerId !== null) {
+        window.clearTimeout(blurTimerId);
+        blurTimerId = null;
+      }
+      if (window.innerWidth < 768 && isEditableElement(e.target as Element | null)) {
+        setIsKeyboardOpen(true);
+      }
+    };
+
+    const onFocusOut = () => {
+      if (blurTimerId !== null) {
+        window.clearTimeout(blurTimerId);
+      }
+      blurTimerId = window.setTimeout(() => {
+        blurTimerId = null;
+        syncKeyboardState();
+      }, 100);
     };
 
     syncKeyboardState();
@@ -224,107 +244,31 @@ export default function App() {
     const vv = window.visualViewport;
     vv?.addEventListener('resize', syncKeyboardState);
     window.addEventListener('resize', syncKeyboardState);
-    document.addEventListener('focusin', onFocusCheck);
-    document.addEventListener('focusout', onFocusCheck);
+    document.addEventListener('focusin', onFocusIn, true);
+    document.addEventListener('focusout', onFocusOut, true);
 
     return () => {
-      focusTimers.forEach((id) => window.clearTimeout(id));
+      if (blurTimerId !== null) {
+        window.clearTimeout(blurTimerId);
+      }
       vv?.removeEventListener('resize', syncKeyboardState);
       window.removeEventListener('resize', syncKeyboardState);
-      document.removeEventListener('focusin', onFocusCheck);
-      document.removeEventListener('focusout', onFocusCheck);
+      document.removeEventListener('focusin', onFocusIn, true);
+      document.removeEventListener('focusout', onFocusOut, true);
     };
   }, [activeSession, activeTab]);
 
   useEffect(() => {
-    if (activeSession || shouldReduceMotion) return;
+    if (activeSession || shouldReduceMotion || isLowSpecDevice) return;
     const timer = window.setTimeout(() => {
       ScrollTrigger.refresh();
     }, 280);
     return () => window.clearTimeout(timer);
-  }, [activeSession, activeTab, shouldReduceMotion]);
+  }, [activeSession, activeTab, isLowSpecDevice, shouldReduceMotion]);
 
   const activeTabIndex = Math.max(
     0,
     navItems.findIndex((item) => item.id === activeTab)
-  );
-
-  const updateLiquidScrubX = useCallback((clientX: number): number => {
-    const pill = liquidDockRef.current;
-    if (!pill) return 0;
-    const rect = pill.getBoundingClientRect();
-    const innerLeft = rect.left + 6;
-    const innerWidth = Math.max(1, rect.width - 12);
-    const gliderWidth = innerWidth / 3;
-    const rawX = clientX - innerLeft - gliderWidth / 2;
-    const clampedX = Math.max(0, Math.min(innerWidth - gliderWidth, rawX));
-    pill.style.setProperty('--drag-x', `${clampedX}px`);
-    return Math.min(2, Math.max(0, Math.floor(((clientX - innerLeft) / innerWidth) * 3)));
-  }, []);
-
-  const handleNavPointerDown = useCallback(
-    (e: ReactPointerEvent<HTMLDivElement>) => {
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
-      scrubStateRef.current = {
-        active: true,
-        pointerId: e.pointerId,
-        startX: e.clientX,
-        moved: false,
-      };
-      updateLiquidScrubX(e.clientX);
-      setIsScrubbingNav(true);
-    },
-    [updateLiquidScrubX]
-  );
-
-  const handleNavPointerMove = useCallback(
-    (e: ReactPointerEvent<HTMLDivElement>) => {
-      const state = scrubStateRef.current;
-      if (!state.active || state.pointerId !== e.pointerId) return;
-      if (!state.moved && Math.abs(e.clientX - state.startX) > 4) {
-        state.moved = true;
-        try {
-          e.currentTarget.setPointerCapture(e.pointerId);
-        } catch {
-          // Abaikan jika browser membatasi pointer capture
-        }
-      }
-      updateLiquidScrubX(e.clientX);
-    },
-    [updateLiquidScrubX]
-  );
-
-  const handleNavPointerEnd = useCallback(
-    (e: ReactPointerEvent<HTMLDivElement>, shouldSelectOnDrag: boolean) => {
-      const state = scrubStateRef.current;
-      if (!state.active || state.pointerId !== e.pointerId) return;
-      const targetIdx = updateLiquidScrubX(e.clientX);
-      const didMove = state.moved;
-      scrubStateRef.current = {
-        active: false,
-        pointerId: null,
-        startX: 0,
-        moved: false,
-      };
-      setIsScrubbingNav(false);
-      try {
-        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-          e.currentTarget.releasePointerCapture(e.pointerId);
-        }
-      } catch {
-        // Abaikan jika sudah terlepas
-      }
-      if (shouldSelectOnDrag && didMove) {
-        const nextItem = navItems[targetIdx];
-        if (nextItem) {
-          setActiveTab(nextItem.id);
-          window.getSelection()?.removeAllRanges();
-          lenisRef.current?.scrollTo(0, { immediate: true });
-          window.scrollTo({ top: 0, behavior: 'auto' });
-        }
-      }
-    },
-    [navItems, updateLiquidScrubX]
   );
 
   // Blokir seleksi teks, menu konteks, salin, potong, dan seret di seluruh wadah aplikasi non-ujian
@@ -386,6 +330,7 @@ export default function App() {
 
   const handleStartExam = useCallback(
     (payload: { sessionTitle: string; targetUrl: string; startedAtMs?: number }) => {
+      examAlarmAudio.stopAlarm();
       setSessionAlert(null);
       setIsKeyboardOpen(false);
       window.getSelection()?.removeAllRanges();
@@ -622,9 +567,9 @@ export default function App() {
           <TopStatusBar title={t.appName} t={t} isExamActive={false} />
 
           <main
-            className={`app-scroll-content flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-5 sm:pt-6 ${
-              isKeyboardOpen ? 'pb-6' : 'pb-32'
-            } md:pb-12`}
+            className={`app-scroll-content v1110-page flex-1 w-full max-w-6xl mx-auto ${
+              isKeyboardOpen ? '!pb-6' : 'app-main-with-dock'
+            }`}
           >
             <nav
               aria-label="Navigasi Utama"
@@ -761,121 +706,34 @@ export default function App() {
             <PageWatermark />
           </main>
 
-          {/* Bottom Nav Bar: Kapsul Mengambang di Liquid Glass vs Docked Rapi di Style Lainnya + Pintasan Scan QR */}
-          {!isKeyboardOpen &&
-            (settings.uiStyle === 'liquid_glass' ? (
-              <nav
-                aria-label="Navigasi Bawah"
-                className="bottom-dock-fixed flex md:hidden"
-              >
-                <div
-                  ref={liquidDockRef}
-                  data-active-index={activeTabIndex}
-                  onPointerDown={handleNavPointerDown}
-                  onPointerMove={handleNavPointerMove}
-                  onPointerUp={(e) => handleNavPointerEnd(e, true)}
-                  onPointerCancel={(e) => handleNavPointerEnd(e, false)}
-                  className={`liquid-dock liquid-nav-pill v119-nav-pill liquid-glass-luminous liquid-glass-pro liquid-lens-card liquid-video-glass ${
-                    isScrubbingNav ? 'is-scrubbing' : ''
-                  }`}
-                >
-                  <span
-                    data-glass-layer="bg"
-                    aria-hidden="true"
-                    className="liquid-lens-glider v119-nav-glider"
-                  />
-                  {navItems.map((item) => {
-                    const Icon = item.icon;
-                    const active = activeTab === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => handleSelectTab(item.id)}
-                        className={`liquid-tab cursor-pointer ${
-                          active
-                            ? 'text-[var(--accent-ink-strong)]'
-                            : 'text-[var(--text-primary)]/80 hover:text-[var(--text-primary)]'
-                        }`}
-                      >
-                        <span className="inline-flex items-center justify-center">
-                          <Icon
-                            className="w-[18px] h-[18px]"
-                            strokeWidth={active ? 2.25 : 1.85}
-                          />
-                        </span>
-                        <span className="text-[10.5px] font-semibold tracking-tight whitespace-nowrap">
-                          {item.label}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <motion.button
-                  type="button"
-                  whileTap={shouldReduceMotion ? undefined : { scale: 0.94 }}
-                  onClick={() => setIsQrOpen(true)}
-                  aria-label={t.scanShortcutLabel}
-                  title={t.scanShortcutLabel}
-                  className="liquid-scan-btn liquid-glass-luminous liquid-glass-pro liquid-lens-card liquid-video-glass cursor-pointer"
-                >
-                  <QrCode className="w-5 h-5 relative z-10" strokeWidth={2} />
-                </motion.button>
-              </nav>
-            ) : (
-              <nav
-                aria-label="Navigasi Bawah"
-                className="bottom-nav--standard fixed-bottom-nav app-bottombar md:hidden"
-              >
-                <div className="max-w-lg mx-auto w-full flex items-center gap-2">
-                  <div
-                    data-active-index={activeTabIndex}
-                    className="flex-1 v119-nav-pill gap-1 p-1"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="v119-nav-glider v119-standard-glider"
-                    />
-                    {navItems.map((item) => {
-                      const Icon = item.icon;
-                      const active = activeTab === item.id;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => handleSelectTab(item.id)}
-                          className={`btn-press min-h-[46px] rounded-xl flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer ${
-                            active
-                              ? 'text-[var(--accent-primary)]'
-                              : 'text-[var(--text-secondary)]'
-                          }`}
-                        >
-                          <Icon
-                            className="w-[18px] h-[18px]"
-                            strokeWidth={active ? 2.25 : 1.75}
-                          />
-                          <span className="text-[11px] font-medium tracking-tight whitespace-nowrap">
-                            {item.label}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setIsQrOpen(true)}
-                    aria-label={t.scanShortcutLabel}
-                    title={t.scanShortcutLabel}
-                    className="bottom-nav__scan--standard app-btn-secondary btn-press cursor-pointer"
-                  >
-                    <QrCode className="w-[18px] h-[18px] text-[var(--accent-primary)] shrink-0" />
-                    <span className="text-[11px] font-semibold whitespace-nowrap">QR</span>
-                  </button>
-                </div>
-              </nav>
-            ))}
+          {/* Bar Navigasi Bawah Tetap (Glider langsung ikuti tab aktif & sembunyi saat keyboard muncul) + Pintasan Scan QR Terpisah */}
+          <FixedBottomNav
+            activeTab={
+              activeTab === 'ujian'
+                ? 'beranda'
+                : activeTab === 'riwayat'
+                ? 'histori'
+                : 'pengaturan'
+            }
+            onSelectTab={(nextKey: MainTabKey) => {
+              const mapped: AppTab =
+                nextKey === 'beranda'
+                  ? 'ujian'
+                  : nextKey === 'histori'
+                  ? 'riwayat'
+                  : 'pengaturan';
+              handleSelectTab(mapped);
+            }}
+            onOpenQr={() => setIsQrOpen(true)}
+            hiddenByKeyboard={isKeyboardOpen}
+            uiStyle={settings.uiStyle}
+            labels={{
+              beranda: t.navExam,
+              histori: t.navHistory,
+              pengaturan: t.navSettings,
+              scanQrAria: t.scanShortcutLabel,
+            }}
+          />
 
           <QrScannerModal
             isOpen={isQrOpen}

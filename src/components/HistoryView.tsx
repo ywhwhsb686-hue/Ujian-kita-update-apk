@@ -1,7 +1,6 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowRight, Clock, Lock, ShieldCheck, Trash2 } from 'lucide-react';
 import { AppStrings } from '../i18n/translations';
-import { ensureGsapPlugins, gsap, prefersReducedMotion, ScrollTrigger } from '../services/motionSetup';
 import { getHistoryDeleteLockInfo } from '../services/storage';
 import { AppLanguage, ExamHistoryRecord, HistoryDeleteLockInfo } from '../types/exam';
 import { formatDuration } from '../utils/examSessionRules';
@@ -78,7 +77,6 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
     getHistoryDeleteLockInfo()
   );
   const [clearFeedback, setClearFeedback] = useState<string | null>(null);
-  const listScopeRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setLockInfo(getHistoryDeleteLockInfo());
@@ -87,36 +85,6 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
     }, 15000);
     return () => window.clearInterval(interval);
   }, [records]);
-
-  useLayoutEffect(() => {
-    const scope = listScopeRef.current;
-    if (!scope || records.length === 0 || prefersReducedMotion()) return;
-
-    ensureGsapPlugins();
-    const ctx = gsap.context(() => {
-      const cards = gsap.utils.toArray<HTMLElement>('.history-gsap-card', scope);
-      if (cards.length === 0) return;
-
-      gsap.set(cards, { opacity: 0.94, y: 8 });
-      ScrollTrigger.batch(cards, {
-        start: 'top 95%',
-        once: true,
-        onEnter: (batch) => {
-          gsap.to(batch, {
-            opacity: 1,
-            y: 0,
-            duration: 0.2,
-            stagger: 0.035,
-            ease: 'power2.out',
-            force3D: true,
-            clearProps: 'transform,opacity',
-          });
-        },
-      });
-    }, listScopeRef);
-
-    return () => ctx.revert();
-  }, [records.length]);
 
   const reasonText = (reason: ExamHistoryRecord['terminationReason']): string => {
     switch (reason) {
@@ -141,28 +109,33 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
     setClearFeedback(t.historyClearedMsg);
   };
 
-  const syncedCountdownText = lockInfo.isLocked
-    ? formatRemainingDeleteText(lockInfo, t)
-    : t.historyDeleteBtn;
+  const syncedCountdownText =
+    records.length === 0
+      ? t.historyEmptyHint
+      : lockInfo.isLocked
+      ? `(${formatRemainingDeleteText(lockInfo, t).toLowerCase()})`
+      : t.historyDeleteBtn;
 
   return (
-    <div className="max-w-4xl mx-auto pt-1 sm:pt-3 pb-8 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[var(--divider-subtle)]">
+    <div className="max-w-4xl mx-auto pb-8 space-y-6">
+      <div className="exam-hero-block v1110-header-group flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--divider-subtle)]">
         <div className="space-y-1">
-          <h1 className="screen-heading text-[var(--text-primary)]">
-            {t.historyTitle}
-          </h1>
-          <p className="text-sm text-[var(--text-secondary)]">{t.historySubtitle}</p>
+          <h1 className="exam-hero-title">{t.historyTitle}</h1>
+          <p className="exam-hero-subtitle">{t.historySubtitle}</p>
           {records.length > 0 && (
-            <p className="text-xs font-mono tabular-nums text-[var(--text-muted)] pt-0.5">
+            <p className="text-xs font-mono tabular-nums text-[var(--text-muted)] pt-1">
               {records.length} {t.historySessionCountLabel}
             </p>
           )}
         </div>
 
-        <div className="flex flex-col sm:items-end gap-2 shrink-0">
+        <div className="flex flex-col sm:items-end gap-2.5 shrink-0">
           <div className="text-xs text-[var(--text-secondary)] flex items-center gap-1.5 flex-wrap">
-            {lockInfo.isLocked ? (
+            {records.length === 0 ? (
+              <span className="font-medium text-[var(--text-muted)]">
+                {t.historyEmptyHint}
+              </span>
+            ) : lockInfo.isLocked ? (
               <>
                 <Lock className="w-3.5 h-3.5 text-[var(--warning-text)] shrink-0" />
                 <span className="font-medium text-[var(--text-primary)]">
@@ -183,23 +156,28 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={handleAttemptClear}
-            disabled={lockInfo.isLocked || records.length === 0}
-            className={`btn-press action-secondary min-h-[40px] px-4 text-xs font-medium flex items-center justify-center gap-2 whitespace-nowrap ${
-              lockInfo.isLocked || records.length === 0
-                ? 'app-glass-chip text-[var(--text-muted)] cursor-not-allowed'
-                : 'bg-[#a33b3b] hover:bg-[#8a2f2f] text-white cursor-pointer'
-            }`}
-          >
-            {lockInfo.isLocked ? (
-              <Lock className="w-3.5 h-3.5" />
-            ) : (
+          {records.length > 0 && !lockInfo.isLocked && (
+            <button
+              type="button"
+              onClick={handleAttemptClear}
+              className="btn-press action-secondary min-h-[42px] px-4 text-xs font-semibold flex items-center justify-center gap-2 whitespace-nowrap bg-[#a33b3b] hover:bg-[#8a2f2f] text-white cursor-pointer"
+            >
               <Trash2 className="w-3.5 h-3.5" />
-            )}
-            <span>{syncedCountdownText}</span>
-          </button>
+              <span>{t.historyDeleteBtn}</span>
+            </button>
+          )}
+
+          {records.length > 0 && lockInfo.isLocked && (
+            <button
+              type="button"
+              onClick={handleAttemptClear}
+              disabled
+              className="action-secondary min-h-[40px] px-4 text-xs font-medium flex items-center justify-center gap-2 whitespace-nowrap border border-[var(--divider-subtle)] text-[var(--text-muted)] cursor-not-allowed"
+            >
+              <Lock className="w-3.5 h-3.5" />
+              <span>{syncedCountdownText}</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -210,18 +188,20 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
       )}
 
       {records.length === 0 ? (
-        <div className="app-surface surface-card p-10 text-center">
+        <div className="app-surface surface-card p-10 text-center exam-section-gap">
           <Clock className="w-7 h-7 text-[var(--text-muted)] mx-auto mb-3" />
           <p className="text-base font-semibold text-[var(--text-primary)]">
             {t.historyEmptyTitle}
           </p>
-          <p className="text-sm text-[var(--text-secondary)] mt-1 max-w-md mx-auto leading-relaxed">
+          <p className="text-xs font-medium text-[var(--accent-primary)] mt-1">
+            {t.historyEmptyHint}
+          </p>
+          <p className="text-sm text-[var(--text-secondary)] mt-1.5 max-w-md mx-auto leading-relaxed">
             {t.historyEmptyDesc}
           </p>
         </div>
       ) : (
         <section
-          ref={listScopeRef}
           className={`app-surface surface-card ${
             isLiquid ? 'liquid-lens-card liquid-video-glass' : ''
           } overflow-hidden divide-y divide-[var(--divider-subtle)]`}

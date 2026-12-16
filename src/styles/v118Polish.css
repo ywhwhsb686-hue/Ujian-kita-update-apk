@@ -11,6 +11,8 @@
 /* Ruang pengerjaan ujian ngepas layar & aman dari poni */
 .exam-workspace-full {
   width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
   min-height: 100dvh;
   padding-top: max(var(--safe-top), 4px);
   padding-bottom: var(--safe-bottom);
@@ -75,9 +77,8 @@
   z-index: 1;
 }
 
-/* Kombinasi aksen warna tambahan tanpa mengubah font */
-[data-accent="emerald"],
-[data-palette="emerald"] {
+/* Kombinasi aksen warna tambahan khusus Liquid Glass & Standard (tidak menimpa tema Dark/Daylight/Autumn/Robot/Retro) */
+:is([data-ui-style="liquid_glass"], [data-ui-style="standard"], [data-ui-style="liquid-glass"], [data-ui-style="biasa"]):is([data-accent="emerald"], [data-palette="emerald"]) {
   --accent-primary: #0f766e;
   --accent-primary-hover: #0d5e58;
   --accent-secondary: #0284c7;
@@ -94,8 +95,7 @@
   --standard-border: #dce4e3;
 }
 
-[data-accent="indigo"],
-[data-palette="indigo"] {
+:is([data-ui-style="liquid_glass"], [data-ui-style="standard"], [data-ui-style="liquid-glass"], [data-ui-style="biasa"]):is([data-accent="indigo"], [data-palette="indigo"]) {
   --accent-primary: #4338ca;
   --accent-primary-hover: #3730a3;
   --accent-secondary: #be185d;
@@ -112,8 +112,7 @@
   --standard-border: #e1e2ed;
 }
 
-[data-accent="amber"],
-[data-palette="amber"] {
+:is([data-ui-style="liquid_glass"], [data-ui-style="standard"], [data-ui-style="liquid-glass"], [data-ui-style="biasa"]):is([data-accent="amber"], [data-palette="amber"]) {
   --accent-primary: #b45309;
   --accent-primary-hover: #92400e;
   --accent-secondary: #991b1b;
@@ -130,8 +129,7 @@
   --standard-border: #e7dfd6;
 }
 
-[data-accent="slate"],
-[data-palette="slate"] {
+:is([data-ui-style="liquid_glass"], [data-ui-style="standard"], [data-ui-style="liquid-glass"], [data-ui-style="biasa"]):is([data-accent="slate"], [data-palette="slate"]) {
   --accent-primary: #1e293b;
   --accent-primary-hover: #0f172a;
   --accent-secondary: #475569;

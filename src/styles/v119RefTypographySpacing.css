@@ -1,0 +1,180 @@
+/* ==========================================================================
+   v1.1.9 REFERENSI TIPOGRAFI, JARAK LAPANG & PALET WARNA TERADAPTASI
+   (Font bawaan aplikasi tetap dipertahankan, seluruh gaya UI terpengaruh rapi)
+   ========================================================================== */
+
+:root {
+  --space-section: 22px;
+  --space-card-pad: 18px;
+  --space-page-x: 16px;
+}
+
+@media (min-width: 640px) {
+  :root {
+    --space-section: 28px;
+    --space-card-pad: 24px;
+    --space-page-x: 24px;
+  }
+}
+
+/* Hirarki tipografi tegas & margin lapang tanpa mengubah font-family aktif */
+.exam-hero-block {
+  padding: 10px 0 var(--space-section);
+}
+
+.exam-hero-greeting {
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.4;
+  margin-bottom: 6px;
+  color: var(--accent-ink-strong, var(--accent-primary));
+}
+
+[data-ui-style="dark"] .exam-hero-greeting {
+  color: var(--accent-ink-strong);
+  letter-spacing: 0.005em;
+}
+
+.exam-hero-title {
+  font-family: var(--heading-font, var(--font-sans));
+  font-size: clamp(1.625rem, 2.7vw, 2.15rem);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  margin-bottom: 8px;
+  color: var(--text-primary);
+  text-wrap: balance;
+}
+
+.exam-hero-subtitle {
+  font-size: 0.9rem;
+  line-height: 1.55;
+  max-width: 40ch;
+  color: var(--text-secondary);
+  opacity: 0.9;
+}
+
+.exam-section-gap {
+  margin-top: var(--space-section);
+  margin-bottom: var(--space-section);
+}
+
+.exam-card-padded {
+  padding: var(--space-card-pad);
+}
+
+/* Penegasan ritme lintas seluruh gaya UI (Liquid Glass, Robotik, Retro, Biasa, Mode Malam/Siang/Gugur) */
+[data-ui-style] .exam-portal-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-section);
+}
+
+[data-ui-style] .exam-portal-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-section);
+  align-items: start;
+}
+
+@media (min-width: 1024px) {
+  [data-ui-style] .exam-portal-grid {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 28px;
+  }
+}
+
+/* Sekunder QR panel dibuat lebih ringan & berhierarki agar tidak seragam kotak-kotak kaku */
+[data-ui-style] .exam-qr-aside-panel {
+  padding: var(--space-card-pad);
+  border-radius: var(--surface-radius, 1rem);
+  background: var(--accent-surface-tint, var(--accent-soft-tint));
+  border: 1px solid var(--accent-soft-border);
+}
+
+[data-ui-style="liquid_glass"] .exam-qr-aside-panel {
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at 84% 16%, rgba(255, 255, 255, 0.44), transparent 52%),
+    var(--accent-surface-tint, rgba(255, 255, 255, 0.18));
+  backdrop-filter: blur(18px) saturate(155%);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  border: 1px solid rgba(255, 255, 255, 0.52);
+}
+
+.low-spec-mode [data-ui-style="liquid_glass"] .exam-qr-aside-panel,
+[data-ui-style="liquid_glass"].low-spec-mode .exam-qr-aside-panel {
+  backdrop-filter: blur(10px) saturate(125%);
+  -webkit-backdrop-filter: blur(10px) saturate(125%);
+}
+
+[data-ui-style="robot"] .exam-qr-aside-panel {
+  border-radius: 10px;
+}
+
+[data-ui-style="retro"] .exam-qr-aside-panel {
+  border-radius: 12px;
+}
+
+/* ==========================================================================
+   PILIHAN PALET WARNA TERINSPIRASI REFERENSI (KALEM, KONTRAS JELAS, TIDAK BERLEBIHAN)
+   ========================================================================== */
+:is([data-ui-style="liquid_glass"], [data-ui-style="standard"], [data-ui-style="liquid-glass"], [data-ui-style="biasa"]):is([data-accent="sage-olive"], [data-palette="sage-olive"]) {
+  --accent-main: #5f834e;
+  --accent-deep: #1b3828;
+  --accent-surface-tint: rgba(95, 131, 78, 0.12);
+  --accent-primary: #49693b;
+  --accent-primary-hover: #39532e;
+  --accent-secondary: #687856;
+  --accent-soft-tint: rgba(95, 131, 78, 0.12);
+  --accent-soft-border: rgba(95, 131, 78, 0.30);
+  --accent-ink-strong: #1b3828;
+  --glass-base: #e4e8dd;
+  --glass-grad: linear-gradient(145deg, #f2f4ec 0%, #e5eadd 48%, #dbe4d6 100%);
+  --orb-1: rgba(139, 173, 114, 0.54);
+  --orb-2: rgba(182, 198, 152, 0.52);
+  --orb-3: rgba(226, 220, 188, 0.62);
+  --standard-bg: #f6f7f3;
+  --standard-surface: #ffffff;
+  --standard-border: #dfe4d7;
+}
+
+:is([data-ui-style="liquid_glass"], [data-ui-style="standard"], [data-ui-style="liquid-glass"], [data-ui-style="biasa"]):is([data-accent="forest-cream"], [data-palette="forest-cream"]) {
+  --accent-main: #1d3b2b;
+  --accent-deep: #102419;
+  --accent-surface-tint: rgba(29, 59, 43, 0.10);
+  --accent-primary: #1d3b2b;
+  --accent-primary-hover: #13281d;
+  --accent-secondary: #5c7061;
+  --accent-soft-tint: rgba(29, 59, 43, 0.10);
+  --accent-soft-border: rgba(29, 59, 43, 0.28);
+  --accent-ink-strong: #102419;
+  --glass-base: #e7e6de;
+  --glass-grad: linear-gradient(145deg, #f6f4ec 0%, #eae9e0 48%, #dce4dc 100%);
+  --orb-1: rgba(65, 118, 88, 0.40);
+  --orb-2: rgba(214, 206, 184, 0.66);
+  --orb-3: rgba(154, 184, 162, 0.48);
+  --standard-bg: #f6f5f0;
+  --standard-surface: #fcfbf8;
+  --standard-border: #e2dfd5;
+}
+
+:is([data-ui-style="liquid_glass"], [data-ui-style="standard"], [data-ui-style="liquid-glass"], [data-ui-style="biasa"]):is([data-accent="sapphire-slate"], [data-palette="sapphire-slate"]) {
+  --accent-main: #2563eb;
+  --accent-deep: #0f295a;
+  --accent-surface-tint: rgba(37, 99, 235, 0.12);
+  --accent-primary: #2563eb;
+  --accent-primary-hover: #1d4ed8;
+  --accent-secondary: #475569;
+  --accent-soft-tint: rgba(37, 99, 235, 0.11);
+  --accent-soft-border: rgba(37, 99, 235, 0.28);
+  --accent-ink-strong: #0f295a;
+  --glass-base: #e1e8f4;
+  --glass-grad: linear-gradient(145deg, #f1f5fc 0%, #e4ebf7 48%, #d9e3f4 100%);
+  --orb-1: rgba(96, 165, 250, 0.46);
+  --orb-2: rgba(148, 163, 184, 0.44);
+  --orb-3: rgba(191, 219, 254, 0.58);
+  --standard-bg: #f4f6fa;
+  --standard-surface: #ffffff;
+  --standard-border: #dce3ef;
+}

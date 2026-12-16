@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ENTRY_GRACE_PERIOD_MS } from '../utils/examSessionGuard';
 import {
   buildFinishedExamHistory,
   ExamHistoryRecord,
@@ -42,7 +43,7 @@ export function useExamSessionController(params: {
   useEffect(() => {
     if (!strongAlarmActive) return;
     const interval = window.setInterval(() => {
-      if (!alarmEndsAtRef.current) {
+      if (!alarmEndsAtRef.current || finishedRef.current) {
         setAlarmSecondsLeft(0);
         return;
       }
@@ -59,8 +60,8 @@ export function useExamSessionController(params: {
   // Dipanggil saat percobaan keluar ringan / tombol back di dalam sesi
   const handleLightExitAttempt = useCallback(() => {
     if (finishedRef.current) return { triggeredStrongAlarm: false, count: lightAttemptsRef.current };
-    // Jeda aman 2 detik awal masuk agar tidak false positive saat buka halaman
-    if (Date.now() - entryTimestamp < 2000) {
+    // Jeda aman 3.5 detik awal masuk agar tidak memicu alarm palsu saat buka halaman/keyboard turun
+    if (Date.now() - entryTimestamp < ENTRY_GRACE_PERIOD_MS) {
       return { triggeredStrongAlarm: false, count: lightAttemptsRef.current };
     }
 
@@ -81,7 +82,7 @@ export function useExamSessionController(params: {
   // Dipanggil saat tombol Home atau keluar aplikasi penuh
   const handleHomeOrHardExit = useCallback(() => {
     if (finishedRef.current) return false;
-    if (Date.now() - entryTimestamp < 2000) return false;
+    if (Date.now() - entryTimestamp < ENTRY_GRACE_PERIOD_MS) return false;
 
     hardExitRef.current = true;
     setShowSoftWarning(false);
@@ -89,7 +90,7 @@ export function useExamSessionController(params: {
     return true;
   }, [entryTimestamp, triggerAlarmForDuration]);
 
-  // Tombol Selesai: bisa ditekan kapan saja, langsung keluar ke Beranda & catat histori
+  // Tombol Selesai: bisa ditekan kapan saja, langsung hentikan alarm/timer, catat histori & kembali ke Beranda
   const handleCompleteExam = useCallback(() => {
     if (finishedRef.current) return;
     finishedRef.current = true;

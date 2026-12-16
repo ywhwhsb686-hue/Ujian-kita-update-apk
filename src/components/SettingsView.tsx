@@ -347,6 +347,24 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       desc: t.paletteSlateDesc,
       swatches: ['#1e293b', '#475569', '#e2e8f0'],
     },
+    {
+      id: 'sage-olive',
+      name: t.paletteSageOlive,
+      desc: t.paletteSageOliveDesc,
+      swatches: ['#5f834e', '#1b3828', '#e4e8dd'],
+    },
+    {
+      id: 'forest-cream',
+      name: t.paletteForestCream,
+      desc: t.paletteForestCreamDesc,
+      swatches: ['#1d3b2b', '#102419', '#e7e6de'],
+    },
+    {
+      id: 'sapphire-slate',
+      name: t.paletteSapphireSlate,
+      desc: t.paletteSapphireSlateDesc,
+      swatches: ['#2563eb', '#0f295a', '#e1e8f4'],
+    },
   ];
 
   const activeThemeName =
@@ -412,21 +430,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       : t.diagBatterySourceSim;
 
   return (
-    <div className="max-w-3xl mx-auto pt-1 sm:pt-3 pb-10">
+    <div className="max-w-3xl mx-auto pb-10">
       <div className="spatial-stage">
         <div
           aria-hidden={subMenu !== 'root'}
-          className={`spatial-root-view space-y-5 ${
+          className={`spatial-root-view space-y-6 ${
             subMenu !== 'root' ? 'main-underlay-shifted' : ''
           }`}
         >
-          <header className="pb-4 border-b border-[var(--divider-subtle)] space-y-1">
-            <h1 className="screen-heading text-[var(--text-primary)]">
-              {t.settingsTitle}
-            </h1>
-            <p className="text-sm text-[var(--text-secondary)]">
-              {t.settingsSubtitle}
-            </p>
+          <header className="exam-hero-block v1110-header-group border-b border-[var(--divider-subtle)]">
+            <h1 className="exam-hero-title">{t.settingsTitle}</h1>
+            <p className="exam-hero-subtitle">{t.settingsSubtitle}</p>
           </header>
 
           <nav
@@ -640,44 +654,42 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         );
                       })}
                     </div>
-
-                    {settings.uiStyle === 'liquid_glass' && (
-                      <div className="pt-4 border-t border-[var(--divider-subtle)] space-y-2.5">
-                        <div>
-                          <h3 className="section-label">{t.performanceModeLabel}</h3>
-                          <p className="text-xs text-[var(--text-secondary)] mt-1">
-                            {t.performanceModeDesc}
-                          </p>
-                        </div>
-                        <div className="grid grid-cols-3 gap-2">
-                          {(
-                            [
-                              { id: 'auto', label: t.performanceAuto },
-                              { id: 'on', label: t.performanceOn },
-                              { id: 'off', label: t.performanceOff },
-                            ] as { id: LowSpecModePreference; label: string }[]
-                          ).map((opt) => {
-                            const activePref = (settings.lowSpecMode ?? 'auto') === opt.id;
-                            return (
-                              <button
-                                key={opt.id}
-                                type="button"
-                                onClick={() => handleLowSpecChange(opt.id)}
-                                className={`btn-press action-secondary min-h-[38px] px-3 border text-xs font-semibold cursor-pointer transition-colors ${
-                                  activePref
-                                    ? 'bg-[var(--accent-soft-tint)] border-[var(--accent-primary)] text-[var(--accent-ink-strong)]'
-                                    : 'app-btn-secondary'
-                                }`}
-                              >
-                                {opt.label}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
                   </div>
                 )}
+
+                <div className="p-5 sm:p-6 space-y-2.5">
+                  <div>
+                    <h3 className="section-label">{t.performanceModeLabel}</h3>
+                    <p className="text-xs text-[var(--text-secondary)] mt-1">
+                      {t.performanceModeDesc}
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {(
+                      [
+                        { id: 'auto', label: t.performanceAuto },
+                        { id: 'on', label: t.performanceOn },
+                        { id: 'off', label: t.performanceOff },
+                      ] as { id: LowSpecModePreference; label: string }[]
+                    ).map((opt) => {
+                      const activePref = (settings.lowSpecMode ?? 'auto') === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => handleLowSpecChange(opt.id)}
+                          className={`btn-press action-secondary min-h-[38px] px-3 border text-xs font-semibold cursor-pointer transition-colors ${
+                            activePref
+                              ? 'bg-[var(--accent-soft-tint)] border-[var(--accent-primary)] text-[var(--accent-ink-strong)]'
+                              : 'app-btn-secondary'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </section>
             )}
 
@@ -1074,8 +1086,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                           {t.developerLabel}
                         </span>
                       </div>
-                      <div className="app-glass-chip inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-[var(--text-primary)] shrink-0">
-                        <TikTokLogoIcon className="w-3.5 h-3.5 shrink-0" />
+                      <div className="inline-flex items-center gap-2 text-[var(--text-primary)] shrink-0">
+                        <TikTokLogoIcon className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
                         <span className="text-sm font-mono font-semibold tracking-tight">
                           {DEVELOPER_PROFILE.tiktokHandle}
                         </span>

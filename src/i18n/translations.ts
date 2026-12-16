@@ -96,6 +96,7 @@ export interface AppStrings {
   historyClearedMsg: string;
   historyEmptyTitle: string;
   historyEmptyDesc: string;
+  historyEmptyHint: string;
   historySessionCountLabel: string;
   startTimeLabel: string;
   endTimeLabel: string;
@@ -157,6 +158,12 @@ export interface AppStrings {
   paletteAmberDesc: string;
   paletteSlate: string;
   paletteSlateDesc: string;
+  paletteSageOlive: string;
+  paletteSageOliveDesc: string;
+  paletteForestCream: string;
+  paletteForestCreamDesc: string;
+  paletteSapphireSlate: string;
+  paletteSapphireSlateDesc: string;
   performanceModeLabel: string;
   performanceModeDesc: string;
   performanceAuto: string;
@@ -320,6 +327,7 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     historyEmptyTitle: 'Belum ada histori pengerjaan',
     historyEmptyDesc:
       'Jam mulai, jam selesai, dan durasi sesi ujian akan tercatat otomatis di sini.',
+    historyEmptyHint: '(belum ada tugas nih!)',
     historySessionCountLabel: 'sesi tercatat',
     startTimeLabel: 'Mulai',
     endTimeLabel: 'Selesai',
@@ -383,6 +391,12 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     paletteAmberDesc: 'Kuning amber hangat dengan aksen crimson tegas.',
     paletteSlate: 'Slate & Neutral',
     paletteSlateDesc: 'Abu batu netral berkarakter formal dan bersih.',
+    paletteSageOlive: 'Sage Olive',
+    paletteSageOliveDesc: 'Hijau zaitun tenang dengan kontras hutan yang sejuk.',
+    paletteForestCream: 'Forest & Cream',
+    paletteForestCreamDesc: 'Hijau tua forest berpadu gading hangat yang rapi.',
+    paletteSapphireSlate: 'Sapphire & Slate',
+    paletteSapphireSlateDesc: 'Biru sapphire tegas dengan abu slate yang jernih.',
     performanceModeLabel: 'Performa Liquid Glass (HP Spek Rendah)',
     performanceModeDesc:
       'Sesuaikan intensitas blur kaca agar gulir dan transisi tab tetap mulus di semua perangkat.',
@@ -548,6 +562,7 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     historyClearedMsg: 'History cleared. A new 7-day lock cycle has started.',
     historyEmptyTitle: 'No work history records yet',
     historyEmptyDesc: 'Start time, end time, and session duration will appear here.',
+    historyEmptyHint: '(no sessions yet!)',
     historySessionCountLabel: 'sessions logged',
     startTimeLabel: 'Start',
     endTimeLabel: 'End',
@@ -609,6 +624,12 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     paletteAmberDesc: 'Warm amber paired with bold crimson.',
     paletteSlate: 'Slate & Neutral',
     paletteSlateDesc: 'Clean formal slate charcoal neutral tones.',
+    paletteSageOlive: 'Sage Olive',
+    paletteSageOliveDesc: 'Calm olive sage paired with deep forest contrast.',
+    paletteForestCream: 'Forest & Cream',
+    paletteForestCreamDesc: 'Deep forest green balanced with clean warm ivory.',
+    paletteSapphireSlate: 'Sapphire & Slate',
+    paletteSapphireSlateDesc: 'Crisp sapphire blue paired with cool slate neutrals.',
     performanceModeLabel: 'Liquid Glass Performance (Low-Spec)',
     performanceModeDesc:
       'Adjust glass blur intensity so scrolling and tab transitions stay smooth on low-end phones.',

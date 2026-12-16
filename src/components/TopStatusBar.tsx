@@ -3,7 +3,6 @@ import {
   Battery,
   BatteryCharging,
   Lock,
-  LogOut,
   ShieldCheck,
   Wifi,
   WifiOff,
@@ -11,6 +10,7 @@ import {
 import { AppStrings } from '../i18n/translations';
 import { getNativeCutoutTopInsetPx, readBatteryStatus } from '../services/androidBridge';
 import { BatteryStatusState } from '../types/exam';
+import { FinishExamActionButton } from './FinishExamActionButton';
 
 interface TopStatusBarProps {
   title: string;
@@ -133,7 +133,9 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
 
   return (
     <header
-      className={`app-topbar safe-top-bar top-status-header sticky top-0 z-40 w-full transition-colors duration-200 ${
+      className={`app-topbar safe-top-bar top-status-header sticky top-0 ${
+        isExamActive ? 'z-[9999] pointer-events-auto' : 'z-40'
+      } w-full transition-colors duration-200 ${
         isScrolled ? 'shadow-[0_6px_20px_-10px_rgba(20,32,28,0.18)]' : ''
       }`}
       style={cutoutCssPx > 0 ? { paddingTop: `${cutoutCssPx}px` } : undefined}
@@ -158,7 +160,11 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
               />
             </div>
           )}
-          <span className="theme-heading text-sm font-semibold tracking-tight text-[var(--text-primary)] truncate max-w-[165px] sm:max-w-[280px]">
+          <span
+            className={`theme-heading text-xs sm:text-sm font-semibold tracking-tight text-[var(--text-primary)] truncate ${
+              isExamActive ? 'max-w-[140px] sm:max-w-[260px]' : 'max-w-[180px] sm:max-w-[300px]'
+            }`}
+          >
             {title}
           </span>
           {isExamActive && (
@@ -171,7 +177,7 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-2.5 sm:gap-4 shrink-0">
+        <div className="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
           <span className="text-xs sm:text-sm font-mono tabular-nums font-semibold text-[var(--text-primary)] whitespace-nowrap">
             {formatClock(now)}
           </span>
@@ -180,7 +186,7 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
             ·
           </span>
 
-          <div className="flex items-center gap-1 text-xs font-mono tabular-nums text-[var(--text-secondary)] whitespace-nowrap">
+          <div className="flex items-center gap-1.5 text-xs font-mono tabular-nums text-[var(--text-secondary)] whitespace-nowrap">
             {battery.charging ? (
               <BatteryCharging className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
             ) : (
@@ -205,26 +211,24 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
           </div>
 
           {isExamActive && (
-            <div className="flex items-center gap-1.5 pl-2 border-l border-[var(--divider-subtle)]">
+            <div className="selesai-top-layer flex items-center gap-1.5 pl-2 border-l border-[var(--divider-subtle)]">
               {onPanicLock && (
                 <button
                   type="button"
                   onClick={onPanicLock}
-                  className="app-btn-secondary btn-press min-h-[36px] px-2.5 sm:px-3 rounded-xl text-[var(--warning-text)] text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                  aria-label={t.panicLockBtn}
+                  title={t.panicLockBtn}
+                  className="app-btn-secondary btn-press min-w-[36px] min-h-[36px] px-2.5 sm:px-3 rounded-xl text-[var(--warning-text)] text-xs font-medium flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Lock className="w-3.5 h-3.5 shrink-0" />
                   <span className="hidden sm:inline">{t.panicLockBtn}</span>
                 </button>
               )}
               {onRequestExit && (
-                <button
-                  type="button"
-                  onClick={onRequestExit}
-                  className="app-btn-primary btn-press min-h-[36px] px-3 rounded-xl text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <LogOut className="w-3.5 h-3.5 shrink-0" />
-                  <span>{t.exitBtn}</span>
-                </button>
+                <FinishExamActionButton
+                  onFinishExam={onRequestExit}
+                  label={t.exitBtn}
+                />
               )}
             </div>
           )}

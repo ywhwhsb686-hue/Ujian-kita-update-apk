@@ -16,7 +16,10 @@ export type ColorPaletteId =
   | 'emerald'
   | 'indigo'
   | 'amber'
-  | 'slate';
+  | 'slate'
+  | 'sage-olive'
+  | 'forest-cream'
+  | 'sapphire-slate';
 
 export type TerminationReason =
   | 'normal'
