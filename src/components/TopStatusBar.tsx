@@ -133,7 +133,7 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
 
   return (
     <header
-      className={`app-topbar safe-top-bar top-status-header sticky top-0 ${
+      className={`app-topbar v1110-top-blur-bar safe-top-bar top-status-header sticky top-0 ${
         isExamActive ? 'z-[9999] pointer-events-auto' : 'z-40'
       } w-full transition-colors duration-200 ${
         isScrolled ? 'shadow-[0_6px_20px_-10px_rgba(20,32,28,0.18)]' : ''

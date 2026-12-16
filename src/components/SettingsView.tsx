@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import {
   Activity,
@@ -38,22 +38,26 @@ import {
   openAndroidAccessibilitySettings,
   readBatteryStatus,
 } from '../services/androidBridge';
-import { ensureGsapPlugins, gsap, prefersReducedMotion, ScrollTrigger } from '../services/motionSetup';
 import { APP_VERSION, DEVELOPER_PROFILE } from '../services/storage';
 import { ScrollReveal } from './ScrollReveal';
 import {
   AppLanguage,
   BatteryStatusState,
   ColorPaletteId,
+  ExamDayPeriod,
   ExamSettings,
   LowSpecModePreference,
+  ToneTemperaturePreset,
   UiStyleMode,
 } from '../types/exam';
 
 interface SettingsViewProps {
   settings: ExamSettings;
   t: AppStrings;
+  lowPerf?: boolean;
+  isActiveTab?: boolean;
   onUpdateSettings: (next: ExamSettings) => void;
+  onPatchSettings?: (patch: Partial<ExamSettings>) => void;
 }
 
 type SettingsSubMenu =
@@ -78,7 +82,10 @@ const TikTokLogoIcon: React.FC<{ className?: string }> = ({ className = 'w-5 h-5
 export const SettingsView: React.FC<SettingsViewProps> = ({
   settings,
   t,
+  lowPerf = false,
+  isActiveTab = true,
   onUpdateSettings,
+  onPatchSettings,
 }) => {
   const shouldReduceMotion = useReducedMotion();
   const [subMenu, setSubMenu] = useState<SettingsSubMenu>('root');
@@ -107,38 +114,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     getDeviceSecurityReadiness()
   );
   const [accessibilityWebNote, setAccessibilityWebNote] = useState(false);
-  const rootMenuRef = useRef<HTMLDivElement | null>(null);
-
-  useLayoutEffect(() => {
-    if (prefersReducedMotion() || !rootMenuRef.current) return;
-
-    ensureGsapPlugins();
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        '.settings-root-row',
-        { opacity: 0.94, y: 8 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.18,
-          stagger: 0.03,
-          ease: 'power2.out',
-          force3D: true,
-          clearProps: 'transform,opacity',
-        }
-      );
-    }, rootMenuRef);
-
-    return () => ctx.revert();
-  }, []);
-
-  useEffect(() => {
-    if (shouldReduceMotion) return;
-    const timer = window.setTimeout(() => {
-      ScrollTrigger.refresh();
-    }, 310);
-    return () => window.clearTimeout(timer);
-  }, [subMenu, shouldReduceMotion]);
 
   const handleCopyFeedbackEmail = useCallback(async () => {
     try {
@@ -200,30 +175,60 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     };
   }, []);
 
+  const patchSetting = (patch: Partial<ExamSettings>) => {
+    if (onPatchSettings) {
+      onPatchSettings(patch);
+      return;
+    }
+    onUpdateSettings({ ...settings, ...patch });
+  };
+
   const handleLanguageChange = (language: AppLanguage) => {
-    onUpdateSettings({ ...settings, language });
+    patchSetting({ language });
   };
 
   const handleUiStyleChange = (uiStyle: UiStyleMode) => {
-    onUpdateSettings({ ...settings, uiStyle });
+    patchSetting({ uiStyle });
+  };
+
+  const handleDayPeriodChange = (dayPeriod: ExamDayPeriod) => {
+    patchSetting({ dayPeriod });
   };
 
   const handlePaletteChange = (colorPalette: ColorPaletteId) => {
-    onUpdateSettings({ ...settings, colorPalette });
+    patchSetting({ colorPalette });
   };
 
   const handleLowSpecChange = (lowSpecMode: LowSpecModePreference) => {
-    onUpdateSettings({ ...settings, lowSpecMode });
+    patchSetting({ lowSpecMode });
+  };
+
+  const currentTonePreset: ToneTemperaturePreset = settings.toneTemperature ?? 'neutral';
+  const currentToneBalance = settings.toneBalance ?? 0;
+
+  const handleTonePresetChange = (preset: 'dingin' | 'neutral' | 'warm') => {
+    const balance = preset === 'dingin' ? -65 : preset === 'warm' ? 65 : 0;
+    patchSetting({ toneTemperature: preset, toneBalance: balance });
+  };
+
+  const handleToneBalanceChange = (rawValue: number) => {
+    const clamped = Math.max(-100, Math.min(100, Math.round(rawValue)));
+    const preset: ToneTemperaturePreset =
+      clamped === 0
+        ? 'neutral'
+        : clamped === -65
+        ? 'dingin'
+        : clamped === 65
+        ? 'warm'
+        : 'custom';
+    patchSetting({ toneTemperature: preset, toneBalance: clamped });
   };
 
   const handleSaveTitle = (e: React.FormEvent) => {
     e.preventDefault();
     const cleaned = sessionTitleInput.trim() || 'Ujian Sekolah';
     setSessionTitleInput(cleaned);
-    onUpdateSettings({
-      ...settings,
-      defaultSessionTitle: cleaned,
-    });
+    patchSetting({ defaultSessionTitle: cleaned });
     setTitleSavedMsg(true);
     window.setTimeout(() => setTitleSavedMsg(false), 2200);
   };
@@ -261,20 +266,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       desc: t.styleStandardDesc,
       icon: Shield,
       swatches: ['#eef0f2', '#ffffff', '#3f6a58'],
-    },
-    {
-      id: 'dark',
-      name: t.styleDark,
-      desc: t.styleDarkDesc,
-      icon: Moon,
-      swatches: ['#14191d', '#232c33', '#4e8c77'],
-    },
-    {
-      id: 'daylight',
-      name: t.styleDaylight,
-      desc: t.styleDaylightDesc,
-      icon: Sun,
-      swatches: ['#f4f7fa', '#ffffff', '#214e72'],
     },
     {
       id: 'autumn',
@@ -367,8 +358,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     },
   ];
 
-  const activeThemeName =
+  const activeStyleLabel =
     themeOptions.find((item) => item.id === settings.uiStyle)?.name ?? t.styleLiquidGlass;
+  const activeDayPeriodLabel =
+    settings.dayPeriod === 'malam' ? t.dayPeriodMalam : t.dayPeriodSiang;
+  const activeThemeName = `${activeStyleLabel} · ${activeDayPeriodLabel}`;
 
   const menuRows: {
     id: Exclude<SettingsSubMenu, 'root'>;
@@ -438,49 +432,55 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             subMenu !== 'root' ? 'main-underlay-shifted' : ''
           }`}
         >
-          <header className="exam-hero-block v1110-header-group border-b border-[var(--divider-subtle)]">
-            <h1 className="exam-hero-title">{t.settingsTitle}</h1>
+          <header className="exam-hero-block v1110-header-group v1110-anim-enter anim-stagger-1 border-b border-[var(--divider-subtle)]">
+            <h1 className="exam-hero-title exam-text-primary">{t.settingsTitle}</h1>
             <p className="exam-hero-subtitle">{t.settingsSubtitle}</p>
           </header>
 
           <nav
-            ref={rootMenuRef}
             aria-label={t.settingsTitle}
-            className={`app-surface surface-card ${
-              settings.uiStyle === 'liquid_glass' ? 'liquid-lens-card liquid-video-glass' : ''
+            className={`app-surface surface-card exam-style-accent v1110-anim-enter anim-stagger-2 ${
+              settings.uiStyle === 'liquid_glass'
+                ? 'lg-surface liquid-lens-card liquid-video-glass'
+                : ''
             } overflow-hidden divide-y divide-[var(--divider-subtle)]`}
           >
-            {menuRows.map((row) => {
+            {menuRows.map((row, idx) => {
               const Icon = row.icon;
+              const staggerClass = `anim-stagger-${Math.min(idx + 1, 6)}`;
               return (
-                <motion.button
+                <div
                   key={row.id}
-                  type="button"
-                  whileTap={shouldReduceMotion ? undefined : { scale: 0.99 }}
-                  onClick={() => openSubMenu(row.id)}
-                  className="settings-root-row w-full text-left px-4 sm:px-6 py-4 min-h-[68px] flex items-center justify-between gap-4 hover:bg-[var(--hover-tint)] transition-colors cursor-pointer"
+                  className={`v1110-anim-enter ${staggerClass}`}
                 >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-10 h-10 rounded-xl bg-[var(--accent-soft-tint)] border border-[var(--accent-soft-border)] flex items-center justify-center shrink-0">
-                      <Icon className="w-[18px] h-[18px] text-[var(--accent-primary)]" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-sm font-semibold text-[var(--text-primary)] truncate">
-                        {row.title}
+                  <motion.button
+                    type="button"
+                    whileTap={shouldReduceMotion ? undefined : { scale: 0.99 }}
+                    onClick={() => openSubMenu(row.id)}
+                    className="settings-root-row w-full text-left px-4 sm:px-6 py-4 min-h-[68px] flex items-center justify-between gap-4 hover:bg-[var(--hover-tint)] transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div className="w-10 h-10 rounded-xl bg-[var(--accent-soft-tint)] border border-[var(--accent-soft-border)] flex items-center justify-center shrink-0">
+                        <Icon className="w-[18px] h-[18px] text-[var(--accent-primary)]" />
                       </div>
-                      <div className="text-xs text-[var(--text-secondary)] mt-0.5 line-clamp-1">
-                        {row.desc}
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                          {row.title}
+                        </div>
+                        <div className="text-xs text-[var(--text-secondary)] mt-0.5 line-clamp-1">
+                          {row.desc}
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  <div className="flex items-center gap-2.5 shrink-0">
-                    <span className="hidden sm:inline text-xs font-medium text-[var(--text-muted)] max-w-[160px] truncate">
-                      {row.summary}
-                    </span>
-                    <ChevronRight className="w-4 h-4 text-[var(--text-muted)]" />
-                  </div>
-                </motion.button>
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      <span className="hidden sm:inline text-xs font-medium text-[var(--text-muted)] max-w-[160px] truncate">
+                        {row.summary}
+                      </span>
+                      <ChevronRight className="w-4 h-4 text-[var(--text-muted)]" />
+                    </div>
+                  </motion.button>
+                </div>
               );
             })}
           </nav>
@@ -515,10 +515,77 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           {/* SUB-MENU 1: TAMPILAN & TEMA UI */}
           {renderedSubMenu === 'appearance' && (
               <section
-                className={`app-surface surface-card ${
-                  settings.uiStyle === 'liquid_glass' ? 'liquid-lens-card liquid-video-glass' : ''
+                key={`appearance-${subMenu !== 'root' ? 'open' : 'closed'}`}
+                className={`app-surface surface-card exam-style-accent v1110-anim-enter anim-stagger-1 ${
+                  settings.uiStyle === 'liquid_glass'
+                    ? 'lg-surface liquid-lens-card liquid-video-glass'
+                    : ''
                 } divide-y divide-[var(--divider-subtle)]`}
               >
+                <div className="p-5 sm:p-6 space-y-3">
+                  <div>
+                    <p className="section-label mb-1">{t.dayPeriodLabel}</p>
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      {t.dayPeriodDesc}
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {(
+                      [
+                        {
+                          id: 'siang',
+                          name: t.dayPeriodSiang,
+                          desc: t.dayPeriodSiangDesc,
+                          icon: Sun,
+                        },
+                        {
+                          id: 'malam',
+                          name: t.dayPeriodMalam,
+                          desc: t.dayPeriodMalamDesc,
+                          icon: Moon,
+                        },
+                      ] as {
+                        id: ExamDayPeriod;
+                        name: string;
+                        desc: string;
+                        icon: typeof Sun;
+                      }[]
+                    ).map((mode) => {
+                      const ModeIcon = mode.icon;
+                      const active = settings.dayPeriod === mode.id;
+                      return (
+                        <button
+                          key={mode.id}
+                          type="button"
+                          onClick={() => handleDayPeriodChange(mode.id)}
+                          aria-pressed={active}
+                          className={`btn-press action-secondary text-left p-4 border transition-all cursor-pointer ${
+                            active
+                              ? 'tone-active-card bg-[var(--accent-soft-tint)] border-[var(--accent-primary)] text-[var(--text-primary)]'
+                              : 'app-btn-secondary'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <ModeIcon className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
+                              <span className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                                {mode.name}
+                              </span>
+                            </div>
+                            {active && (
+                              <Check className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
+                            )}
+                          </div>
+                          <p className="text-xs text-[var(--text-secondary)] mt-1.5 leading-relaxed">
+                            {mode.desc}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
                 <div className="p-5 sm:p-6 space-y-5">
                   <div>
                     <p className="section-label mb-1">{t.appearanceBaseTitle}</p>
@@ -538,7 +605,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                           onClick={() => handleUiStyleChange(theme.id)}
                           className={`btn-press action-secondary text-left p-4 border transition-all cursor-pointer ${
                             active
-                              ? 'bg-[var(--accent-soft-tint)] border-[var(--accent-primary)] text-[var(--text-primary)]'
+                              ? 'tone-active-card bg-[var(--accent-soft-tint)] border-[var(--accent-primary)] text-[var(--text-primary)]'
                               : 'app-btn-secondary'
                           }`}
                         >
@@ -581,7 +648,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                             onClick={() => handleUiStyleChange(theme.id)}
                             className={`btn-press action-secondary text-left p-4 border transition-all cursor-pointer ${
                               active
-                                ? 'bg-[var(--accent-soft-tint)] border-[var(--accent-primary)] text-[var(--text-primary)]'
+                                ? 'tone-active-card bg-[var(--accent-soft-tint)] border-[var(--accent-primary)] text-[var(--text-primary)]'
                                 : 'app-btn-secondary'
                             }`}
                           >
@@ -631,7 +698,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                             onClick={() => handlePaletteChange(pal.id)}
                             className={`btn-press action-secondary text-left p-3.5 border transition-all cursor-pointer ${
                               selected
-                                ? 'bg-[var(--accent-soft-tint)] border-[var(--accent-primary)]'
+                                ? 'tone-active-card bg-[var(--accent-soft-tint)] border-[var(--accent-primary)]'
                                 : 'app-btn-secondary'
                             }`}
                           >
@@ -657,6 +724,81 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   </div>
                 )}
 
+                {/* PENYESUAIAN TONE WARM & DINGIN (FOKUS KE TOMBOL & AKSEN) */}
+                <div className="p-5 sm:p-6 space-y-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h2 className="section-label">{t.toneAdjustTitle}</h2>
+                      <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">
+                        {t.toneAdjustDesc}
+                      </p>
+                    </div>
+                    <span className="tone-accent-text text-xs font-mono tabular-nums font-semibold shrink-0">
+                      {currentToneBalance === 0
+                        ? t.tonePresetNetral
+                        : currentToneBalance > 0
+                        ? `${t.tonePresetWarm} +${currentToneBalance}`
+                        : `${t.tonePresetDingin} ${currentToneBalance}`}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    {(
+                      [
+                        { id: 'dingin', label: t.tonePresetDingin },
+                        { id: 'neutral', label: t.tonePresetNetral },
+                        { id: 'warm', label: t.tonePresetWarm },
+                      ] as { id: 'dingin' | 'neutral' | 'warm'; label: string }[]
+                    ).map((preset) => {
+                      const isSelected = currentTonePreset === preset.id;
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() => handleTonePresetChange(preset.id)}
+                          aria-pressed={isSelected}
+                          className={`btn-press action-secondary min-h-[40px] px-3 border text-xs font-semibold cursor-pointer transition-colors ${
+                            isSelected
+                              ? 'tone-active-card bg-[var(--accent-soft-tint)] border-[var(--accent-primary)] text-[var(--accent-ink-strong)]'
+                              : 'app-btn-secondary'
+                          }`}
+                        >
+                          {preset.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="space-y-2 pt-1">
+                    <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
+                      <span>{t.tonePresetDingin} (-100)</span>
+                      <label htmlFor="tone-balance-slider" className="font-medium text-[var(--text-secondary)]">
+                        {t.toneBalanceLabel}
+                      </label>
+                      <span>{t.tonePresetWarm} (+100)</span>
+                    </div>
+                    <input
+                      id="tone-balance-slider"
+                      type="range"
+                      min={-100}
+                      max={100}
+                      step={5}
+                      value={currentToneBalance}
+                      onChange={(e) => handleToneBalanceChange(Number(e.target.value))}
+                      className="v1110-tone-slider"
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                    <span className="v1110-btn-tone tone-target-btn app-btn-primary action-primary inline-flex items-center justify-center min-h-[34px] px-3.5 text-xs font-semibold pointer-events-none select-none">
+                      {t.tonePreviewBtn}
+                    </span>
+                    <span className="tone-active-card tone-accent-text inline-flex items-center justify-center min-h-[34px] px-3.5 rounded-xl border border-[var(--accent-soft-border)] bg-[var(--accent-soft-tint)] text-xs font-medium select-none">
+                      {t.tonePreviewHighlight}
+                    </span>
+                  </div>
+                </div>
+
                 <div className="p-5 sm:p-6 space-y-2.5">
                   <div>
                     <h3 className="section-label">{t.performanceModeLabel}</h3>
@@ -680,7 +822,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                           onClick={() => handleLowSpecChange(opt.id)}
                           className={`btn-press action-secondary min-h-[38px] px-3 border text-xs font-semibold cursor-pointer transition-colors ${
                             activePref
-                              ? 'bg-[var(--accent-soft-tint)] border-[var(--accent-primary)] text-[var(--accent-ink-strong)]'
+                              ? 'tone-active-card bg-[var(--accent-soft-tint)] border-[var(--accent-primary)] text-[var(--accent-ink-strong)]'
                               : 'app-btn-secondary'
                           }`}
                         >
@@ -695,7 +837,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
             {/* SUB-MENU 2: BAHASA (Label Terpisah Jelas dari Daftar Pilihan) */}
             {renderedSubMenu === 'language' && (
-              <div className="space-y-3">
+              <div
+                key={`language-${subMenu !== 'root' ? 'open' : 'closed'}`}
+                className="space-y-3 v1110-anim-enter anim-stagger-1"
+              >
                 <div className="px-1">
                   <h2 className="theme-heading text-sm font-semibold text-[var(--text-primary)]">
                     {t.languageLabel}
@@ -708,7 +853,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <section
                   role="radiogroup"
                   aria-label={t.languageLabel}
-                  className="app-surface surface-card overflow-hidden divide-y divide-[var(--divider-subtle)]"
+                  className={`app-surface surface-card exam-style-accent v1110-anim-enter anim-stagger-2 ${
+                    settings.uiStyle === 'liquid_glass'
+                      ? 'lg-surface liquid-lens-card liquid-video-glass'
+                      : ''
+                  } overflow-hidden divide-y divide-[var(--divider-subtle)]`}
                 >
                   <button
                     type="button"
@@ -756,8 +905,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             {/* SUB-MENU 3: KEAMANAN & SESI UJIAN (Anti Floating App Otomatis + Aksesibilitas Android) */}
             {renderedSubMenu === 'security' && (
               <section
-                className={`app-surface surface-card ${
-                  settings.uiStyle === 'liquid_glass' ? 'liquid-lens-card liquid-video-glass' : ''
+                key={`security-${subMenu !== 'root' ? 'open' : 'closed'}`}
+                className={`app-surface surface-card exam-style-accent v1110-anim-enter anim-stagger-1 ${
+                  settings.uiStyle === 'liquid_glass'
+                    ? 'lg-surface liquid-lens-card liquid-video-glass'
+                    : ''
                 } overflow-hidden divide-y divide-[var(--divider-subtle)]`}
               >
                 <div className="p-5 sm:p-6">
@@ -788,7 +940,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       />
                       <button
                         type="submit"
-                        className="app-btn-primary action-primary btn-press min-h-[44px] px-4 text-xs font-semibold cursor-pointer whitespace-nowrap"
+                        className="app-btn-primary v1110-btn-tone tone-target-btn action-primary btn-press min-h-[44px] px-4 text-xs font-semibold cursor-pointer whitespace-nowrap"
                       >
                         {titleSavedMsg ? t.savedNotice : t.saveBtn}
                       </button>
@@ -885,7 +1037,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
             {/* SUB-MENU 4: UJI PERANGKAT & DIAGNOSTIK (TANPA MENU/TOMBOL LAYAR PENUH) */}
             {renderedSubMenu === 'diagnostics' && (
-              <section className="app-surface surface-card overflow-hidden">
+              <section
+                key={`diagnostics-${subMenu !== 'root' ? 'open' : 'closed'}`}
+                className={`app-surface surface-card exam-style-accent v1110-anim-enter anim-stagger-1 ${
+                  settings.uiStyle === 'liquid_glass'
+                    ? 'lg-surface liquid-lens-card liquid-video-glass'
+                    : ''
+                } overflow-hidden`}
+              >
                 <div className="p-5 sm:p-6 border-b border-[var(--divider-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                     {t.diagSubtitle}
@@ -981,7 +1140,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       className={`btn-press min-h-[38px] px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                         isTestAlarmPlaying
                           ? 'bg-[var(--danger-bg)] border border-[var(--danger-border)] text-[var(--danger-text)]'
-                          : 'app-btn-primary'
+                          : 'app-btn-primary v1110-btn-tone tone-target-btn'
                       }`}
                     >
                       {isTestAlarmPlaying ? (
@@ -1003,10 +1162,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
             {/* SUB-MENU 5: TENTANG & PENGEMBANG */}
             {renderedSubMenu === 'about' && (
-              <div className="space-y-5">
-                <section className="app-surface surface-card overflow-hidden">
+              <div
+                key={`about-${subMenu !== 'root' ? 'open' : 'closed'}`}
+                className="space-y-5"
+              >
+                <section
+                  className={`app-surface surface-card exam-style-accent v1110-anim-enter anim-stagger-1 ${
+                    settings.uiStyle === 'liquid_glass'
+                      ? 'lg-surface liquid-lens-card liquid-video-glass'
+                      : ''
+                  } overflow-hidden`}
+                >
                   {/* Dashboard Banner Video Aliran Not Balok / Tinta Halus */}
-                  <div className="relative h-36 sm:h-44 w-full overflow-hidden bg-[#f2f2ef] border-b border-[var(--divider-subtle)]">
+                  <div className="relative h-36 sm:h-44 w-full overflow-hidden bg-black/10 border-b border-[var(--divider-subtle)]">
                     <video
                       src="/assets/aistudio/ssstik.io_1797035293797_162ba2af.mp4"
                       autoPlay={!shouldReduceMotion}
@@ -1057,8 +1225,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </section>
 
                 {/* Informasi Pengembang */}
-                <ScrollReveal>
-                  <section className="app-surface surface-card overflow-hidden divide-y divide-[var(--divider-subtle)]">
+                <ScrollReveal
+                  staggerIndex={1}
+                  lowPerf={lowPerf}
+                  active={isActiveTab && subMenu === 'about'}
+                >
+                  <section
+                    className={`app-surface surface-card ${
+                      settings.uiStyle === 'liquid_glass'
+                        ? 'lg-surface liquid-lens-card liquid-video-glass'
+                        : ''
+                    } overflow-hidden divide-y divide-[var(--divider-subtle)]`}
+                  >
                     <div className="px-5 sm:px-6 py-4">
                       <h2 className="theme-heading text-sm font-semibold text-[var(--text-primary)]">
                         {t.developerSectionTitle}
@@ -1118,7 +1296,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                           href={`mailto:${DEVELOPER_PROFILE.feedbackEmail}?subject=${encodeURIComponent(
                             `Saran & Kesan ${t.appName} v${APP_VERSION}`
                           )}`}
-                          className="app-btn-primary btn-press min-h-[40px] px-4 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+                          className="app-btn-primary v1110-btn-tone tone-target-btn btn-press min-h-[40px] px-4 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
                         >
                           <Mail className="w-3.5 h-3.5 shrink-0" />
                           <span>{t.sendGmailBtn}</span>
@@ -1147,8 +1325,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </ScrollReveal>
 
                 {/* Dukungan QR: Dukung RWNT yuk */}
-                <ScrollReveal>
-                  <section className="app-surface surface-card p-5 sm:p-6 text-center space-y-4">
+                <ScrollReveal
+                  staggerIndex={2}
+                  lowPerf={lowPerf}
+                  active={isActiveTab && subMenu === 'about'}
+                >
+                  <section
+                    className={`app-surface surface-card ${
+                      settings.uiStyle === 'liquid_glass'
+                        ? 'lg-surface liquid-lens-card liquid-video-glass'
+                        : ''
+                    } p-5 sm:p-6 text-center space-y-4`}
+                  >
                     <div className="space-y-1">
                       <div className="inline-flex items-center justify-center gap-2 text-[var(--accent-primary)]">
                         <Heart className="w-4 h-4 shrink-0" />

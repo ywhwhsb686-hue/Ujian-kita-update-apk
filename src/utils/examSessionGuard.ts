@@ -3,6 +3,33 @@ export const ENTRY_GRACE_PERIOD_MS = 3500;
 export interface ExamGuardConfig {
   examStartedAt: number;
   gracePeriodMs?: number;
+  isKeyboardTransitionActive?: boolean;
+}
+
+export function isTypingOrKeyboardActive(): boolean {
+  if (typeof document === 'undefined') return false;
+  const active = document.activeElement as HTMLElement | null;
+  if (!active) return false;
+  const tag = active.tagName;
+  return (
+    tag === 'INPUT' ||
+    tag === 'TEXTAREA' ||
+    tag === 'SELECT' ||
+    tag === 'IFRAME' ||
+    active.isContentEditable
+  );
+}
+
+export function isSoftKeyboardViewportChange(params: {
+  initialWidth: number;
+  initialHeight: number;
+  currentWidth: number;
+  currentHeight: number;
+}): boolean {
+  const { initialWidth, initialHeight, currentWidth, currentHeight } = params;
+  const widthStable = currentWidth >= initialWidth * 0.9;
+  const heightShrunk = currentHeight < initialHeight * 0.94;
+  return widthStable && heightShrunk;
 }
 
 export function shouldTriggerExamViolation(
@@ -12,7 +39,7 @@ export function shouldTriggerExamViolation(
   const grace = config.gracePeriodMs ?? ENTRY_GRACE_PERIOD_MS;
   const elapsed = Date.now() - config.examStartedAt;
 
-  // Abaikan event transisi selama 3.5 detik awal setelah baru masuk ruang ujian
+  // Abaikan event transisi selama masa jeda aman awal masuk ruang ujian
   if (elapsed < grace) {
     return false;
   }
@@ -22,10 +49,16 @@ export function shouldTriggerExamViolation(
   }
 
   if (eventSource === 'window_blur') {
-    if (document.activeElement?.tagName === 'IFRAME') {
+    if (config.isKeyboardTransitionActive || isTypingOrKeyboardActive()) {
       return false;
     }
     return !document.hasFocus();
+  }
+
+  if (eventSource === 'native_focus_lost') {
+    if (config.isKeyboardTransitionActive && !document.hidden) {
+      return false;
+    }
   }
 
   return true;

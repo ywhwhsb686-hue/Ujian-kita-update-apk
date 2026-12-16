@@ -126,6 +126,12 @@ export interface AppStrings {
   // Tema & Palet Warna
   uiStyleLabel: string;
   uiStyleDesc: string;
+  dayPeriodLabel: string;
+  dayPeriodDesc: string;
+  dayPeriodSiang: string;
+  dayPeriodSiangDesc: string;
+  dayPeriodMalam: string;
+  dayPeriodMalamDesc: string;
   appearanceBaseTitle: string;
   appearanceThemesTitle: string;
   styleLiquidGlass: string;
@@ -169,6 +175,15 @@ export interface AppStrings {
   performanceAuto: string;
   performanceOn: string;
   performanceOff: string;
+  toneAdjustTitle: string;
+  toneAdjustDesc: string;
+  tonePresetDingin: string;
+  tonePresetNetral: string;
+  tonePresetWarm: string;
+  tonePresetCustom: string;
+  toneBalanceLabel: string;
+  tonePreviewBtn: string;
+  tonePreviewHighlight: string;
   // Bahasa
   languageLabel: string;
   languageDesc: string;
@@ -344,7 +359,7 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     settingsSubtitle: 'Sesuaikan tampilan dan keamanan sesuai seleramu.',
     backToSettingsBtn: 'Kembali ke Pengaturan',
     menuAppearanceTitle: 'Tampilan & Tema UI',
-    menuAppearanceDesc: 'Pilih gaya Liquid Glass, UI Biasa, dan tema warna.',
+    menuAppearanceDesc: 'Pilih gaya Liquid Glass, UI Biasa, mode Siang/Malam, dan tema warna.',
     menuLanguageTitle: 'Bahasa',
     menuLanguageDesc: 'Atur bahasa antarmuka aplikasi (Indonesia atau Inggris).',
     menuSecurityTitle: 'Keamanan & Sesi Ujian',
@@ -356,6 +371,12 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     menuAboutDesc: 'Versi resmi aplikasi dan informasi pengembang.',
     uiStyleLabel: 'Tampilan & Tema UI',
     uiStyleDesc: 'Pilih gaya tampilan utama atau tema suasana yang paling nyaman di mata.',
+    dayPeriodLabel: 'Mode Pencahayaan (Siang / Malam)',
+    dayPeriodDesc: 'Berlaku terpisah dan dapat digabungkan dengan seluruh gaya tampilan.',
+    dayPeriodSiang: 'Mode Siang',
+    dayPeriodSiangDesc: 'Permukaan terang bersih untuk ruangan bercahaya.',
+    dayPeriodMalam: 'Mode Malam',
+    dayPeriodMalamDesc: 'Latar malam gelap tenang dan nyaman di mata untuk seluruh gaya tampilan.',
     appearanceBaseTitle: 'Gaya Tampilan Utama',
     appearanceThemesTitle: 'Tema Suasana',
     styleLiquidGlass: 'Liquid Glass',
@@ -403,6 +424,15 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     performanceAuto: 'Otomatis',
     performanceOn: 'Hemat (Ringan)',
     performanceOff: 'Penuh',
+    toneAdjustTitle: 'Penyesuaian Tone Warm & Dingin',
+    toneAdjustDesc: 'Atur nuansa tombol, garis tepi, dan sorotan aktif ke arah hangat (warm) atau sejuk (dingin) tanpa mengganggu warna latar utama.',
+    tonePresetDingin: 'Dingin',
+    tonePresetNetral: 'Netral',
+    tonePresetWarm: 'Warm',
+    tonePresetCustom: 'Kustom',
+    toneBalanceLabel: 'Geser Keseimbangan Tone',
+    tonePreviewBtn: 'Contoh Tombol',
+    tonePreviewHighlight: 'Garis & Sorotan Aktif',
     languageLabel: 'Bahasa Antarmuka',
     languageDesc:
       'Perubahan bahasa langsung diterapkan pada seluruh menu dan pesan peringatan.',
@@ -579,7 +609,7 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     settingsSubtitle: 'Customize appearance and protection settings to your liking.',
     backToSettingsBtn: 'Back to Settings',
     menuAppearanceTitle: 'Appearance & UI Theme',
-    menuAppearanceDesc: 'Choose Liquid Glass, Standard UI, and color themes.',
+    menuAppearanceDesc: 'Choose Liquid Glass, Standard UI, Day/Night mode, and color themes.',
     menuLanguageTitle: 'Language',
     menuLanguageDesc: 'Switch application interface text (Indonesian or English).',
     menuSecurityTitle: 'Security & Exam Session',
@@ -592,6 +622,12 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     menuAboutDesc: 'Official application version and developer credit.',
     uiStyleLabel: 'Appearance & UI Theme',
     uiStyleDesc: 'Select a primary interface style or comfortable visual theme.',
+    dayPeriodLabel: 'Lighting Mode (Day / Night)',
+    dayPeriodDesc: 'Works independently and combines cleanly with every UI style.',
+    dayPeriodSiang: 'Day Mode',
+    dayPeriodSiangDesc: 'Clean bright surfaces for well-lit classrooms.',
+    dayPeriodMalam: 'Night Mode',
+    dayPeriodMalamDesc: 'Calm low-glare dark night surfaces compatible with every UI style.',
     appearanceBaseTitle: 'Base Interface Style',
     appearanceThemesTitle: 'Visual Themes',
     styleLiquidGlass: 'Liquid Glass',
@@ -636,6 +672,15 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     performanceAuto: 'Auto',
     performanceOn: 'Light (Smooth)',
     performanceOff: 'Full Glass',
+    toneAdjustTitle: 'Custom Warm & Cool Tone',
+    toneAdjustDesc: 'Adjust button fill, active borders, and highlights toward warm or cool tones while keeping the main background balanced.',
+    tonePresetDingin: 'Cool',
+    tonePresetNetral: 'Neutral',
+    tonePresetWarm: 'Warm',
+    tonePresetCustom: 'Custom',
+    toneBalanceLabel: 'Tone Balance Slider',
+    tonePreviewBtn: 'Button Sample',
+    tonePreviewHighlight: 'Active Border & Highlight',
     languageLabel: 'Interface Language',
     languageDesc: 'Language updates immediately across all menus, logs, and alerts.',
     languageIdDesc: 'Indonesian school exam interface.',

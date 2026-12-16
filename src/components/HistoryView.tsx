@@ -4,12 +4,15 @@ import { AppStrings } from '../i18n/translations';
 import { getHistoryDeleteLockInfo } from '../services/storage';
 import { AppLanguage, ExamHistoryRecord, HistoryDeleteLockInfo } from '../types/exam';
 import { formatDuration } from '../utils/examSessionRules';
+import { ScrollReveal } from './ScrollReveal';
 
 interface HistoryViewProps {
   records: ExamHistoryRecord[];
   language: AppLanguage;
   t: AppStrings;
   isLiquid?: boolean;
+  lowPerf?: boolean;
+  isActiveTab?: boolean;
   onClearHistory: () => void;
 }
 
@@ -71,6 +74,8 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
   language,
   t,
   isLiquid = false,
+  lowPerf = false,
+  isActiveTab = true,
   onClearHistory,
 }) => {
   const [lockInfo, setLockInfo] = useState<HistoryDeleteLockInfo>(() =>
@@ -118,9 +123,9 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
 
   return (
     <div className="max-w-4xl mx-auto pb-8 space-y-6">
-      <div className="exam-hero-block v1110-header-group flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--divider-subtle)]">
+      <div className="exam-hero-block v1110-header-group v1110-anim-enter anim-stagger-1 flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--divider-subtle)]">
         <div className="space-y-1">
-          <h1 className="exam-hero-title">{t.historyTitle}</h1>
+          <h1 className="exam-hero-title exam-text-primary">{t.historyTitle}</h1>
           <p className="exam-hero-subtitle">{t.historySubtitle}</p>
           {records.length > 0 && (
             <p className="text-xs font-mono tabular-nums text-[var(--text-muted)] pt-1">
@@ -182,13 +187,21 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
       </div>
 
       {clearFeedback && (
-        <div className="app-surface surface-card px-4 py-3 text-xs font-medium text-[var(--text-secondary)]">
+        <div
+          className={`app-surface surface-card v1110-anim-enter ${
+            isLiquid ? 'lg-surface liquid-lens-card liquid-video-glass' : ''
+          } px-4 py-3 text-xs font-medium text-[var(--text-secondary)]`}
+        >
           {clearFeedback}
         </div>
       )}
 
       {records.length === 0 ? (
-        <div className="app-surface surface-card p-10 text-center exam-section-gap">
+        <div
+          className={`app-surface surface-card exam-style-accent v1110-anim-enter anim-stagger-2 ${
+            isLiquid ? 'lg-surface liquid-lens-card liquid-video-glass' : ''
+          } p-10 text-center exam-section-gap`}
+        >
           <Clock className="w-7 h-7 text-[var(--text-muted)] mx-auto mb-3" />
           <p className="text-base font-semibold text-[var(--text-primary)]">
             {t.historyEmptyTitle}
@@ -202,8 +215,8 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
         </div>
       ) : (
         <section
-          className={`app-surface surface-card ${
-            isLiquid ? 'liquid-lens-card liquid-video-glass' : ''
+          className={`app-surface surface-card exam-style-accent v1110-anim-enter anim-stagger-2 ${
+            isLiquid ? 'lg-surface liquid-lens-card liquid-video-glass' : ''
           } overflow-hidden divide-y divide-[var(--divider-subtle)]`}
         >
           {records.map((rec, index) => {
@@ -213,7 +226,13 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
               rec.terminationReason !== 'normal';
 
             return (
-              <article key={rec.id} className="history-gsap-card p-5 sm:p-6">
+              <ScrollReveal
+                key={rec.id}
+                staggerIndex={index}
+                lowPerf={lowPerf}
+                active={isActiveTab}
+              >
+                <article className="history-gsap-card p-5 sm:p-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 pb-3 border-b border-[var(--divider-subtle)]">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <span className="text-xs font-mono tabular-nums font-semibold text-[var(--text-muted)] shrink-0">
@@ -309,7 +328,8 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                     </div>
                   </div>
                 </div>
-              </article>
+                </article>
+              </ScrollReveal>
             );
           })}
         </section>

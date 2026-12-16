@@ -25,7 +25,7 @@ export const FinishExamActionButton: React.FC<FinishExamActionButtonProps> = ({
     } finally {
       window.setTimeout(() => {
         lockRef.current = false;
-      }, 500);
+      }, 600);
     }
   };
 
@@ -34,7 +34,7 @@ export const FinishExamActionButton: React.FC<FinishExamActionButtonProps> = ({
       type="button"
       disabled={disabled}
       onClick={triggerFinish}
-      onPointerUp={triggerFinish}
+      onPointerDown={triggerFinish}
       aria-label={label}
       data-testid="btn-selesai-ujian"
       style={{
@@ -43,7 +43,7 @@ export const FinishExamActionButton: React.FC<FinishExamActionButtonProps> = ({
         pointerEvents: 'auto',
         touchAction: 'manipulation',
       }}
-      className="v1110-finish-btn app-btn-primary btn-press inline-flex min-h-[36px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold tracking-tight whitespace-nowrap select-none"
+      className="exam-finish-action v1110-finish-btn v1110-btn-tone tone-target-btn app-btn-primary btn-press inline-flex min-h-[36px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold tracking-tight whitespace-nowrap select-none"
     >
       <LogOut className="w-3.5 h-3.5 shrink-0" />
       <span>{label}</span>

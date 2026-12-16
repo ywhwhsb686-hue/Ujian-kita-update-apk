@@ -1,6 +1,7 @@
 export type AppTab = 'ujian' | 'riwayat' | 'pengaturan';
 
 export type AppLanguage = 'id' | 'en';
+export type ExamDayPeriod = 'siang' | 'malam';
 export type UiStyleMode =
   | 'liquid_glass'
   | 'standard'
@@ -44,11 +45,15 @@ export interface ExamHistoryRecord {
 }
 
 export type LowSpecModePreference = 'auto' | 'on' | 'off';
+export type ToneTemperaturePreset = 'neutral' | 'warm' | 'dingin' | 'custom';
 
 export interface ExamSettings {
   language: AppLanguage;
   uiStyle: UiStyleMode;
+  dayPeriod: ExamDayPeriod;
   colorPalette: ColorPaletteId;
+  toneTemperature: ToneTemperaturePreset;
+  toneBalance: number;
   defaultSessionTitle: string;
   enforceFullscreen: boolean;
   strictFloatingAppStop: boolean;

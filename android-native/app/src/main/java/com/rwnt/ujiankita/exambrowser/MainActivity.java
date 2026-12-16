@@ -112,9 +112,14 @@ public class MainActivity extends BridgeActivity {
     }
 
     private void applyBaseSecurityFlags() {
-        // Cegah screenshot / perekaman layar pada jendela aplikasi saat ujian/aktif
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        // Cegah screenshot / perekaman layar hanya saat sesi ujian aktif (di Beranda/Histori/Pengaturan diizinkan)
+        if (examModeActive) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        } else {
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             try {
                 getWindow().setHideOverlayWindows(examModeActive);
@@ -159,12 +164,7 @@ public class MainActivity extends BridgeActivity {
             this.targetExamVolume = minVolumeLevel;
         }
         runOnUiThread(() -> {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                try {
-                    getWindow().setHideOverlayWindows(active);
-                } catch (Exception ignored) {
-                }
-            }
+            applyBaseSecurityFlags();
             if (active) {
                 enableImmersiveFullScreen();
                 tryStartLockTaskSafe();
@@ -309,7 +309,7 @@ public class MainActivity extends BridgeActivity {
     }
 
     private boolean isWithinEntryGracePeriod() {
-        return examModeActive && (System.currentTimeMillis() - examSessionEnteredAtMs) < 2500L;
+        return examModeActive && (System.currentTimeMillis() - examSessionEnteredAtMs) < 3000L;
     }
 
     @Override

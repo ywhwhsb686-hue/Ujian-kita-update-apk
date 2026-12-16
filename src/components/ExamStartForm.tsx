@@ -153,7 +153,7 @@ export const ExamStartForm: React.FC<ExamStartFormProps> = ({
       noValidate
       onSubmit={handleSubmit}
       className={`app-surface surface-card ${
-        isLiquid ? 'liquid-lens-card liquid-video-glass' : ''
+        isLiquid ? 'lg-surface liquid-lens-card liquid-video-glass' : ''
       } exam-card-padded v1110-field-stack`}
     >
       <div className="space-y-1">
@@ -252,7 +252,7 @@ export const ExamStartForm: React.FC<ExamStartFormProps> = ({
 
       <button
         type="submit"
-        className="app-btn-primary action-primary btn-press w-full min-h-[50px] px-5 text-sm sm:text-[15px] font-semibold flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+        className="app-btn-primary v1110-btn-tone tone-target-btn action-primary btn-press w-full min-h-[50px] px-5 text-sm sm:text-[15px] font-semibold flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
       >
         <span>{t.startExamBtn}</span>
         <ArrowRight className="w-4 h-4 shrink-0" />

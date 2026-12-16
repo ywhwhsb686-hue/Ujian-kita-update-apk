@@ -1,10 +1,13 @@
-import React, { useLayoutEffect, useRef } from 'react';
-import { ensureGsapPlugins, gsap, prefersReducedMotion } from '../services/motionSetup';
+import React from 'react';
+import { useSmoothScrollReveal } from '../hooks/useSmoothScrollReveal';
 
 interface ScrollRevealProps {
   children: React.ReactNode;
   className?: string;
   immediate?: boolean;
+  staggerIndex?: number;
+  lowPerf?: boolean;
+  active?: boolean;
   delay?: number;
 }
 
@@ -12,58 +15,22 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
   children,
   className = '',
   immediate = false,
-  delay = 0,
+  staggerIndex = 0,
+  lowPerf = false,
+  active = true,
 }) => {
-  const ref = useRef<HTMLDivElement | null>(null);
-
-  useLayoutEffect(() => {
-    const node = ref.current;
-    if (!node || prefersReducedMotion()) return;
-
-    ensureGsapPlugins();
-
-    const ctx = gsap.context(() => {
-      if (immediate) {
-        gsap.fromTo(
-          node,
-          { opacity: 0.94, y: 8 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.18,
-            delay,
-            ease: 'power2.out',
-            force3D: true,
-            clearProps: 'transform,opacity',
-          }
-        );
-      } else {
-        gsap.fromTo(
-          node,
-          { opacity: 0.94, y: 8 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.2,
-            delay,
-            ease: 'power2.out',
-            force3D: true,
-            clearProps: 'transform,opacity',
-            scrollTrigger: {
-              trigger: node,
-              start: 'top 95%',
-              once: true,
-            },
-          }
-        );
-      }
-    }, ref);
-
-    return () => ctx.revert();
-  }, [delay, immediate]);
+  const effectiveIndex = immediate ? 0 : staggerIndex;
+  const { ref, visible } = useSmoothScrollReveal<HTMLDivElement>(
+    effectiveIndex,
+    lowPerf,
+    active
+  );
 
   return (
-    <div ref={ref} className={className}>
+    <div
+      ref={ref}
+      className={`scroll-reveal-item ${visible ? 'is-revealed' : ''} ${className}`.trim()}
+    >
       {children}
     </div>
   );

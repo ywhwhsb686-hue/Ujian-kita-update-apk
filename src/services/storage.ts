@@ -3,6 +3,7 @@ import {
   ExamHistoryRecord,
   ExamSettings,
   HistoryDeleteLockInfo,
+  ToneTemperaturePreset,
   UiStyleMode,
 } from '../types/exam';
 import {
@@ -12,6 +13,11 @@ import {
 } from '../utils/examMasterFix';
 
 const SETTINGS_KEY = 'exambrowser_settings_v1_1_10';
+const DAY_PERIOD_KEY = 'exambrowser_day_period_v1';
+const UI_STYLE_KEY = 'exambrowser_ui_style_v1';
+const COLOR_PALETTE_KEY = 'exambrowser_accent_v1';
+const TONE_TEMP_KEY = 'exambrowser_tone_temp_v1';
+const TONE_BALANCE_KEY = 'exambrowser_tone_balance_v1';
 const LEGACY_SETTINGS_KEYS = [
   'exambrowser_settings_v1_1_9',
   'exambrowser_settings_v1_1_8',
@@ -38,7 +44,10 @@ export const DEVELOPER_PROFILE = {
 export const DEFAULT_SETTINGS: ExamSettings = {
   language: 'id',
   uiStyle: 'liquid_glass',
+  dayPeriod: 'siang',
   colorPalette: 'sage_sand',
+  toneTemperature: 'neutral',
+  toneBalance: 0,
   defaultSessionTitle: 'Ujian Sekolah',
   enforceFullscreen: true,
   strictFloatingAppStop: true,
@@ -65,15 +74,39 @@ function parsePalette(val: unknown): ColorPaletteId {
 function parseUiStyle(val: unknown): UiStyleMode {
   if (
     val === 'standard' ||
-    val === 'dark' ||
-    val === 'daylight' ||
     val === 'autumn' ||
     val === 'robot' ||
     val === 'retro'
   ) {
     return val;
   }
+  if (val === 'dark' || val === 'daylight') {
+    return 'standard';
+  }
   return 'liquid_glass';
+}
+
+function parseDayPeriod(val: unknown, rawUiStyle: unknown): 'siang' | 'malam' {
+  if (val === 'malam' || val === 'siang') {
+    return val;
+  }
+  if (rawUiStyle === 'dark') {
+    return 'malam';
+  }
+  return 'siang';
+}
+
+function parseToneTemperature(val: unknown): ToneTemperaturePreset {
+  if (val === 'warm' || val === 'dingin' || val === 'custom') {
+    return val;
+  }
+  return 'neutral';
+}
+
+function parseToneBalance(val: unknown): number {
+  const num = typeof val === 'string' ? Number(val) : typeof val === 'number' ? val : 0;
+  if (!Number.isFinite(num)) return 0;
+  return Math.max(-100, Math.min(100, Math.round(num)));
 }
 
 export function loadSettings(): ExamSettings {
@@ -85,12 +118,20 @@ export function loadSettings(): ExamSettings {
         if (raw) break;
       }
     }
-    if (!raw) return DEFAULT_SETTINGS;
-    const parsed = JSON.parse(raw) as Partial<ExamSettings>;
+    const parsed = (raw ? JSON.parse(raw) : {}) as Partial<ExamSettings>;
+    const storedDayPeriod = localStorage.getItem(DAY_PERIOD_KEY);
+    const storedUiStyle = localStorage.getItem(UI_STYLE_KEY);
+    const storedPalette = localStorage.getItem(COLOR_PALETTE_KEY);
+    const storedToneTemp = localStorage.getItem(TONE_TEMP_KEY);
+    const storedToneBalance = localStorage.getItem(TONE_BALANCE_KEY);
+
     return {
       language: parsed.language === 'en' ? 'en' : 'id',
-      uiStyle: parseUiStyle(parsed.uiStyle),
-      colorPalette: parsePalette(parsed.colorPalette),
+      uiStyle: parseUiStyle(storedUiStyle ?? parsed.uiStyle),
+      dayPeriod: parseDayPeriod(storedDayPeriod ?? parsed.dayPeriod, storedUiStyle ?? parsed.uiStyle),
+      colorPalette: parsePalette(storedPalette ?? parsed.colorPalette),
+      toneTemperature: parseToneTemperature(storedToneTemp ?? parsed.toneTemperature),
+      toneBalance: parseToneBalance(storedToneBalance ?? parsed.toneBalance),
       defaultSessionTitle:
         typeof parsed.defaultSessionTitle === 'string' && parsed.defaultSessionTitle.trim()
           ? parsed.defaultSessionTitle.trim()
@@ -110,10 +151,24 @@ export function loadSettings(): ExamSettings {
 export function saveSettings(settings: ExamSettings): void {
   const normalized: ExamSettings = {
     ...settings,
+    uiStyle: parseUiStyle(settings.uiStyle),
+    dayPeriod: parseDayPeriod(settings.dayPeriod, settings.uiStyle),
+    colorPalette: parsePalette(settings.colorPalette),
+    toneTemperature: parseToneTemperature(settings.toneTemperature),
+    toneBalance: parseToneBalance(settings.toneBalance),
     enforceFullscreen: true,
     strictFloatingAppStop: true,
   };
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify(normalized));
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(normalized));
+    localStorage.setItem(DAY_PERIOD_KEY, normalized.dayPeriod);
+    localStorage.setItem(UI_STYLE_KEY, normalized.uiStyle);
+    localStorage.setItem(COLOR_PALETTE_KEY, normalized.colorPalette);
+    localStorage.setItem(TONE_TEMP_KEY, normalized.toneTemperature);
+    localStorage.setItem(TONE_BALANCE_KEY, String(normalized.toneBalance));
+  } catch {
+    // Abaikan jika kuota penyimpanan peramban penuh
+  }
   saveAppSettings({
     uiStyle: mapUiStyleToMaster(normalized.uiStyle),
     accent: normalized.colorPalette,

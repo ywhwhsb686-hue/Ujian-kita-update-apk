@@ -120,14 +120,24 @@ export default function App() {
     { id: 'pengaturan', label: t.navSettings, icon: SettingsIcon },
   ];
 
-  // Sinkronkan atribut gaya, aksen, dan mode performa ke root dokumen setiap kali pengaturan berubah
+  // Sinkronkan atribut gaya, mode siang/malam, aksen, suhu warna Warm/Dingin, dan mode performa ke root dokumen
   useEffect(() => {
     syncDocumentUiAttributes({
       uiStyle: settings.uiStyle,
+      dayPeriod: settings.dayPeriod,
       palette: settings.colorPalette,
+      temperature: settings.toneTemperature ?? 'neutral',
+      toneBalance: settings.toneBalance ?? 0,
       lowSpec: isLowSpecDevice,
     });
-  }, [isLowSpecDevice, settings.colorPalette, settings.uiStyle]);
+  }, [
+    isLowSpecDevice,
+    settings.colorPalette,
+    settings.dayPeriod,
+    settings.toneBalance,
+    settings.toneTemperature,
+    settings.uiStyle,
+  ]);
 
   // Lenis Smooth Scroll tersinkronisasi dengan GSAP ScrollTrigger saat di luar sesi ujian
   useEffect(() => {
@@ -271,44 +281,8 @@ export default function App() {
     navItems.findIndex((item) => item.id === activeTab)
   );
 
-  // Blokir seleksi teks, menu konteks, salin, potong, dan seret di seluruh wadah aplikasi non-ujian
-  // (tetap izinkan mengetik & tempel di kolom input sebelum ujian dimulai)
-  useEffect(() => {
-    if (activeSession) return;
-
-    const blockSelectionAndCopy = (e: Event) => {
-      const target = e.target as HTMLElement | null;
-      const isEditableField = Boolean(
-        target &&
-          (target.tagName === 'INPUT' ||
-            target.tagName === 'TEXTAREA' ||
-            Boolean(target.closest('.allow-input-select')))
-      );
-
-      if (isEditableField) {
-        if (e.type === 'copy' || e.type === 'cut') {
-          e.preventDefault();
-        }
-        return;
-      }
-
-      e.preventDefault();
-    };
-
-    document.addEventListener('contextmenu', blockSelectionAndCopy, true);
-    document.addEventListener('copy', blockSelectionAndCopy, true);
-    document.addEventListener('cut', blockSelectionAndCopy, true);
-    document.addEventListener('selectstart', blockSelectionAndCopy, true);
-    document.addEventListener('dragstart', blockSelectionAndCopy, true);
-
-    return () => {
-      document.removeEventListener('contextmenu', blockSelectionAndCopy, true);
-      document.removeEventListener('copy', blockSelectionAndCopy, true);
-      document.removeEventListener('cut', blockSelectionAndCopy, true);
-      document.removeEventListener('selectstart', blockSelectionAndCopy, true);
-      document.removeEventListener('dragstart', blockSelectionAndCopy, true);
-    };
-  }, [activeSession]);
+  // Di Beranda, Histori, dan Pengaturan, seleksi teks, salin, screenshot, dan rekam layar diizinkan normal.
+  // Pembatasan aktif penuh hanya saat sesi ujian berjalan (ExamSessionView + FLAG_SECURE Android).
 
   const handleSelectTab = useCallback((nextTab: AppTab) => {
     setActiveTab(nextTab);
@@ -318,8 +292,25 @@ export default function App() {
   }, []);
 
   const handleUpdateSettings = useCallback((next: ExamSettings) => {
-    setSettings(next);
-    saveSettings(next);
+    setSettings((prev) => {
+      const merged: ExamSettings = {
+        ...prev,
+        ...next,
+      };
+      saveSettings(merged);
+      return merged;
+    });
+  }, []);
+
+  const handlePatchSettings = useCallback((patch: Partial<ExamSettings>) => {
+    setSettings((prev) => {
+      const merged: ExamSettings = {
+        ...prev,
+        ...patch,
+      };
+      saveSettings(merged);
+      return merged;
+    });
   }, []);
 
   const handleChangeUrlInput = useCallback((nextValue: string) => {
@@ -516,9 +507,19 @@ export default function App() {
   return (
     <div
       data-ui-style={settings.uiStyle}
+      data-lighting={settings.dayPeriod}
+      data-day-period={settings.dayPeriod}
+      data-day-mode={settings.dayPeriod}
+      data-night-mode={settings.dayPeriod === 'malam' ? 'on' : 'off'}
       data-palette={settings.colorPalette}
       data-accent={settings.colorPalette}
-      className={`app-shell exam-no-select min-h-[100dvh] flex flex-col relative overflow-x-clip ${
+      data-temp-preset={settings.toneTemperature ?? 'neutral'}
+      data-tone-active={
+        (settings.toneTemperature ?? 'neutral') !== 'neutral' || (settings.toneBalance ?? 0) !== 0
+          ? 'on'
+          : 'off'
+      }
+      className={`app-shell min-h-[100dvh] flex flex-col relative overflow-x-clip ${
         settings.uiStyle === 'liquid_glass'
           ? 'ui-style-glass'
           : settings.uiStyle === 'standard'
@@ -670,6 +671,8 @@ export default function App() {
                 <HomePortalView
                   settings={settings}
                   t={t}
+                  lowPerf={isLowSpecDevice}
+                  isActiveTab={activeTab === 'ujian'}
                   onStartExam={handleRequestExamConsent}
                   onOpenQrScanner={() => setIsQrOpen(true)}
                   urlInput={urlInput}
@@ -687,6 +690,8 @@ export default function App() {
                   language={settings.language}
                   t={t}
                   isLiquid={settings.uiStyle === 'liquid_glass'}
+                  lowPerf={isLowSpecDevice}
+                  isActiveTab={activeTab === 'riwayat'}
                   onClearHistory={handleClearHistory}
                 />
               </section>
@@ -698,7 +703,10 @@ export default function App() {
                 <SettingsView
                   settings={settings}
                   t={t}
+                  lowPerf={isLowSpecDevice}
+                  isActiveTab={activeTab === 'pengaturan'}
                   onUpdateSettings={handleUpdateSettings}
+                  onPatchSettings={handlePatchSettings}
                 />
               </section>
             </div>

@@ -21,7 +21,12 @@ import {
 } from '../types/exam';
 import { useExamSessionController } from '../hooks/useExamSessionController';
 import { attachExamSecurityListeners } from '../utils/examSecurityBridge';
-import { ENTRY_GRACE_PERIOD_MS, shouldTriggerExamViolation } from '../utils/examSessionGuard';
+import {
+  ENTRY_GRACE_PERIOD_MS,
+  isSoftKeyboardViewportChange,
+  isTypingOrKeyboardActive,
+  shouldTriggerExamViolation,
+} from '../utils/examSessionGuard';
 import {
   ExamHistoryRecord as RuleHistoryRecord,
   HARD_EXIT_ALARM_DURATION_MS,
@@ -104,6 +109,7 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
   const blurTimerRef = useRef<number | null>(null);
   const lastScreenExitAtRef = useRef<number>(0);
   const lastFloatingEventAtRef = useRef<number>(0);
+  const keyboardCooldownUntilRef = useRef<number>(0);
   const topTouchStartYRef = useRef<number | null>(null);
   const initialViewportRef = useRef({
     width: typeof window !== 'undefined' ? window.innerWidth : 1024,
@@ -158,8 +164,12 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
         alarmLoop: false,
       }));
       window.getSelection()?.removeAllRanges();
-      closeNativeExamWebView();
-      await exitProtectedExamScreen();
+      try {
+        closeNativeExamWebView();
+        await exitProtectedExamScreen();
+      } catch {
+        // Pastikan proses selesai selalu kembali ke Beranda
+      }
       onFinishNormal(finalRecord);
     },
     [onFinishNormal, session.id, stopAllAlarmsCleanly]
@@ -183,14 +193,22 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
 
   const isViewportFloatingRisk = useCallback((): boolean => {
     const w = window.innerWidth;
-    const h = window.innerHeight;
-    const activeTag = document.activeElement?.tagName;
-    const isSoftKeyboardLikely =
-      activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'IFRAME';
+    const h = window.visualViewport?.height ?? window.innerHeight;
+    const isKeyboardOpenOrTyping =
+      isTypingOrKeyboardActive() ||
+      Date.now() < keyboardCooldownUntilRef.current ||
+      isSoftKeyboardViewportChange({
+        initialWidth: initialViewportRef.current.width,
+        initialHeight: initialViewportRef.current.height,
+        currentWidth: w,
+        currentHeight: h,
+      });
 
     const widthDropped = w < initialViewportRef.current.width * 0.82;
     const heightDroppedNonKeyboard =
-      !isSoftKeyboardLikely && h < initialViewportRef.current.height * 0.72;
+      !isKeyboardOpenOrTyping &&
+      w < initialViewportRef.current.width * 0.95 &&
+      h < initialViewportRef.current.height * 0.72;
     const isPipActive = Boolean(document.pictureInPictureElement);
 
     return (
@@ -399,7 +417,7 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
       const target = e.target as HTMLElement | null;
       if (
         target?.closest?.(
-          '[data-testid="btn-selesai-ujian"], .v1110-finish-btn, .selesai-top-layer, header.top-status-header'
+          '[data-testid="btn-selesai-ujian"], .exam-finish-action, .v1110-finish-btn, .selesai-top-layer, header.top-status-header'
         )
       ) {
         return;
@@ -507,23 +525,48 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
       }
     };
 
+    const markKeyboardTransition = () => {
+      const w = window.innerWidth;
+      const h = window.visualViewport?.height ?? window.innerHeight;
+      if (
+        isTypingOrKeyboardActive() ||
+        isSoftKeyboardViewportChange({
+          initialWidth: initialViewportRef.current.width,
+          initialHeight: initialViewportRef.current.height,
+          currentWidth: w,
+          currentHeight: h,
+        })
+      ) {
+        keyboardCooldownUntilRef.current = Date.now() + 1800;
+      }
+    };
+
     const onWindowBlur = () => {
       if (usingNativeWebViewRef.current) return;
+      if (isTypingOrKeyboardActive() || Date.now() < keyboardCooldownUntilRef.current) {
+        return;
+      }
       if (blurTimerRef.current !== null) {
         window.clearTimeout(blurTimerRef.current);
       }
       blurTimerRef.current = window.setTimeout(() => {
         blurTimerRef.current = null;
         if (sessionFinalizedRef.current || usingNativeWebViewRef.current) return;
+        const keyboardActive =
+          isTypingOrKeyboardActive() || Date.now() < keyboardCooldownUntilRef.current;
         if (
           shouldTriggerExamViolation(
-            { examStartedAt: examEnteredAtRef.current, gracePeriodMs: ENTRY_GRACE_PERIOD_MS },
+            {
+              examStartedAt: examEnteredAtRef.current,
+              gracePeriodMs: ENTRY_GRACE_PERIOD_MS,
+              isKeyboardTransitionActive: keyboardActive,
+            },
             'window_blur'
           )
         ) {
           securityHandlersRef.current.handleHomeOrScreenExit();
         }
-      }, 160);
+      }, 220);
     };
 
     const syncFloatingRisk = () => {
@@ -544,7 +587,7 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
       const target = e.target as HTMLElement | null;
       if (
         target?.closest?.(
-          '[data-testid="btn-selesai-ujian"], .v1110-finish-btn, .selesai-top-layer, header.top-status-header'
+          '[data-testid="btn-selesai-ujian"], .exam-finish-action, .v1110-finish-btn, .selesai-top-layer, header.top-status-header'
         )
       ) {
         topTouchStartYRef.current = null;
@@ -594,7 +637,12 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
     window.onAndroidLockTaskExited = () => {
       if (
         shouldTriggerExamViolation(
-          { examStartedAt: examEnteredAtRef.current, gracePeriodMs: ENTRY_GRACE_PERIOD_MS },
+          {
+            examStartedAt: examEnteredAtRef.current,
+            gracePeriodMs: ENTRY_GRACE_PERIOD_MS,
+            isKeyboardTransitionActive:
+              isTypingOrKeyboardActive() || Date.now() < keyboardCooldownUntilRef.current,
+          },
           'native_focus_lost'
         )
       ) {
@@ -620,7 +668,12 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
               : 'native_focus_lost';
           if (
             shouldTriggerExamViolation(
-              { examStartedAt: examEnteredAtRef.current, gracePeriodMs: ENTRY_GRACE_PERIOD_MS },
+              {
+                examStartedAt: examEnteredAtRef.current,
+                gracePeriodMs: ENTRY_GRACE_PERIOD_MS,
+                isKeyboardTransitionActive:
+                  isTypingOrKeyboardActive() || Date.now() < keyboardCooldownUntilRef.current,
+              },
               mappedSource
             )
           ) {
@@ -631,12 +684,19 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
     );
 
     const nativeCheck = window.setInterval(syncFloatingRisk, 1500);
+    const vv = window.visualViewport;
+    const onResizeCheck = () => {
+      markKeyboardTransition();
+      syncFloatingRisk();
+    };
 
+    vv?.addEventListener('resize', markKeyboardTransition);
+    window.addEventListener('focusin', markKeyboardTransition, true);
     window.addEventListener('popstate', onPopState);
     window.addEventListener('keydown', onKeyDown);
     document.addEventListener('fullscreenchange', onFullscreenChange);
     window.addEventListener('blur', onWindowBlur);
-    window.addEventListener('resize', syncFloatingRisk);
+    window.addEventListener('resize', onResizeCheck);
     window.addEventListener('touchstart', onTouchStart, { passive: true });
     window.addEventListener('touchmove', onTouchMove, { passive: true });
     document.addEventListener('contextmenu', blockAction, true);
@@ -653,11 +713,13 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
         window.clearTimeout(blurTimerRef.current);
         blurTimerRef.current = null;
       }
+      vv?.removeEventListener('resize', markKeyboardTransition);
+      window.removeEventListener('focusin', markKeyboardTransition, true);
       window.removeEventListener('popstate', onPopState);
       window.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('fullscreenchange', onFullscreenChange);
       window.removeEventListener('blur', onWindowBlur);
-      window.removeEventListener('resize', syncFloatingRisk);
+      window.removeEventListener('resize', onResizeCheck);
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchmove', onTouchMove);
       document.removeEventListener('contextmenu', blockAction, true);

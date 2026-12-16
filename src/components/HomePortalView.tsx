@@ -4,10 +4,13 @@ import { AppStrings } from '../i18n/translations';
 import { ExamSettings } from '../types/exam';
 import { getTimeGreeting } from '../utils/greetingAndText';
 import { ExamStartForm } from './ExamStartForm';
+import { ScrollReveal } from './ScrollReveal';
 
 interface HomePortalViewProps {
   settings: ExamSettings;
   t: AppStrings;
+  lowPerf?: boolean;
+  isActiveTab?: boolean;
   onStartExam: (payload: {
     sessionTitle: string;
     targetUrl: string;
@@ -21,6 +24,8 @@ interface HomePortalViewProps {
 export const HomePortalView: React.FC<HomePortalViewProps> = ({
   settings,
   t,
+  lowPerf = false,
+  isActiveTab = true,
   onStartExam,
   onOpenQrScanner,
   urlInput,
@@ -39,14 +44,14 @@ export const HomePortalView: React.FC<HomePortalViewProps> = ({
 
   return (
     <div className="max-w-5xl mx-auto pb-8 exam-portal-stack">
-      <header className="exam-hero-block v1110-header-group">
+      <header className="exam-hero-block v1110-header-group v1110-anim-enter anim-stagger-1">
         <p className="exam-hero-greeting">{greetingText}</p>
-        <h1 className="exam-hero-title">{t.homeHeading}</h1>
+        <h1 className="exam-hero-title exam-text-primary">{t.homeHeading}</h1>
         <p className="exam-hero-subtitle">{t.homeSubtitle}</p>
       </header>
 
       <div className="exam-portal-grid">
-        <section>
+        <section className="exam-style-accent v1110-anim-enter anim-stagger-2">
           <ExamStartForm
             defaultExamName={settings.defaultSessionTitle}
             urlInput={urlInput}
@@ -58,31 +63,37 @@ export const HomePortalView: React.FC<HomePortalViewProps> = ({
           />
         </section>
 
-        <aside>
-          <section
-            className={`exam-qr-aside-panel ${
-              isLiquid ? 'liquid-lens-card liquid-video-glass' : ''
-            } space-y-4`}
-          >
-            <div className="space-y-1.5">
-              <h2 className="theme-heading text-base sm:text-lg font-bold text-[var(--text-primary)]">
-                {t.qrSectionTitle}
-              </h2>
-              <p className="text-xs sm:text-[13px] text-[var(--text-secondary)] leading-[1.55]">
-                {t.qrSectionDesc}
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={onOpenQrScanner}
-              className="app-btn-secondary action-secondary btn-press w-full min-h-[46px] px-5 text-sm font-semibold flex items-center justify-center gap-2.5 cursor-pointer whitespace-nowrap"
+        <ScrollReveal
+          staggerIndex={2}
+          lowPerf={lowPerf}
+          active={isActiveTab}
+        >
+          <aside>
+            <section
+              className={`exam-qr-aside-panel exam-style-accent ${
+                isLiquid ? 'lg-surface liquid-lens-card liquid-video-glass' : ''
+              } space-y-4`}
             >
-              <QrCode className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
-              <span>{t.scanQrBtn}</span>
-            </button>
-          </section>
-        </aside>
+              <div className="space-y-1.5">
+                <h2 className="theme-heading text-base sm:text-lg font-bold text-[var(--text-primary)]">
+                  {t.qrSectionTitle}
+                </h2>
+                <p className="text-xs sm:text-[13px] text-[var(--text-secondary)] leading-[1.55]">
+                  {t.qrSectionDesc}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={onOpenQrScanner}
+                className="app-btn-secondary action-secondary btn-press w-full min-h-[46px] px-5 text-sm font-semibold flex items-center justify-center gap-2.5 cursor-pointer whitespace-nowrap"
+              >
+                <QrCode className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
+                <span>{t.scanQrBtn}</span>
+              </button>
+            </section>
+          </aside>
+        </ScrollReveal>
       </div>
     </div>
   );
