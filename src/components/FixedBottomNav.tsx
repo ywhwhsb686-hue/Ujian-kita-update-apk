@@ -41,18 +41,19 @@ export const FixedBottomNav: React.FC<FixedBottomNavProps> = ({
     TABS.findIndex((t) => t.key === activeTab)
   );
 
-  if (hiddenByKeyboard) {
-    return null;
-  }
-
   const isLiquid = uiStyle === 'liquid_glass';
 
   return (
-    <div className="exam-bottom-dock" role="navigation" aria-label="Navigasi Utama">
+    <div
+      className={`exam-bottom-dock ${hiddenByKeyboard ? 'is-hidden-keyboard' : ''}`}
+      role="navigation"
+      aria-label="Navigasi Utama"
+      aria-hidden={hiddenByKeyboard}
+    >
       <div
         className={`exam-nav-pill exam-tab-pill exam-center-bar ${
           isLiquid
-            ? 'lg-ios-glass exam-bottom-nav glass-clear-panel'
+            ? 'lg-ios-glass exam-bottom-nav exam-bottom-nav-pill glass-clear-panel'
             : 'app-surface-elevated'
         }`}
         style={{ '--active-tab-idx': activeIndex } as React.CSSProperties}
@@ -76,6 +77,7 @@ export const FixedBottomNav: React.FC<FixedBottomNavProps> = ({
             <button
               key={tab.key}
               type="button"
+              tabIndex={hiddenByKeyboard ? -1 : 0}
               onClick={() => onSelectTab(tab.key)}
               aria-current={isActive ? 'page' : undefined}
               className={`exam-nav-btn ${isActive ? 'is-active' : ''}`}
@@ -92,10 +94,11 @@ export const FixedBottomNav: React.FC<FixedBottomNavProps> = ({
 
       <button
         type="button"
+        tabIndex={hiddenByKeyboard ? -1 : 0}
         onClick={onOpenQr}
         className={`exam-qr-separate-btn ${
           isLiquid
-            ? 'lg-ios-glass exam-qr-btn glass-clear-panel'
+            ? 'lg-ios-glass exam-qr-btn exam-qr-separate-pill glass-clear-panel'
             : 'app-surface-elevated app-btn-secondary'
         }`}
         aria-label={labels?.scanQrAria ?? 'Scan QR Soal Ujian'}

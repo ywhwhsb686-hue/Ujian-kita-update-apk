@@ -19,6 +19,7 @@ import { QrScannerModal } from './components/QrScannerModal';
 import { SettingsView } from './components/SettingsView';
 import { TopStatusBar } from './components/TopStatusBar';
 import { useBidirectionalScrollFade } from './hooks/useBidirectionalScrollFade';
+import { useBottomBarKeyboardSync } from './hooks/useBottomBarKeyboardSync';
 import { TRANSLATIONS } from './i18n/translations';
 import { examAlarmAudio } from './services/alarmAudio';
 import {
@@ -88,17 +89,14 @@ export default function App() {
       statusBarOrScreenExitAttempts: 0,
     };
   });
-  const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
+  const { hideForKeyboard: isKeyboardOpen } = useBottomBarKeyboardSync(
+    Boolean(activeSession)
+  );
 
   const [sessionAlert, setSessionAlert] = useState<{
     type: 'warning' | 'success';
     text: string;
   } | null>(null);
-
-  const baselineViewportRef = useRef({
-    width: typeof window !== 'undefined' ? window.innerWidth : 390,
-    height: typeof window !== 'undefined' ? window.innerHeight : 844,
-  });
 
   const lenisRef = useRef<Lenis | null>(null);
 
@@ -201,87 +199,6 @@ export default function App() {
     }
   }, [isQrOpen, pendingExamPayload]);
 
-  // Deteksi instan saat input/textarea aktif atau keyboard virtual membuka sehingga bar bawah langsung sembunyi
-  useEffect(() => {
-    if (activeSession) {
-      setIsKeyboardOpen(false);
-      return;
-    }
-
-    const isEditableElement = (el: Element | null): boolean => {
-      if (!el || !(el instanceof HTMLElement)) return false;
-      return (
-        el.tagName === 'INPUT' ||
-        el.tagName === 'TEXTAREA' ||
-        el.tagName === 'SELECT' ||
-        el.isContentEditable
-      );
-    };
-
-    let blurTimerId: number | null = null;
-
-    const syncKeyboardState = () => {
-      const isMobile = window.innerWidth < 768;
-      if (!isMobile) {
-        setIsKeyboardOpen(false);
-        return;
-      }
-
-      const activeEditable = isEditableElement(document.activeElement);
-      const currentHeight = window.visualViewport?.height ?? window.innerHeight;
-
-      if (Math.abs(window.innerWidth - baselineViewportRef.current.width) > 40) {
-        baselineViewportRef.current = {
-          width: window.innerWidth,
-          height: currentHeight,
-        };
-      } else if (!activeEditable && currentHeight > baselineViewportRef.current.height) {
-        baselineViewportRef.current.height = currentHeight;
-      }
-
-      const viewportShrunk = currentHeight < baselineViewportRef.current.height * 0.84;
-      setIsKeyboardOpen(activeEditable || viewportShrunk);
-    };
-
-    const onFocusIn = (e: FocusEvent) => {
-      if (blurTimerId !== null) {
-        window.clearTimeout(blurTimerId);
-        blurTimerId = null;
-      }
-      if (window.innerWidth < 768 && isEditableElement(e.target as Element | null)) {
-        setIsKeyboardOpen(true);
-      }
-    };
-
-    const onFocusOut = () => {
-      if (blurTimerId !== null) {
-        window.clearTimeout(blurTimerId);
-      }
-      blurTimerId = window.setTimeout(() => {
-        blurTimerId = null;
-        syncKeyboardState();
-      }, 100);
-    };
-
-    syncKeyboardState();
-
-    const vv = window.visualViewport;
-    vv?.addEventListener('resize', syncKeyboardState);
-    window.addEventListener('resize', syncKeyboardState);
-    document.addEventListener('focusin', onFocusIn, true);
-    document.addEventListener('focusout', onFocusOut, true);
-
-    return () => {
-      if (blurTimerId !== null) {
-        window.clearTimeout(blurTimerId);
-      }
-      vv?.removeEventListener('resize', syncKeyboardState);
-      window.removeEventListener('resize', syncKeyboardState);
-      document.removeEventListener('focusin', onFocusIn, true);
-      document.removeEventListener('focusout', onFocusOut, true);
-    };
-  }, [activeSession, activeTab]);
-
   useEffect(() => {
     if (activeSession || shouldReduceMotion || isLowSpecDevice) return;
     const timer = window.setTimeout(() => {
@@ -337,7 +254,6 @@ export default function App() {
     (payload: { sessionTitle: string; targetUrl: string; startedAtMs?: number }) => {
       examAlarmAudio.stopAlarm();
       setSessionAlert(null);
-      setIsKeyboardOpen(false);
       window.getSelection()?.removeAllRanges();
       const stored = startActiveExamSession(payload.targetUrl, payload.sessionTitle);
       setActiveSession({
@@ -355,7 +271,9 @@ export default function App() {
   const handleRequestExamConsent = useCallback(
     (payload: { sessionTitle: string; targetUrl: string }) => {
       setSessionAlert(null);
-      setIsKeyboardOpen(false);
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
       urlInputRef.current = payload.targetUrl;
       saveDraftExamUrl(payload.targetUrl);
       setAccessibilityWebNotice(null);

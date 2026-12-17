@@ -159,20 +159,72 @@
   z-index: 2;
 }
 
-/* Penyesuaian ringan untuk HP spek rendah agar tetap smooth */
+/* Penyesuaian ringan untuk HP spek rendah agar tetap smooth tanpa mengorbankan blur bar bawah */
 .low-spec-mode :is(
   .lg-ios-glass,
   .exam-top-bar,
-  .exam-bottom-nav,
-  .exam-qr-btn,
   .glass-clear,
   .glass-clear-panel,
-  .exam-nav-pill,
-  .v119-nav-pill,
-  .exam-qr-separate-btn
+  .v119-nav-pill
 ) {
-  backdrop-filter: blur(12px) saturate(135%) !important;
-  -webkit-backdrop-filter: blur(12px) saturate(135%) !important;
+  backdrop-filter: blur(14px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(145%) !important;
+}
+
+/* ==========================================================================
+   BAR NAVIGASI BAWAH: SELALU KEMBALI SETELAH KEYBOARD + BLUR KACA MOBILE TEGAS
+   ========================================================================== */
+.exam-bottom-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
+  will-change: transform, opacity;
+}
+
+.exam-bottom-dock.is-hidden-keyboard,
+.exam-bottom-dock.is-hidden-keyboard * {
+  pointer-events: none !important;
+}
+
+.exam-bottom-dock.is-hidden-keyboard {
+  transform: translate3d(0, 120%, 0);
+  opacity: 0;
+}
+
+/* Samakan efek Liquid Glass di mobile view agar ngeblur tegas & berasa kaca (tidak cuma transparan) */
+.exam-bottom-nav-pill,
+.exam-qr-separate-pill,
+.low-spec-mode .exam-bottom-nav-pill,
+.low-spec-mode .exam-qr-separate-pill {
+  backdrop-filter: blur(28px) saturate(185%) contrast(108%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(185%) contrast(108%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  box-shadow:
+    inset 0 1px 0.8px rgba(255, 255, 255, 0.32),
+    0 12px 28px rgba(0, 0, 0, 0.35) !important;
+}
+
+:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"], .dark, .theme-malam):is([data-ui-style], :root)
+  :is(.exam-bottom-nav-pill, .exam-qr-separate-pill),
+:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"], .dark, .theme-malam)
+  :is(.exam-bottom-nav-pill, .exam-qr-separate-pill) {
+  background-color: rgba(24, 30, 27, 0.72) !important;
+  border-color: rgba(255, 255, 255, 0.20) !important;
+}
+
+:is([data-lighting="siang"], [data-day-period="siang"], [data-mode="siang"], .light, .theme-siang):is([data-ui-style], :root)
+  :is(.exam-bottom-nav-pill, .exam-qr-separate-pill),
+:is([data-lighting="siang"], [data-day-period="siang"], [data-mode="siang"], .light, .theme-siang)
+  :is(.exam-bottom-nav-pill, .exam-qr-separate-pill) {
+  background-color: rgba(246, 248, 246, 0.76) !important;
+  border-color: rgba(255, 255, 255, 0.78) !important;
+  box-shadow:
+    inset 0 1px 0.8px rgba(255, 255, 255, 0.92),
+    0 12px 28px rgba(15, 23, 42, 0.14) !important;
 }
 
 /* Animasi fade-in saat scroll ke bawah & fade-out saat scroll ke atas */
@@ -195,6 +247,9 @@
     transform: none !important;
     transition: none !important;
     will-change: auto;
+  }
+  .exam-bottom-dock {
+    transition: none !important;
   }
 }
 
