@@ -162,7 +162,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: shouldReduceMotion ? 0 : 0.16 }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1e2422]/45 backdrop-blur-sm"
+          className="exam-modal-backdrop"
           role="dialog"
           aria-modal="true"
           aria-labelledby="qr-modal-title"
@@ -172,7 +172,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 6 }}
             transition={{ duration: shouldReduceMotion ? 0 : 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="app-surface-elevated w-full max-w-lg p-6 text-[var(--text-primary)]"
+            className="exam-consent-dialog !max-w-lg p-6"
           >
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-3">

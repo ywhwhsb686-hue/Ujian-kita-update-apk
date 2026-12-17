@@ -40,6 +40,7 @@ import {
   readBatteryStatus,
 } from '../services/androidBridge';
 import { APP_VERSION, DEVELOPER_PROFILE } from '../services/storage';
+import { PageWatermark } from './PageWatermark';
 import { ScrollReveal } from './ScrollReveal';
 import {
   AppLanguage,
@@ -461,6 +462,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               );
             })}
           </nav>
+
+          <PageWatermark />
         </div>
 
         <div

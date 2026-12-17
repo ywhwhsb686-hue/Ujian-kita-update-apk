@@ -15,10 +15,10 @@ import { FixedBottomNav, MainTabKey } from './components/FixedBottomNav';
 import { HistoryView } from './components/HistoryView';
 import { HomePortalView } from './components/HomePortalView';
 import { LiquidRefractionDefs } from './components/LiquidRefractionDefs';
-import { PageWatermark } from './components/PageWatermark';
 import { QrScannerModal } from './components/QrScannerModal';
 import { SettingsView } from './components/SettingsView';
 import { TopStatusBar } from './components/TopStatusBar';
+import { useBidirectionalScrollFade } from './hooks/useBidirectionalScrollFade';
 import { TRANSLATIONS } from './i18n/translations';
 import { examAlarmAudio } from './services/alarmAudio';
 import {
@@ -46,6 +46,7 @@ import {
   clearCompletedExamSession,
   getActiveExamSession,
   getDraftExamUrl,
+  persistActiveExamSession,
   saveDraftExamUrl,
   startActiveExamSession,
 } from './utils/examSessionStore';
@@ -138,6 +139,19 @@ export default function App() {
     settings.toneTemperature,
     settings.uiStyle,
   ]);
+
+  // Animasi gulir dua arah: fade-in saat scroll ke bawah, fade-out pelan saat scroll ke atas
+  useBidirectionalScrollFade([activeTab, Boolean(activeSession)]);
+
+  // Pastikan sesi ujian yang sedang berjalan selalu tersimpan cadangannya di storage
+  useEffect(() => {
+    if (!activeSession?.targetUrl) return;
+    persistActiveExamSession({
+      url: activeSession.targetUrl,
+      examName: activeSession.sessionTitle,
+      startedAt: activeSession.startedAtMs,
+    });
+  }, [activeSession]);
 
   // Lenis Smooth Scroll tersinkronisasi dengan GSAP ScrollTrigger saat di luar sesi ujian
   useEffect(() => {
@@ -420,7 +434,6 @@ export default function App() {
       }
 
       if (isUrlSessionCompleted(check.normalizedUrl)) {
-        clearCompletedExamSession();
         handleChangeUrlInput('');
         setSessionAlert({
           type: 'warning',
@@ -584,7 +597,7 @@ export default function App() {
                 data-active-index={activeTabIndex}
                 className={`app-surface v119-nav-pill exam-center-bar exam-tab-pill ${
                   settings.uiStyle === 'liquid_glass'
-                    ? 'glass-clear-panel !rounded-full'
+                    ? 'lg-ios-glass glass-clear-panel !rounded-full'
                     : ''
                 } gap-1 p-1.5`}
               >
@@ -626,7 +639,7 @@ export default function App() {
                 title={t.scanShortcutLabel}
                 className={`app-surface btn-press min-h-[48px] px-4 ${
                   settings.uiStyle === 'liquid_glass'
-                    ? 'glass-clear-panel !rounded-full'
+                    ? 'lg-ios-glass exam-qr-btn glass-clear-panel !rounded-full'
                     : 'rounded-xl'
                 } text-xs font-semibold text-[var(--accent-primary)] flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer`}
               >
@@ -714,8 +727,6 @@ export default function App() {
                 />
               </section>
             </div>
-
-            <PageWatermark />
           </main>
 
           {/* Bar Navigasi Bawah Tetap (Glider langsung ikuti tab aktif & sembunyi saat keyboard muncul) + Pintasan Scan QR Terpisah */}

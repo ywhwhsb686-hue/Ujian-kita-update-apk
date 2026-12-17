@@ -1,0 +1,178 @@
+/* ==========================================================================
+   v1.1.11: POP-UP KONFIRMASI & PERSETUJUAN UJIAN
+   Mode Malam = Gelap Pekat, Mode Siang = Terang Bersih, Teks Tajam + Liquid Glass
+   ========================================================================== */
+
+/* Backdrop gelap/terang di belakang pop-up yang memburamkan konten latar belakang */
+.exam-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  transition: background-color 220ms ease;
+}
+
+:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"], .dark, .theme-malam)
+  .exam-modal-backdrop {
+  background-color: rgba(6, 9, 8, 0.76);
+}
+
+:is([data-lighting="siang"], [data-day-period="siang"], [data-mode="siang"], .light, .theme-siang)
+  .exam-modal-backdrop {
+  background-color: rgba(235, 240, 236, 0.68);
+}
+
+/* Permukaan pop-up: Liquid Glass dengan efek pembiasan/kilau kaca, teks di dalamnya WAJIB tajam */
+.exam-consent-dialog {
+  position: relative;
+  width: 100%;
+  max-width: 430px;
+  max-height: min(90dvh, 720px);
+  overflow-y: auto;
+  border-radius: 28px;
+  padding: 20px;
+  backdrop-filter: blur(28px) saturate(185%) contrast(108%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%) contrast(108%);
+  filter: none;
+  isolation: isolate;
+}
+
+.exam-consent-dialog > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* MODE MALAM = GELAP JELAS (bukan abu-abu pucat keputihan) */
+:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"], .dark, .theme-malam)
+  .exam-consent-dialog {
+  background-color: rgba(15, 20, 18, 0.92) !important;
+  color: #f1f6f3 !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.22),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.06),
+    0 22px 48px rgba(0, 0, 0, 0.68) !important;
+}
+
+/* MODE SIANG = TERANG BERSIH */
+:is([data-lighting="siang"], [data-day-period="siang"], [data-mode="siang"], .light, .theme-siang)
+  .exam-consent-dialog {
+  background-color: rgba(252, 253, 251, 0.92) !important;
+  color: #131c17 !important;
+  border: 1px solid rgba(19, 28, 23, 0.14) !important;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.88),
+    0 20px 44px rgba(15, 23, 19, 0.18) !important;
+}
+
+/* Efek pembiasan / kilau air halus di tepi atas & sudut dialog */
+.exam-consent-dialog::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+}
+
+:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"], .dark, .theme-malam)
+  .exam-consent-dialog::before {
+  background:
+    radial-gradient(120% 70% at 15% 0%, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 35%);
+}
+
+:is([data-lighting="siang"], [data-day-period="siang"], [data-mode="siang"], .light, .theme-siang)
+  .exam-consent-dialog::before {
+  background:
+    radial-gradient(120% 70% at 15% 0%, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0) 35%);
+}
+
+/* Kontras teks di dalam pop-up agar selalu terbaca tajam */
+:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"], .dark, .theme-malam)
+  .exam-consent-dialog :is(h2, h3, strong) {
+  color: #f5f8f6;
+}
+
+:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"], .dark, .theme-malam)
+  .exam-consent-dialog :is(p, span) {
+  color: rgba(232, 240, 235, 0.88);
+}
+
+:is([data-lighting="siang"], [data-day-period="siang"], [data-mode="siang"], .light, .theme-siang)
+  .exam-consent-dialog :is(h2, h3, strong) {
+  color: #121b16;
+}
+
+:is([data-lighting="siang"], [data-day-period="siang"], [data-mode="siang"], .light, .theme-siang)
+  .exam-consent-dialog :is(p, span) {
+  color: rgba(24, 35, 29, 0.84);
+}
+
+/* Kotak opsi persetujuan & tombol sekunder di dalam pop-up */
+.exam-consent-option {
+  border-radius: 16px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"], .dark, .theme-malam)
+  .exam-consent-option {
+  background-color: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+:is([data-lighting="siang"], [data-day-period="siang"], [data-mode="siang"], .light, .theme-siang)
+  .exam-consent-option {
+  background-color: rgba(255, 255, 255, 0.72);
+  border-color: rgba(19, 28, 23, 0.10);
+}
+
+.exam-consent-option.is-checked {
+  background-color: var(--accent-soft-tint) !important;
+  border-color: var(--accent-primary) !important;
+}
+
+:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"], .dark, .theme-malam)
+  .exam-consent-dialog .exam-modal-secondary-btn {
+  background-color: rgba(34, 44, 40, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #f1f6f3;
+}
+
+:is([data-lighting="siang"], [data-day-period="siang"], [data-mode="siang"], .light, .theme-siang)
+  .exam-consent-dialog .exam-modal-secondary-btn {
+  background-color: rgba(242, 246, 243, 0.95);
+  border: 1px solid rgba(19, 28, 23, 0.14);
+  color: #131c17;
+}
+
+.exam-consent-dialog .exam-modal-disabled-btn {
+  border: 1px solid rgba(148, 163, 184, 0.24);
+}
+
+:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"], .dark, .theme-malam)
+  .exam-consent-dialog .exam-modal-disabled-btn {
+  background-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: rgba(232, 240, 235, 0.56);
+}
+
+:is([data-lighting="siang"], [data-day-period="siang"], [data-mode="siang"], .light, .theme-siang)
+  .exam-consent-dialog .exam-modal-disabled-btn {
+  background-color: rgba(19, 28, 23, 0.07);
+  border-color: rgba(19, 28, 23, 0.12);
+  color: rgba(24, 35, 29, 0.50);
+}
+
+.low-spec-mode .exam-modal-backdrop,
+.low-spec-mode .exam-consent-dialog {
+  backdrop-filter: blur(12px) saturate(135%);
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
+}

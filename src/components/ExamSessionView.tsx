@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { AlertTriangle, CheckCircle2, Lock, ShieldAlert } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Lock, RefreshCw, ShieldAlert, WifiOff } from 'lucide-react';
 import { AppStrings } from '../i18n/translations';
 import { examAlarmAudio } from '../services/alarmAudio';
 import {
@@ -10,6 +10,7 @@ import {
   exitProtectedExamScreen,
   isNativeBridgeAvailable,
   openNativeExamWebView,
+  reloadNativeExamWebView,
   setNativeExamWebViewVisible,
 } from '../services/androidBridge';
 import {
@@ -33,6 +34,7 @@ import {
   HARD_EXIT_ALARM_DURATION_MS,
   LIGHT_EXIT_ALARM_THRESHOLD,
 } from '../utils/examSessionRules';
+import { persistActiveExamSession } from '../utils/examSessionStore';
 import { TopStatusBar } from './TopStatusBar';
 
 interface ExamSessionViewProps {
@@ -83,6 +85,11 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
   const [isPanicLocked, setIsPanicLocked] = useState(false);
   const [isFloatingBlocked, setIsFloatingBlocked] = useState(false);
   const [usingNativeWebView, setUsingNativeWebView] = useState(false);
+  const [isNetworkOnline, setIsNetworkOnline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
+  const [networkIssueVisible, setNetworkIssueVisible] = useState(false);
+  const [iframeReloadKey, setIframeReloadKey] = useState(0);
   const examContainerRef = useRef<HTMLElement | null>(null);
   const examEnteredAtRef = useRef<number>(Date.now());
 
@@ -390,6 +397,7 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
   }, []);
 
   const handleIframeLoad = useCallback((e: React.SyntheticEvent<HTMLIFrameElement>) => {
+    setNetworkIssueVisible(false);
     try {
       const doc = e.currentTarget.contentDocument;
       if (!doc) return;
@@ -407,6 +415,21 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
       // Konten lintas-domain dikelola penuh oleh pembungkus luar & WebView native Android.
     }
   }, []);
+
+  const handleReloadExamPage = useCallback(() => {
+    if (!sessionStateRef.current.examUrl) return;
+    persistActiveExamSession({
+      url: sessionStateRef.current.examUrl,
+      examName: sessionStateRef.current.subjectTitle,
+      startedAt: session.startedAtMs,
+    });
+    setNetworkIssueVisible(false);
+    if (usingNativeWebViewRef.current) {
+      reloadNativeExamWebView();
+    } else {
+      setIframeReloadKey((prev) => prev + 1);
+    }
+  }, [session.startedAtMs]);
 
   // Layar penuh otomatis & sinkronisasi WebView native selama sesi ujian berlangsung
   useEffect(() => {
@@ -476,17 +499,37 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
     };
   }, [session.startedAtMs, session.targetUrl]);
 
+  // Pantau status jaringan selama ujian tanpa pernah menghapus link soal atau sesi aktif
+  useEffect(() => {
+    const onOnline = () => {
+      setIsNetworkOnline(true);
+      setNetworkIssueVisible(false);
+    };
+    const onOffline = () => {
+      setIsNetworkOnline(false);
+      setNetworkIssueVisible(true);
+    };
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
+
   // Sembunyikan overlay native hanya saat dialog konfirmasi / kunci layar / blokir penuh tampil
   useEffect(() => {
     if (!usingNativeWebView) return;
     const anyModalOpen =
       showExitConfirm ||
       isPanicLocked ||
-      isFloatingBlocked;
+      isFloatingBlocked ||
+      networkIssueVisible;
     setNativeExamWebViewVisible(!anyModalOpen);
   }, [
     isFloatingBlocked,
     isPanicLocked,
+    networkIssueVisible,
     showExitConfirm,
     usingNativeWebView,
   ]);
@@ -805,10 +848,11 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
         {/* Iframe soal selalu dipertahankan agar tidak reload saat overlay peringatan muncul */}
         {sessionState.examUrl && !usingNativeWebView && (
           <iframe
-            key={session.id}
+            key={`${session.id}_${iframeReloadKey}`}
             src={sessionState.examUrl}
             title={sessionState.subjectTitle}
             onLoad={handleIframeLoad}
+            onError={() => setNetworkIssueVisible(true)}
             draggable={false}
             aria-hidden={isFloatingBlocked || isPanicLocked}
             className={`exam-no-select w-full h-full border-0 bg-white ${
@@ -818,6 +862,52 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
             allow="fullscreen"
           />
         )}
+
+        {/* Pemberitahuan gangguan jaringan tanpa menghapus tautan soal yang sedang berjalan */}
+        <AnimatePresence>
+          {(networkIssueVisible || !isNetworkOnline) && !isFloatingBlocked && !isPanicLocked && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.16 }}
+              className="exam-modal-backdrop"
+              role="alertdialog"
+              aria-modal="true"
+            >
+              <div className="exam-consent-dialog !max-w-sm text-center space-y-4">
+                <div className="w-11 h-11 rounded-2xl bg-[var(--warning-bg)] text-[var(--warning-text)] flex items-center justify-center mx-auto">
+                  <WifiOff className="w-5 h-5" />
+                </div>
+                <div className="space-y-1.5">
+                  <h2 className="theme-heading text-base font-bold">
+                    {t.examNetworkErrorTitle}
+                  </h2>
+                  <p className="text-xs leading-relaxed">
+                    {t.examNetworkErrorDesc}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setNetworkIssueVisible(false)}
+                    className="exam-modal-secondary-btn btn-press flex-1 min-h-[42px] px-3 rounded-xl text-xs font-semibold cursor-pointer"
+                  >
+                    {t.closeBtn}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleReloadExamPage}
+                    className="app-btn-primary v1110-btn-tone tone-target-btn btn-press flex-1 min-h-[42px] px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+                    <span>{t.reloadExamBtn}</span>
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {usingNativeWebView && !isFloatingBlocked && (
           <div
@@ -834,7 +924,7 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: shouldReduceMotion ? 0 : 0.16 }}
-              className="absolute inset-0 z-30 flex items-center justify-center p-4 bg-[#14191d]/45 backdrop-blur-sm"
+              className="exam-modal-backdrop"
               role="dialog"
               aria-modal="true"
             >
@@ -843,7 +933,7 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95, y: 4 }}
                 transition={{ duration: shouldReduceMotion ? 0 : 0.18, ease: [0.16, 1, 0.3, 1] }}
-                className="app-surface-elevated w-full max-w-sm p-6 text-center text-[var(--text-primary)]"
+                className="exam-consent-dialog !max-w-sm p-6 text-center"
               >
                 <div className="w-11 h-11 rounded-2xl bg-[var(--warning-bg)] text-[var(--warning-text)] flex items-center justify-center mx-auto mb-3">
                   <AlertTriangle className="w-5 h-5" />
@@ -922,7 +1012,7 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: shouldReduceMotion ? 0 : 0.15 }}
-              className="absolute inset-0 z-50 flex items-center justify-center p-4 bg-[#14191d]/55 backdrop-blur-sm"
+              className="exam-modal-backdrop"
               role="dialog"
               aria-modal="true"
             >
@@ -931,16 +1021,16 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 4 }}
                 transition={{ duration: shouldReduceMotion ? 0 : 0.16, ease: [0.16, 1, 0.3, 1] }}
-                className="app-surface-elevated w-full max-w-sm p-6 text-center text-[var(--text-primary)] space-y-4"
+                className="exam-consent-dialog !max-w-sm p-6 text-center space-y-4"
               >
                 <div className="w-11 h-11 rounded-2xl bg-[var(--accent-soft-tint)] border border-[var(--accent-soft-border)] text-[var(--accent-primary)] flex items-center justify-center mx-auto">
                   <CheckCircle2 className="w-5 h-5" />
                 </div>
                 <div className="space-y-1.5">
-                  <h2 className="theme-heading text-base font-bold text-[var(--text-primary)]">
+                  <h2 className="theme-heading text-base font-bold">
                     {t.exitConfirmTitle}
                   </h2>
-                  <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                  <p className="text-xs leading-relaxed">
                     {t.exitConfirmDesc}
                   </p>
                 </div>
@@ -948,7 +1038,7 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowExitConfirm(false)}
-                    className="app-btn-secondary btn-press flex-1 min-h-[42px] px-3 rounded-xl text-xs font-semibold cursor-pointer"
+                    className="exam-modal-secondary-btn btn-press flex-1 min-h-[42px] px-3 rounded-xl text-xs font-semibold cursor-pointer"
                   >
                     {t.continueExamBtn}
                   </button>
@@ -958,7 +1048,7 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
                       setShowExitConfirm(false);
                       handleCompleteExam();
                     }}
-                    className="app-btn-primary btn-press flex-1 min-h-[42px] px-3 rounded-xl text-xs font-semibold cursor-pointer"
+                    className="app-btn-primary v1110-btn-tone tone-target-btn btn-press flex-1 min-h-[42px] px-3 rounded-xl text-xs font-semibold cursor-pointer"
                   >
                     {t.exitConfirmBtn}
                   </button>

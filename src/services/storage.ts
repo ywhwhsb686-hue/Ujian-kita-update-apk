@@ -15,14 +15,14 @@ import {
   saveAppSettings,
 } from '../utils/examMasterFix';
 
-const SETTINGS_KEY = 'exambrowser_settings_v1_1_10';
+const SETTINGS_KEY = 'exambrowser_settings_v1_1_11';
 const DAY_PERIOD_KEY = 'exambrowser_day_period_v1';
 const UI_STYLE_KEY = 'exambrowser_ui_style_v1';
 const COLOR_PALETTE_KEY = 'exambrowser_accent_v1';
 const TONE_TEMP_KEY = 'exambrowser_tone_temp_v1';
 const TONE_BALANCE_KEY = 'exambrowser_tone_balance_v1';
 const LEGACY_SETTINGS_KEYS = [
-  'exambrowser_settings_v1_1_11',
+  'exambrowser_settings_v1_1_10',
   'exambrowser_settings_v1_1_9',
   'exambrowser_settings_v1_1_8',
   'exambrowser_settings_v1_1_6',
@@ -35,7 +35,7 @@ const HISTORY_KEY = 'exambrowser_history_v1';
 const HISTORY_LOCK_KEY = 'exambrowser_history_lock_ts_v1';
 const COMPLETED_SESSION_HASHES_KEY = 'exambrowser_completed_hashes_v1';
 
-export const APP_VERSION = '1.1.10';
+export const APP_VERSION = '1.1.11';
 export const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
 export const DEVELOPER_PROFILE = {

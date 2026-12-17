@@ -1,0 +1,205 @@
+/* ==========================================================================
+   v1.1.11: LIQUID GLASS BLUR + EFEK AIR NYATA & SCROLL FADE DUA ARAH
+   (Tanpa mengubah jenis font, tanpa neon AI slop, tanpa border berlebihan)
+   ========================================================================== */
+
+/* Lapisan dasar Liquid Glass (Backdrop Blur + Saturasi + Pantulan Air Halus) */
+.lg-ios-glass,
+.exam-top-bar,
+.exam-bottom-nav,
+.exam-qr-btn,
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .glass-clear,
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .glass-clear-panel,
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .exam-nav-pill,
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .v119-nav-pill,
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .exam-qr-separate-btn {
+  position: relative;
+  backdrop-filter: blur(26px) saturate(180%) contrast(106%) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(180%) contrast(106%) !important;
+}
+
+.exam-top-bar,
+.app-top-status-bar.exam-top-bar {
+  position: sticky;
+  top: 0;
+}
+
+/* Mode Malam: Kaca gelap ber-blur lembut agar teks di bawah tidak tembus tajam */
+:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"])
+  :is(
+    .lg-ios-glass,
+    .exam-bottom-nav,
+    .exam-qr-btn
+  ),
+:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"]):is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"])
+  :is(
+    .glass-clear,
+    .glass-clear-panel,
+    .app-surface.glass-clear-panel,
+    .exam-nav-pill,
+    .v119-nav-pill,
+    .exam-qr-separate-btn
+  ) {
+  background-color: rgba(20, 26, 23, 0.72) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.08),
+    0 12px 30px rgba(0, 0, 0, 0.28) !important;
+}
+
+:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"])
+  :is(.app-top-status-bar, .v1110-top-bar, .exam-top-bar, header.top-bar) {
+  background-color: rgba(16, 21, 19, 0.80) !important;
+  backdrop-filter: blur(26px) saturate(180%) contrast(106%) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(180%) contrast(106%) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow:
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+    0 8px 24px rgba(0, 0, 0, 0.24) !important;
+}
+
+/* Mode Siang: Kaca air terang bersih ber-blur tinggi agar isi belakang terblur halus */
+:is([data-lighting="siang"], [data-day-period="siang"], [data-mode="siang"])
+  :is(
+    .lg-ios-glass,
+    .exam-bottom-nav,
+    .exam-qr-btn
+  ),
+:is([data-lighting="siang"], [data-day-period="siang"], [data-mode="siang"]):is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"])
+  :is(
+    .glass-clear,
+    .glass-clear-panel,
+    .app-surface.glass-clear-panel,
+    .exam-nav-pill,
+    .v119-nav-pill,
+    .exam-qr-separate-btn
+  ) {
+  background-color: rgba(255, 255, 255, 0.68) !important;
+  border: 1px solid rgba(255, 255, 255, 0.78) !important;
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.36),
+    0 12px 28px rgba(15, 23, 42, 0.11) !important;
+}
+
+:is([data-lighting="siang"], [data-day-period="siang"], [data-mode="siang"])
+  :is(.app-top-status-bar, .v1110-top-bar, .exam-top-bar, header.top-bar) {
+  background-color: rgba(244, 246, 243, 0.78) !important;
+  backdrop-filter: blur(26px) saturate(180%) contrast(106%) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(180%) contrast(106%) !important;
+  border-bottom: 1px solid rgba(23, 32, 27, 0.10) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.80),
+    0 8px 24px rgba(15, 23, 42, 0.08) !important;
+}
+
+/* Lapisan pantulan air halus di bagian atas permukaan kaca */
+.lg-ios-glass::before,
+.exam-bottom-nav::before,
+.exam-qr-btn::before,
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .glass-clear::before,
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .glass-clear-panel::before,
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .exam-nav-pill::before,
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .v119-nav-pill::before,
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .exam-qr-separate-btn::before {
+  display: block !important;
+  content: "" !important;
+  position: absolute;
+  inset: 0;
+  height: auto;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 1 !important;
+}
+
+:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"])
+  :is(
+    .lg-ios-glass,
+    .exam-bottom-nav,
+    .exam-qr-btn,
+    .glass-clear,
+    .glass-clear-panel,
+    .exam-nav-pill,
+    .v119-nav-pill,
+    .exam-qr-separate-btn
+  )::before {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.03) 45%,
+    rgba(255, 255, 255, 0) 100%
+  ) !important;
+}
+
+:is([data-lighting="siang"], [data-day-period="siang"], [data-mode="siang"])
+  :is(
+    .lg-ios-glass,
+    .exam-bottom-nav,
+    .exam-qr-btn,
+    .glass-clear,
+    .glass-clear-panel,
+    .exam-nav-pill,
+    .v119-nav-pill,
+    .exam-qr-separate-btn
+  )::before {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.44) 0%,
+    rgba(255, 255, 255, 0.10) 45%,
+    rgba(255, 255, 255, 0) 100%
+  ) !important;
+}
+
+.lg-ios-glass > *:not(.exam-nav-glider):not(.v119-nav-glider):not(.liquid-thumb):not([data-glass-layer="bg"]),
+.exam-bottom-nav > *:not(.exam-nav-glider):not(.v119-nav-glider):not(.liquid-thumb):not([data-glass-layer="bg"]),
+.exam-qr-btn > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* Penyesuaian ringan untuk HP spek rendah agar tetap smooth */
+.low-spec-mode :is(
+  .lg-ios-glass,
+  .exam-top-bar,
+  .exam-bottom-nav,
+  .exam-qr-btn,
+  .glass-clear,
+  .glass-clear-panel,
+  .exam-nav-pill,
+  .v119-nav-pill,
+  .exam-qr-separate-btn
+) {
+  backdrop-filter: blur(12px) saturate(135%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(135%) !important;
+}
+
+/* Animasi fade-in saat scroll ke bawah & fade-out saat scroll ke atas */
+.scroll-fade-item {
+  opacity: var(--scroll-fade, 1);
+  transform: translate3d(0, calc((1 - var(--scroll-fade, 1)) * 18px), 0);
+  transition: opacity 220ms linear, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.tab-view:not(.is-active) .scroll-fade-item,
+.subpage-drawer:not(.is-open) .scroll-fade-item,
+.main-underlay-shifted .scroll-fade-item {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-fade-item {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    will-change: auto;
+  }
+}
+
+/* Hindari border kotak/neon berlebihan */
+.clean-section-divider {
+  border: 0;
+  border-bottom: 1px solid var(--divider-subtle, rgba(148, 163, 184, 0.16));
+}

@@ -83,6 +83,8 @@ export interface AppStrings {
   continueExamBtn: string;
   reloadExamBtn: string;
   webIframeFallbackNote: string;
+  examNetworkErrorTitle: string;
+  examNetworkErrorDesc: string;
   // Histori Pengerjaan
   historyTitle: string;
   historySubtitle: string;
@@ -314,6 +316,9 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     reloadExamBtn: 'Muat Ulang Halaman',
     webIframeFallbackNote:
       'Jika halaman ujian tidak tampil di pratinjau web karena pembatasan situs (iframe), halaman akan dimuat penuh di WebView APK Android.',
+    examNetworkErrorTitle: 'Koneksi Jaringan Terputus atau Halaman Bermasalah',
+    examNetworkErrorDesc:
+      'Tautan dan sesi ujian Anda tetap tersimpan aman. Periksa koneksi internet lalu tekan Muat Ulang Halaman.',
     historyTitle: 'Histori Pengerjaan',
     historySubtitle:
       'Catatan jam pengerjaan dan integritas sesi tanpa menyimpan tautan soal.',
@@ -551,6 +556,9 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     reloadExamBtn: 'Reload Page',
     webIframeFallbackNote:
       'If the exam site restricts iframe embedding in web preview, it loads directly inside the Android APK WebView.',
+    examNetworkErrorTitle: 'Network Connection Lost or Page Failed to Load',
+    examNetworkErrorDesc:
+      'Your exam link and session remain safely preserved. Check your internet connection and tap Reload Page.',
     historyTitle: 'Histori Pengerjaan',
     historySubtitle:
       'Session timestamps and integrity summary stored without any exam URLs.',

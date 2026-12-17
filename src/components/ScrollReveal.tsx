@@ -31,7 +31,7 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
       ref={ref}
       className={`anim-one-by-one ${isShown ? 'is-shown' : ''} ${className}`.trim()}
     >
-      {children}
+      <div className="scroll-fade-item">{children}</div>
     </div>
   );
 };

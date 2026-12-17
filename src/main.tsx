@@ -14,6 +14,8 @@ import './styles/v1110AntiSlopLayout.css';
 import './styles/v1110LiquidAndScroll.css';
 import './styles/v1110CleanGlass.css';
 import './styles/v1110-topbar-and-stagger.css';
+import './styles/v1111-liquid-scroll.css';
+import './styles/v1111-exam-consent-modal.css';
 
 createRoot(document.getElementById('root')!).render(
   <AppErrorBoundary>

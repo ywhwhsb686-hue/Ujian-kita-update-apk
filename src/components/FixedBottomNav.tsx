@@ -52,7 +52,7 @@ export const FixedBottomNav: React.FC<FixedBottomNavProps> = ({
       <div
         className={`exam-nav-pill exam-tab-pill exam-center-bar ${
           isLiquid
-            ? 'glass-clear-panel'
+            ? 'lg-ios-glass exam-bottom-nav glass-clear-panel'
             : 'app-surface-elevated'
         }`}
         style={{ '--active-tab-idx': activeIndex } as React.CSSProperties}
@@ -95,7 +95,7 @@ export const FixedBottomNav: React.FC<FixedBottomNavProps> = ({
         onClick={onOpenQr}
         className={`exam-qr-separate-btn ${
           isLiquid
-            ? 'glass-clear-panel'
+            ? 'lg-ios-glass exam-qr-btn glass-clear-panel'
             : 'app-surface-elevated app-btn-secondary'
         }`}
         aria-label={labels?.scanQrAria ?? 'Scan QR Soal Ujian'}
