@@ -44,24 +44,28 @@ export const HomePortalView: React.FC<HomePortalViewProps> = ({
 
   return (
     <div className="max-w-5xl mx-auto pb-8 exam-portal-stack">
-      <header className="exam-hero-block v1110-header-group v1110-anim-enter anim-stagger-1">
-        <p className="exam-hero-greeting">{greetingText}</p>
-        <h1 className="exam-hero-title exam-text-primary">{t.homeHeading}</h1>
-        <p className="exam-hero-subtitle">{t.homeSubtitle}</p>
-      </header>
+      <ScrollReveal staggerIndex={0} lowPerf={lowPerf} active={isActiveTab}>
+        <header className="exam-hero-block v1110-header-group">
+          <p className="exam-hero-greeting">{greetingText}</p>
+          <h1 className="exam-hero-title exam-text-primary">{t.homeHeading}</h1>
+          <p className="exam-hero-subtitle">{t.homeSubtitle}</p>
+        </header>
+      </ScrollReveal>
 
       <div className="exam-portal-grid">
-        <section className="exam-style-accent v1110-anim-enter anim-stagger-2">
-          <ExamStartForm
-            defaultExamName={settings.defaultSessionTitle}
-            urlInput={urlInput}
-            urlRef={urlRef}
-            onChangeUrlInput={onChangeUrlInput}
-            isLiquid={isLiquid}
-            t={t}
-            onStartExam={onStartExam}
-          />
-        </section>
+        <ScrollReveal staggerIndex={1} lowPerf={lowPerf} active={isActiveTab}>
+          <section className="exam-style-accent">
+            <ExamStartForm
+              defaultExamName={settings.defaultSessionTitle}
+              urlInput={urlInput}
+              urlRef={urlRef}
+              onChangeUrlInput={onChangeUrlInput}
+              isLiquid={isLiquid}
+              t={t}
+              onStartExam={onStartExam}
+            />
+          </section>
+        </ScrollReveal>
 
         <ScrollReveal
           staggerIndex={2}
@@ -69,11 +73,7 @@ export const HomePortalView: React.FC<HomePortalViewProps> = ({
           active={isActiveTab}
         >
           <aside>
-            <section
-              className={`exam-qr-aside-panel exam-style-accent ${
-                isLiquid ? 'lg-surface liquid-lens-card liquid-video-glass' : ''
-              } space-y-4`}
-            >
+            <section className="exam-qr-aside-panel anti-slop-open-section exam-style-accent space-y-4">
               <div className="space-y-1.5">
                 <h2 className="theme-heading text-base sm:text-lg font-bold text-[var(--text-primary)]">
                   {t.qrSectionTitle}

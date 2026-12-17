@@ -1,21 +1,21 @@
 /* ==========================================================================
-   v1.1.10: ANIMASI NYATA SAAT PINDAH MENU & SCROLL + LIQUID GLASS ADAPTIF
+   v1.1.11: ANIMASI HALUS SAAT SCROLL & PERPINDAHAN TAB/MENU + LIQUID GLASS ADAPTIF
    ========================================================================== */
 
-@keyframes v1110EnterAnim {
-  0% {
+@keyframes v1110SmoothReveal {
+  from {
     opacity: 0;
-    transform: translate3d(0, 16px, 0) scale(0.985);
+    transform: translate3d(0, 14px, 0);
   }
-  100% {
+  to {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 .v1110-anim-enter,
 .anim-fade-in {
-  animation: v1110EnterAnim 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: v1110SmoothReveal 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
   will-change: transform, opacity;
 }
 
@@ -26,7 +26,7 @@
 .anim-stagger-5 { animation-delay: 220ms; }
 .anim-stagger-6 { animation-delay: 275ms; }
 
-/* Reset animasi saat tab/sub-menu tidak aktif supaya animasi selalu muncul kembali saat dibuka */
+/* Reset animasi saat tab/sub-menu tidak aktif supaya selalu terputar ulang saat dibuka */
 .tab-view:not(.is-active) .v1110-anim-enter,
 .tab-view:not(.is-active) .anim-fade-in,
 .subpage-drawer:not(.is-open) .v1110-anim-enter,
@@ -35,22 +35,24 @@
 .main-underlay-shifted .anim-fade-in {
   animation: none;
   opacity: 0;
-  transform: translate3d(0, 16px, 0) scale(0.985);
+  transform: translate3d(0, 14px, 0);
 }
 
-/* Animasi Scroll Reveal terpisah (tanpa bentrok dengan animation keyframe pada elemen sama) */
+/* Scroll Reveal dengan useStaggerScrollReveal (.v1110-reveal + .is-visible) */
+.v1110-reveal,
 .scroll-reveal-item {
   opacity: 0;
-  transform: translate3d(0, 16px, 0) scale(0.985);
+  transform: translate3d(0, 14px, 0);
   transition:
-    opacity 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 320ms cubic-bezier(0.22, 1, 0.36, 1),
     transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform, opacity;
 }
 
+.v1110-reveal.is-visible,
 .scroll-reveal-item.is-revealed {
   opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
+  transform: translate3d(0, 0, 0);
   will-change: auto;
 }
 
@@ -59,13 +61,15 @@
   animation-duration: 210ms;
 }
 
+.low-spec-mode .v1110-reveal,
 .low-spec-mode .scroll-reveal-item {
-  transition-duration: 210ms;
-  transform: translate3d(0, 10px, 0) scale(0.992);
+  transition-duration: 220ms;
+  transform: translate3d(0, 10px, 0);
 }
 
+.low-spec-mode .v1110-reveal.is-visible,
 .low-spec-mode .scroll-reveal-item.is-revealed {
-  transform: translate3d(0, 0, 0) scale(1);
+  transform: translate3d(0, 0, 0);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -81,6 +85,7 @@
     opacity: 1;
     transform: none;
   }
+  .v1110-reveal,
   .scroll-reveal-item {
     opacity: 1;
     transform: none;
@@ -93,6 +98,7 @@
 .app-surface,
 .app-surface-elevated,
 .lg-surface,
+.glass-clear,
 .app-input,
 .app-btn-primary,
 .app-btn-secondary,
@@ -105,53 +111,37 @@
 }
 
 /* ==========================================================================
-   LIQUID GLASS ADAPTIF SIANG (BENING CERAH) & MALAM (FROSTED DARK GLASS)
+   LIQUID GLASS ADAPTIF SIANG & MALAM (BERSIH TANPA GRADIEN BERLEBIHAN)
    ========================================================================== */
 :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .lg-surface,
 :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .app-surface,
 :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .app-surface-elevated,
-:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .exam-qr-aside-panel,
 :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .exam-nav-pill,
 :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .exam-qr-separate-btn {
   position: relative;
-  backdrop-filter: blur(22px) saturate(170%);
-  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
 }
 
 /* Liquid Glass Mode Siang */
-:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):not([data-lighting="malam"]):not([data-day-period="malam"]) .lg-surface,
-:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):not([data-lighting="malam"]):not([data-day-period="malam"]) .app-surface.lg-surface,
-:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):not([data-lighting="malam"]):not([data-day-period="malam"]) .exam-qr-aside-panel,
-:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):not([data-lighting="malam"]):not([data-day-period="malam"]) .exam-nav-pill,
-:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):not([data-lighting="malam"]):not([data-day-period="malam"]) .exam-qr-separate-btn {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.04) 55%),
-    linear-gradient(155deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.34) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.62);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.78),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.22),
-    0 10px 28px rgba(15, 23, 42, 0.13);
+:is([data-lighting="siang"], [data-day-period="siang"]):is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .lg-surface,
+:is([data-lighting="siang"], [data-day-period="siang"]):is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .app-surface.lg-surface,
+:is([data-lighting="siang"], [data-day-period="siang"]):is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .exam-nav-pill,
+:is([data-lighting="siang"], [data-day-period="siang"]):is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .exam-qr-separate-btn,
+:is([data-lighting="siang"], [data-day-period="siang"]) :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .lg-surface,
+:is([data-lighting="siang"], [data-day-period="siang"]) :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .app-surface.lg-surface,
+:is([data-lighting="siang"], [data-day-period="siang"]) :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .exam-nav-pill,
+:is([data-lighting="siang"], [data-day-period="siang"]) :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .exam-qr-separate-btn {
+  background-color: rgba(255, 255, 255, 0.48);
+  border: 1px solid rgba(255, 255, 255, 0.56);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
 }
 
-:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):not([data-lighting="malam"]):not([data-day-period="malam"]) .app-surface-elevated {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0.06) 55%),
-    linear-gradient(155deg, rgba(255, 255, 255, 0.82) 0%, rgba(246, 249, 247, 0.68) 100%);
+:is([data-lighting="siang"], [data-day-period="siang"]):is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .app-surface-elevated,
+:is([data-lighting="siang"], [data-day-period="siang"]) :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .app-surface-elevated {
+  background-color: rgba(255, 255, 255, 0.78);
   border: 1px solid rgba(255, 255, 255, 0.72);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.88),
-    0 18px 40px rgba(15, 23, 42, 0.20);
-}
-
-:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):not([data-lighting="malam"]):not([data-day-period="malam"]) .v1110-top-blur-bar {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.08) 100%),
-    rgba(244, 247, 244, 0.78) !important;
-  backdrop-filter: blur(22px) saturate(170%);
-  -webkit-backdrop-filter: blur(22px) saturate(170%);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.62) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 6px 20px -12px rgba(15, 23, 42, 0.14);
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.16);
 }
 
 /* Liquid Glass Mode Malam (Dark Frosted Glass Sejati) */
@@ -160,32 +150,22 @@
 :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"]) .app-surface.lg-surface,
 :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"]) .liquid-lens-card,
 :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"]) .liquid-video-glass,
-:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"]) .exam-qr-aside-panel,
 :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"]) .exam-nav-pill,
 :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"]) .exam-qr-separate-btn {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.01) 52%),
-    linear-gradient(155deg, rgba(26, 34, 31, 0.78) 0%, rgba(19, 25, 23, 0.66) 100%);
+  background-color: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    inset 0 -1px 1px rgba(0, 0, 0, 0.25),
-    0 14px 32px rgba(0, 0, 0, 0.36);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
 }
 
 :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"]) .app-surface::before,
 :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"]) .app-surface::after {
-  opacity: 0.22;
+  opacity: 0.14;
 }
 
 :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"]) .app-surface-elevated {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.02) 55%),
-    linear-gradient(155deg, rgba(28, 36, 33, 0.92) 0%, rgba(20, 26, 24, 0.88) 100%);
+  background-color: rgba(22, 28, 26, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    0 20px 44px rgba(0, 0, 0, 0.50);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.45);
 }
 
 :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"]) .app-input {
@@ -199,40 +179,21 @@
   background: rgba(34, 44, 40, 0.68);
   border: 1px solid rgba(255, 255, 255, 0.15);
   color: #eef3ef;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"]) .exam-nav-glider,
 :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"]) .v119-desktop-glider {
-  background: linear-gradient(
-    155deg,
-    rgba(255, 255, 255, 0.18) 0%,
-    rgba(255, 255, 255, 0.08) 100%
-  );
+  background: rgba(255, 255, 255, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.22),
-    0 6px 16px rgba(0, 0, 0, 0.28);
+  box-shadow: none;
 }
 
-:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"]) .v1110-top-blur-bar {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.01) 100%),
-    rgba(16, 21, 19, 0.84) !important;
-  backdrop-filter: blur(22px) saturate(165%);
-  -webkit-backdrop-filter: blur(22px) saturate(165%);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.11) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 24px -12px rgba(0, 0, 0, 0.45);
-}
-
-/* Mode hemat HP spek rendah: kurangi radius blur agar tetap ringan dan smooth */
+/* Mode hemat HP spek rendah */
 .low-spec-mode :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .lg-surface,
 .low-spec-mode :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .app-surface,
 .low-spec-mode :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .app-surface-elevated,
-.low-spec-mode :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .exam-qr-aside-panel,
 .low-spec-mode :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .exam-nav-pill,
-.low-spec-mode :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .exam-qr-separate-btn,
-.low-spec-mode :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .v1110-top-blur-bar {
-  backdrop-filter: blur(10px) saturate(130%);
-  -webkit-backdrop-filter: blur(10px) saturate(130%);
+.low-spec-mode :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .exam-qr-separate-btn {
+  backdrop-filter: blur(10px) saturate(125%);
+  -webkit-backdrop-filter: blur(10px) saturate(125%);
 }

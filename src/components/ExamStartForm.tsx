@@ -153,7 +153,7 @@ export const ExamStartForm: React.FC<ExamStartFormProps> = ({
       noValidate
       onSubmit={handleSubmit}
       className={`app-surface surface-card ${
-        isLiquid ? 'lg-surface liquid-lens-card liquid-video-glass' : ''
+        isLiquid ? 'lg-surface glass-clear glass-clear-panel' : ''
       } exam-card-padded v1110-field-stack`}
     >
       <div className="space-y-1">

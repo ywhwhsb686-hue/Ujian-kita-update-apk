@@ -156,20 +156,6 @@ export interface AppStrings {
   paletteTerracottaCreamDesc: string;
   paletteSlateMint: string;
   paletteSlateMintDesc: string;
-  paletteEmerald: string;
-  paletteEmeraldDesc: string;
-  paletteIndigo: string;
-  paletteIndigoDesc: string;
-  paletteAmber: string;
-  paletteAmberDesc: string;
-  paletteSlate: string;
-  paletteSlateDesc: string;
-  paletteSageOlive: string;
-  paletteSageOliveDesc: string;
-  paletteForestCream: string;
-  paletteForestCreamDesc: string;
-  paletteSapphireSlate: string;
-  paletteSapphireSlateDesc: string;
   performanceModeLabel: string;
   performanceModeDesc: string;
   performanceAuto: string;
@@ -397,27 +383,13 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     styleRetro: 'Klasik Retro',
     styleRetroDesc: 'Nuansa kertas gading, tinta hijau tua, dan tipografi editorial klasik.',
     paletteLabel: 'Variasi Aksen Warna',
-    paletteDesc: 'Pilih kombinasi aksen warna rapi untuk seluruh antarmuka tanpa mengubah font.',
+    paletteDesc: 'Pilih 3 kombinasi aksen warna inti yang rapi tanpa mengubah font.',
     paletteSageSand: 'Soft Sage & Sand',
     paletteSageSandDesc: 'Hijau sage tenang dengan krem pasir hangat.',
     paletteTerracottaCream: 'Warm Terracotta & Cream',
     paletteTerracottaCreamDesc: 'Terakota hangat lembut dengan gading krem.',
     paletteSlateMint: 'Calm Slate & Mint',
     paletteSlateMintDesc: 'Abu kebiruan sejuk dengan mint lembut.',
-    paletteEmerald: 'Emerald & Sky',
-    paletteEmeraldDesc: 'Zamrud segar dipadukan biru langit jernih.',
-    paletteIndigo: 'Indigo & Rose',
-    paletteIndigoDesc: 'Nila modern dengan sentuhan rose elegan.',
-    paletteAmber: 'Amber & Crimson',
-    paletteAmberDesc: 'Kuning amber hangat dengan aksen crimson tegas.',
-    paletteSlate: 'Slate & Neutral',
-    paletteSlateDesc: 'Abu batu netral berkarakter formal dan bersih.',
-    paletteSageOlive: 'Sage Olive',
-    paletteSageOliveDesc: 'Hijau zaitun tenang dengan kontras hutan yang sejuk.',
-    paletteForestCream: 'Forest & Cream',
-    paletteForestCreamDesc: 'Hijau tua forest berpadu gading hangat yang rapi.',
-    paletteSapphireSlate: 'Sapphire & Slate',
-    paletteSapphireSlateDesc: 'Biru sapphire tegas dengan abu slate yang jernih.',
     performanceModeLabel: 'Performa Liquid Glass (HP Spek Rendah)',
     performanceModeDesc:
       'Sesuaikan intensitas blur kaca agar gulir dan transisi tab tetap mulus di semua perangkat.',
@@ -645,27 +617,13 @@ export const TRANSLATIONS: Record<AppLanguage, AppStrings> = {
     styleRetro: 'Retro Classic',
     styleRetroDesc: 'Warm ivory paper, deep forest ink, and classic editorial typography.',
     paletteLabel: 'Accent Color Combination',
-    paletteDesc: 'Select a refined color accent combination across the interface (fonts unchanged).',
+    paletteDesc: 'Select one of the 3 core accent color combinations (fonts unchanged).',
     paletteSageSand: 'Soft Sage & Sand',
     paletteSageSandDesc: 'Calm sage green with warm sand neutrals.',
     paletteTerracottaCream: 'Warm Terracotta & Cream',
     paletteTerracottaCreamDesc: 'Muted terracotta with warm ivory cream.',
     paletteSlateMint: 'Calm Slate & Mint',
     paletteSlateMintDesc: 'Cool slate blue with gentle mint tones.',
-    paletteEmerald: 'Emerald & Sky',
-    paletteEmeraldDesc: 'Crisp emerald paired with clear sky blue.',
-    paletteIndigo: 'Indigo & Rose',
-    paletteIndigoDesc: 'Modern indigo paired with refined rose.',
-    paletteAmber: 'Amber & Crimson',
-    paletteAmberDesc: 'Warm amber paired with bold crimson.',
-    paletteSlate: 'Slate & Neutral',
-    paletteSlateDesc: 'Clean formal slate charcoal neutral tones.',
-    paletteSageOlive: 'Sage Olive',
-    paletteSageOliveDesc: 'Calm olive sage paired with deep forest contrast.',
-    paletteForestCream: 'Forest & Cream',
-    paletteForestCreamDesc: 'Deep forest green balanced with clean warm ivory.',
-    paletteSapphireSlate: 'Sapphire & Slate',
-    paletteSapphireSlateDesc: 'Crisp sapphire blue paired with cool slate neutrals.',
     performanceModeLabel: 'Liquid Glass Performance (Low-Spec)',
     performanceModeDesc:
       'Adjust glass blur intensity so scrolling and tab transitions stay smooth on low-end phones.',

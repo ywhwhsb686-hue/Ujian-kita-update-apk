@@ -50,9 +50,9 @@ export const FixedBottomNav: React.FC<FixedBottomNavProps> = ({
   return (
     <div className="exam-bottom-dock" role="navigation" aria-label="Navigasi Utama">
       <div
-        className={`exam-nav-pill ${
+        className={`exam-nav-pill exam-tab-pill exam-center-bar ${
           isLiquid
-            ? 'liquid-glass-surface liquid-glass-luminous liquid-glass-pro liquid-lens-card liquid-video-glass'
+            ? 'glass-clear-panel'
             : 'app-surface-elevated'
         }`}
         style={{ '--active-tab-idx': activeIndex } as React.CSSProperties}
@@ -95,7 +95,7 @@ export const FixedBottomNav: React.FC<FixedBottomNavProps> = ({
         onClick={onOpenQr}
         className={`exam-qr-separate-btn ${
           isLiquid
-            ? 'liquid-glass-surface liquid-glass-luminous liquid-glass-pro liquid-lens-card liquid-video-glass'
+            ? 'glass-clear-panel'
             : 'app-surface-elevated app-btn-secondary'
         }`}
         aria-label={labels?.scanQrAria ?? 'Scan QR Soal Ujian'}

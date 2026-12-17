@@ -123,7 +123,8 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
 
   return (
     <div className="max-w-4xl mx-auto pb-8 space-y-6">
-      <div className="exam-hero-block v1110-header-group v1110-anim-enter anim-stagger-1 flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--divider-subtle)]">
+      <ScrollReveal staggerIndex={0} lowPerf={lowPerf} active={isActiveTab}>
+      <div className="exam-hero-block v1110-header-group flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--divider-subtle)]">
         <div className="space-y-1">
           <h1 className="exam-hero-title exam-text-primary">{t.historyTitle}</h1>
           <p className="exam-hero-subtitle">{t.historySubtitle}</p>
@@ -185,11 +186,12 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
           )}
         </div>
       </div>
+      </ScrollReveal>
 
       {clearFeedback && (
         <div
-          className={`app-surface surface-card v1110-anim-enter ${
-            isLiquid ? 'lg-surface liquid-lens-card liquid-video-glass' : ''
+          className={`app-surface surface-card anim-one-by-one is-shown ${
+            isLiquid ? 'lg-surface glass-clear glass-clear-panel' : ''
           } px-4 py-3 text-xs font-medium text-[var(--text-secondary)]`}
         >
           {clearFeedback}
@@ -197,27 +199,29 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
       )}
 
       {records.length === 0 ? (
-        <div
-          className={`app-surface surface-card exam-style-accent v1110-anim-enter anim-stagger-2 ${
-            isLiquid ? 'lg-surface liquid-lens-card liquid-video-glass' : ''
-          } p-10 text-center exam-section-gap`}
-        >
-          <Clock className="w-7 h-7 text-[var(--text-muted)] mx-auto mb-3" />
-          <p className="text-base font-semibold text-[var(--text-primary)]">
-            {t.historyEmptyTitle}
-          </p>
-          <p className="text-xs font-medium text-[var(--accent-primary)] mt-1">
-            {t.historyEmptyHint}
-          </p>
-          <p className="text-sm text-[var(--text-secondary)] mt-1.5 max-w-md mx-auto leading-relaxed">
-            {t.historyEmptyDesc}
-          </p>
-        </div>
+        <ScrollReveal staggerIndex={1} lowPerf={lowPerf} active={isActiveTab}>
+          <div
+            className={`app-surface surface-card exam-style-accent ${
+              isLiquid ? 'lg-surface glass-clear glass-clear-panel' : ''
+            } p-10 text-center exam-section-gap`}
+          >
+            <Clock className="w-7 h-7 text-[var(--text-muted)] mx-auto mb-3" />
+            <p className="text-base font-semibold text-[var(--text-primary)]">
+              {t.historyEmptyTitle}
+            </p>
+            <p className="text-xs font-medium text-[var(--accent-primary)] mt-1">
+              {t.historyEmptyHint}
+            </p>
+            <p className="text-sm text-[var(--text-secondary)] mt-1.5 max-w-md mx-auto leading-relaxed">
+              {t.historyEmptyDesc}
+            </p>
+          </div>
+        </ScrollReveal>
       ) : (
         <section
-          className={`app-surface surface-card exam-style-accent v1110-anim-enter anim-stagger-2 ${
-            isLiquid ? 'lg-surface liquid-lens-card liquid-video-glass' : ''
-          } overflow-hidden divide-y divide-[var(--divider-subtle)]`}
+          className={`app-surface surface-card exam-style-accent ${
+            isLiquid ? 'lg-surface glass-clear glass-clear-panel' : ''
+          } overflow-hidden px-4 sm:px-6`}
         >
           {records.map((rec, index) => {
             const hasViolation =
@@ -228,11 +232,12 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
             return (
               <ScrollReveal
                 key={rec.id}
-                staggerIndex={index}
+                staggerIndex={index + 1}
                 lowPerf={lowPerf}
                 active={isActiveTab}
+                className="antislop-option-row !block !px-0 !py-5"
               >
-                <article className="history-gsap-card p-5 sm:p-6">
+                <article className="history-gsap-card w-full">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 pb-3 border-b border-[var(--divider-subtle)]">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <span className="text-xs font-mono tabular-nums font-semibold text-[var(--text-muted)] shrink-0">

@@ -1,4 +1,7 @@
 import {
+  normalizeCoreAccentId,
+} from '../config/coreColorAccents';
+import {
   ColorPaletteId,
   ExamHistoryRecord,
   ExamSettings,
@@ -19,6 +22,7 @@ const COLOR_PALETTE_KEY = 'exambrowser_accent_v1';
 const TONE_TEMP_KEY = 'exambrowser_tone_temp_v1';
 const TONE_BALANCE_KEY = 'exambrowser_tone_balance_v1';
 const LEGACY_SETTINGS_KEYS = [
+  'exambrowser_settings_v1_1_11',
   'exambrowser_settings_v1_1_9',
   'exambrowser_settings_v1_1_8',
   'exambrowser_settings_v1_1_6',
@@ -45,7 +49,7 @@ export const DEFAULT_SETTINGS: ExamSettings = {
   language: 'id',
   uiStyle: 'liquid_glass',
   dayPeriod: 'siang',
-  colorPalette: 'sage_sand',
+  colorPalette: 'soft-sage-sand',
   toneTemperature: 'neutral',
   toneBalance: 0,
   defaultSessionTitle: 'Ujian Sekolah',
@@ -55,20 +59,7 @@ export const DEFAULT_SETTINGS: ExamSettings = {
 };
 
 function parsePalette(val: unknown): ColorPaletteId {
-  if (
-    val === 'terracotta_cream' ||
-    val === 'slate_mint' ||
-    val === 'emerald' ||
-    val === 'indigo' ||
-    val === 'amber' ||
-    val === 'slate' ||
-    val === 'sage-olive' ||
-    val === 'forest-cream' ||
-    val === 'sapphire-slate'
-  ) {
-    return val;
-  }
-  return 'sage_sand';
+  return normalizeCoreAccentId(val);
 }
 
 function parseUiStyle(val: unknown): UiStyleMode {

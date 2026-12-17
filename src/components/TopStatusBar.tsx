@@ -133,8 +133,8 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
 
   return (
     <header
-      className={`app-topbar v1110-top-blur-bar safe-top-bar top-status-header sticky top-0 ${
-        isExamActive ? 'z-[9999] pointer-events-auto' : 'z-40'
+      className={`app-top-status-bar v1110-top-bar top-bar app-topbar exam-top-bar exam-top-header v1110-top-blur-bar safe-top-bar top-status-header sticky top-0 ${
+        isExamActive ? 'z-[9999] pointer-events-auto' : 'z-45'
       } w-full transition-colors duration-200 ${
         isScrolled ? 'shadow-[0_6px_20px_-10px_rgba(20,32,28,0.18)]' : ''
       }`}
@@ -161,16 +161,16 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
             </div>
           )}
           <span
-            className={`theme-heading text-xs sm:text-sm font-semibold tracking-tight text-[var(--text-primary)] truncate ${
+            className={`topbar-primary-text theme-heading text-xs sm:text-sm font-semibold tracking-tight truncate ${
               isExamActive ? 'max-w-[140px] sm:max-w-[260px]' : 'max-w-[180px] sm:max-w-[300px]'
             }`}
           >
             {title}
           </span>
           {isExamActive && (
-            <span className="hidden md:inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)] whitespace-nowrap shrink-0">
+            <span className="topbar-secondary-text hidden md:inline-flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0">
               <span aria-hidden="true">·</span>
-              <span className="font-mono tabular-nums text-[var(--text-primary)] font-medium">
+              <span className="topbar-primary-text font-mono tabular-nums font-medium">
                 {formatDurationCompact(elapsedSeconds)}
               </span>
             </span>
@@ -178,15 +178,15 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
         </div>
 
         <div className="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
-          <span className="text-xs sm:text-sm font-mono tabular-nums font-semibold text-[var(--text-primary)] whitespace-nowrap">
+          <span className="topbar-primary-text text-xs sm:text-sm font-mono tabular-nums font-semibold whitespace-nowrap">
             {formatClock(now)}
           </span>
 
-          <span className="text-[var(--divider-strong)] select-none" aria-hidden="true">
+          <span className="topbar-secondary-text select-none opacity-60" aria-hidden="true">
             ·
           </span>
 
-          <div className="flex items-center gap-1.5 text-xs font-mono tabular-nums text-[var(--text-secondary)] whitespace-nowrap">
+          <div className="topbar-secondary-text flex items-center gap-1.5 text-xs font-mono tabular-nums whitespace-nowrap">
             {battery.charging ? (
               <BatteryCharging className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
             ) : (
@@ -194,14 +194,14 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
                 className={`w-4 h-4 shrink-0 ${
                   battery.levelPercent <= 20
                     ? 'text-[var(--danger-text)]'
-                    : 'text-[var(--text-secondary)]'
+                    : 'topbar-secondary-text'
                 }`}
               />
             )}
             <span>{batteryLabel}</span>
           </div>
 
-          <div className="hidden sm:flex items-center gap-1 text-xs text-[var(--text-secondary)] whitespace-nowrap">
+          <div className="topbar-secondary-text hidden sm:flex items-center gap-1 text-xs whitespace-nowrap">
             {isOnline ? (
               <Wifi className="w-3.5 h-3.5 text-[var(--accent-secondary)] shrink-0" />
             ) : (

@@ -79,6 +79,26 @@ export function useExamSessionController(params: {
     return { triggeredStrongAlarm: false, count: nextCount };
   }, [entryTimestamp, triggerAlarmForDuration]);
 
+  // Catat percobaan keluar ringan 1..5 tanpa memunculkan pop-up/alarm agar tidak terjadi white screen
+  const recordQuietLightExit = useCallback((count: number) => {
+    if (finishedRef.current) return;
+    lightAttemptsRef.current = count;
+    setLightExitCount(count);
+    setShowSoftWarning(false);
+  }, []);
+
+  // Dipanggil saat percobaan keluar ringan melewati batas (> 5 kali, yaitu ke-6 dst.)
+  const triggerStrongBackAlarm = useCallback(
+    (count: number) => {
+      if (finishedRef.current) return;
+      lightAttemptsRef.current = count;
+      setLightExitCount(count);
+      setShowSoftWarning(false);
+      triggerAlarmForDuration(HARD_EXIT_ALARM_DURATION_MS);
+    },
+    [triggerAlarmForDuration]
+  );
+
   // Dipanggil saat tombol Home atau keluar aplikasi penuh
   const handleHomeOrHardExit = useCallback(() => {
     if (finishedRef.current) return false;
@@ -116,6 +136,8 @@ export function useExamSessionController(params: {
     alarmSecondsLeft,
     clearAlarmState,
     handleLightExitAttempt,
+    recordQuietLightExit,
+    triggerStrongBackAlarm,
     handleHomeOrHardExit,
     handleCompleteExam,
   };

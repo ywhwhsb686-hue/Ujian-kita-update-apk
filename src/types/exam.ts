@@ -1,3 +1,5 @@
+import type { CoreAccentId } from '../config/coreColorAccents';
+
 export type AppTab = 'ujian' | 'riwayat' | 'pengaturan';
 
 export type AppLanguage = 'id' | 'en';
@@ -10,17 +12,7 @@ export type UiStyleMode =
   | 'autumn'
   | 'robot'
   | 'retro';
-export type ColorPaletteId =
-  | 'sage_sand'
-  | 'terracotta_cream'
-  | 'slate_mint'
-  | 'emerald'
-  | 'indigo'
-  | 'amber'
-  | 'slate'
-  | 'sage-olive'
-  | 'forest-cream'
-  | 'sapphire-slate';
+export type ColorPaletteId = CoreAccentId;
 
 export type TerminationReason =
   | 'normal'

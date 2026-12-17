@@ -22,7 +22,7 @@ const HISTORY_KEY = 'rwnt_exam_history_v119';
 
 export const DEFAULT_SETTINGS: AppSettingsState = {
   uiStyle: 'liquid-glass',
-  accent: 'emerald',
+  accent: 'soft-sage-sand',
   lowSpecMode: false,
   soundAlarmEnabled: true,
 };
@@ -73,10 +73,14 @@ export interface ColorToneConfig {
 export function applyToneToButtonsAndAccents(config: ColorToneConfig): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
+  root.setAttribute('data-theme', config.lighting);
+  root.setAttribute('data-mode', config.lighting);
   root.setAttribute('data-lighting', config.lighting);
   root.setAttribute('data-day-period', config.lighting);
   root.setAttribute('data-day-mode', config.lighting);
   root.setAttribute('data-night-mode', config.lighting === 'malam' ? 'on' : 'off');
+  root.classList.toggle('theme-malam', config.lighting === 'malam');
+  root.classList.toggle('theme-siang', config.lighting === 'siang');
   root.setAttribute('data-ui-style', config.style);
   root.setAttribute('data-temp-preset', config.temperature);
 
@@ -141,10 +145,14 @@ export function applyExamThemeAttributes(
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
   root.setAttribute('data-ui-style', uiStyle);
+  root.setAttribute('data-theme', dayPeriod);
+  root.setAttribute('data-mode', dayPeriod);
   root.setAttribute('data-lighting', dayPeriod);
   root.setAttribute('data-day-period', dayPeriod);
   root.setAttribute('data-day-mode', dayPeriod);
   root.setAttribute('data-night-mode', dayPeriod === 'malam' ? 'on' : 'off');
+  root.classList.toggle('theme-malam', dayPeriod === 'malam');
+  root.classList.toggle('theme-siang', dayPeriod === 'siang');
 }
 
 export function mapUiStyleToMaster(

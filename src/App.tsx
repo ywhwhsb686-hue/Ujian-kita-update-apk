@@ -507,6 +507,8 @@ export default function App() {
   return (
     <div
       data-ui-style={settings.uiStyle}
+      data-theme={settings.dayPeriod}
+      data-mode={settings.dayPeriod}
       data-lighting={settings.dayPeriod}
       data-day-period={settings.dayPeriod}
       data-day-mode={settings.dayPeriod}
@@ -520,6 +522,8 @@ export default function App() {
           : 'off'
       }
       className={`app-shell min-h-[100dvh] flex flex-col relative overflow-x-clip ${
+        settings.dayPeriod === 'malam' ? 'theme-malam' : 'theme-siang'
+      } ${
         settings.uiStyle === 'liquid_glass'
           ? 'ui-style-glass'
           : settings.uiStyle === 'standard'
@@ -578,9 +582,9 @@ export default function App() {
             >
               <div
                 data-active-index={activeTabIndex}
-                className={`app-surface v119-nav-pill ${
+                className={`app-surface v119-nav-pill exam-center-bar exam-tab-pill ${
                   settings.uiStyle === 'liquid_glass'
-                    ? 'liquid-glass-surface liquid-glass-luminous liquid-glass-pro liquid-lens-card liquid-video-glass !rounded-full'
+                    ? 'glass-clear-panel !rounded-full'
                     : ''
                 } gap-1 p-1.5`}
               >
@@ -622,7 +626,7 @@ export default function App() {
                 title={t.scanShortcutLabel}
                 className={`app-surface btn-press min-h-[48px] px-4 ${
                   settings.uiStyle === 'liquid_glass'
-                    ? 'liquid-glass-surface liquid-glass-luminous liquid-glass-pro liquid-lens-card liquid-video-glass !rounded-full'
+                    ? 'glass-clear-panel !rounded-full'
                     : 'rounded-xl'
                 } text-xs font-semibold text-[var(--accent-primary)] flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer`}
               >

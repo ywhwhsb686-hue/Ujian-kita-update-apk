@@ -19,6 +19,7 @@ import {
   ExamSettings,
   TerminationReason,
 } from '../types/exam';
+import { useExamBackGuard } from '../hooks/useExamBackGuard';
 import { useExamSessionController } from '../hooks/useExamSessionController';
 import { attachExamSecurityListeners } from '../utils/examSecurityBridge';
 import {
@@ -180,7 +181,8 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
     showSoftWarning,
     dismissSoftWarning,
     clearAlarmState,
-    handleLightExitAttempt,
+    recordQuietLightExit,
+    triggerStrongBackAlarm,
     handleHomeOrHardExit,
     handleCompleteExam,
   } = useExamSessionController({
@@ -220,63 +222,86 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
   }, []);
 
   /**
-   * Aturan Percobaan Keluar Ringan / Tombol Back:
-   * - Percobaan 1 s.d. 5 (<= LIGHT_EXIT_ALARM_THRESHOLD): peringatan ringan saja TANPA bunyi alarm kuat.
+   * Aturan Percobaan Keluar Ringan / Tombol Back / Gesture Geser:
+   * - Percobaan 1 s.d. 5 (<= LIGHT_EXIT_ALARM_THRESHOLD): diam tenang tanpa alarm dan tanpa white screen.
    * - Percobaan ke-6 atau lebih (> 5): bunyikan alarm kuat 15 detik + banner peringatan.
    */
-  const handleBackPressAttempt = useCallback(() => {
-    if (sessionFinalizedRef.current || isPanicLockedRef.current || isFloatingBlockedRef.current) return;
-
-    examAlarmAudio.primeAudio();
-    const { triggeredStrongAlarm, count } = handleLightExitAttempt();
-    metricsRef.current.unauthorizedExitAttempts = count;
-
-    setSessionState((prev) => ({
-      ...prev,
-      backPressCount: count,
-    }));
-
-    if (!triggeredStrongAlarm) {
-      return;
-    }
-
-    setIsAlarmActive(true);
-    setSessionState((prev) => ({
-      ...prev,
-      statusBannerText: t.screenExitExactWarning,
-      alarmDurationSec: 15,
-      alarmLoop: false,
-    }));
-
-    if (bannerTimerRef.current !== null) {
-      window.clearTimeout(bannerTimerRef.current);
-    }
-    bannerTimerRef.current = window.setTimeout(() => {
+  const handleLightAttemptRecorded = useCallback(
+    (count: number) => {
+      if (sessionFinalizedRef.current) return;
+      metricsRef.current.unauthorizedExitAttempts = count;
+      recordQuietLightExit(count);
       setSessionState((prev) => ({
         ...prev,
-        statusBannerText: null,
-        alarmDurationSec: 0,
+        backPressCount: count,
       }));
-    }, HARD_EXIT_ALARM_DURATION_MS + 200);
+    },
+    [recordQuietLightExit]
+  );
 
-    examAlarmAudio.playScreenExit15s(
-      () => false,
-      () => {
-        if (bannerTimerRef.current !== null) {
-          window.clearTimeout(bannerTimerRef.current);
-          bannerTimerRef.current = null;
-        }
-        clearAlarmState();
-        setIsAlarmActive(false);
+  const handleTriggerStrongBackAlarm = useCallback(
+    (count: number) => {
+      if (sessionFinalizedRef.current || isPanicLockedRef.current || isFloatingBlockedRef.current) {
+        return;
+      }
+
+      examAlarmAudio.primeAudio();
+      metricsRef.current.unauthorizedExitAttempts = count;
+      triggerStrongBackAlarm(count);
+
+      setIsAlarmActive(true);
+      setSessionState((prev) => ({
+        ...prev,
+        backPressCount: count,
+        statusBannerText: t.screenExitExactWarning,
+        alarmDurationSec: 15,
+        alarmLoop: false,
+      }));
+
+      if (bannerTimerRef.current !== null) {
+        window.clearTimeout(bannerTimerRef.current);
+      }
+      bannerTimerRef.current = window.setTimeout(() => {
         setSessionState((prev) => ({
           ...prev,
           statusBannerText: null,
           alarmDurationSec: 0,
         }));
-      },
-      HARD_EXIT_ALARM_DURATION_MS
-    );
-  }, [clearAlarmState, handleLightExitAttempt, t.screenExitExactWarning]);
+      }, HARD_EXIT_ALARM_DURATION_MS + 200);
+
+      examAlarmAudio.playScreenExit15s(
+        () => false,
+        () => {
+          if (bannerTimerRef.current !== null) {
+            window.clearTimeout(bannerTimerRef.current);
+            bannerTimerRef.current = null;
+          }
+          clearAlarmState();
+          setIsAlarmActive(false);
+          setSessionState((prev) => ({
+            ...prev,
+            statusBannerText: null,
+            alarmDurationSec: 0,
+          }));
+        },
+        HARD_EXIT_ALARM_DURATION_MS
+      );
+    },
+    [clearAlarmState, t.screenExitExactWarning, triggerStrongBackAlarm]
+  );
+
+  const { handleBackOrSwipeAttempt } = useExamBackGuard({
+    isExamActive: sessionState.isActive && !isPanicLocked && !isFloatingBlocked,
+    graceMs: ENTRY_GRACE_PERIOD_MS,
+    lightExitThreshold: LIGHT_EXIT_ALARM_THRESHOLD,
+    onLightAttemptRecorded: handleLightAttemptRecorded,
+    onTriggerStrongAlarm: handleTriggerStrongBackAlarm,
+  });
+
+  const handleBackPressAttempt = useCallback(() => {
+    if (sessionFinalizedRef.current || isPanicLockedRef.current || isFloatingBlockedRef.current) return;
+    handleBackOrSwipeAttempt();
+  }, [handleBackOrSwipeAttempt]);
 
   /**
    * Aturan Tombol Home / Sengaja Keluar Aplikasi:
@@ -451,22 +476,18 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
     };
   }, [session.startedAtMs, session.targetUrl]);
 
-  // Sembunyikan overlay native sementara saat dialog peringatan / kunci layar tampil
+  // Sembunyikan overlay native hanya saat dialog konfirmasi / kunci layar / blokir penuh tampil
   useEffect(() => {
     if (!usingNativeWebView) return;
     const anyModalOpen =
-      showSoftWarning ||
       showExitConfirm ||
       isPanicLocked ||
-      isFloatingBlocked ||
-      Boolean(sessionState.statusBannerText);
+      isFloatingBlocked;
     setNativeExamWebViewVisible(!anyModalOpen);
   }, [
     isFloatingBlocked,
     isPanicLocked,
-    sessionState.statusBannerText,
     showExitConfirm,
-    showSoftWarning,
     usingNativeWebView,
   ]);
 
@@ -485,13 +506,6 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
 
   // Listener proteksi sesi tunggal (1 manager aktif) + blokir salin/tempel/seleksi teks selama ujian
   useEffect(() => {
-    window.history.pushState({ examGuard: true }, '', window.location.href);
-
-    const onPopState = () => {
-      window.history.pushState({ examGuard: true }, '', window.location.href);
-      securityHandlersRef.current.handleBackPressAttempt();
-    };
-
     const blockAction = (e: Event) => {
       e.preventDefault();
     };
@@ -692,7 +706,6 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
 
     vv?.addEventListener('resize', markKeyboardTransition);
     window.addEventListener('focusin', markKeyboardTransition, true);
-    window.addEventListener('popstate', onPopState);
     window.addEventListener('keydown', onKeyDown);
     document.addEventListener('fullscreenchange', onFullscreenChange);
     window.addEventListener('blur', onWindowBlur);
@@ -715,7 +728,6 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
       }
       vv?.removeEventListener('resize', markKeyboardTransition);
       window.removeEventListener('focusin', markKeyboardTransition, true);
-      window.removeEventListener('popstate', onPopState);
       window.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('fullscreenchange', onFullscreenChange);
       window.removeEventListener('blur', onWindowBlur);
@@ -810,7 +822,7 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
         {usingNativeWebView && !isFloatingBlocked && (
           <div
             aria-hidden="true"
-            className="w-full h-full bg-white"
+            className="w-full h-full bg-[var(--app-surface,#181e1c)]"
           />
         )}
 

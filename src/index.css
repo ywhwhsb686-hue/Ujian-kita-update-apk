@@ -9,6 +9,8 @@
 /* ==========================================================================
    PALET WARNA DASAR & TOKEN SEMANTIK LINTAS TEMA
    ========================================================================== */
+[data-palette="soft-sage-sand"],
+[data-accent="soft-sage-sand"],
 [data-palette="sage_sand"],
 :root {
   --accent-primary: #3f6a58;
@@ -51,6 +53,8 @@
   --radius-pill: 999px;
 }
 
+[data-palette="warm-terracotta-cream"],
+[data-accent="warm-terracotta-cream"],
 [data-palette="terracotta_cream"] {
   --accent-primary: #8c5246;
   --accent-primary-hover: #734137;
@@ -68,6 +72,8 @@
   --standard-border: #e5e0da;
 }
 
+[data-palette="calm-slate-mint"],
+[data-accent="calm-slate-mint"],
 [data-palette="slate_mint"] {
   --accent-primary: #3b5b75;
   --accent-primary-hover: #2d475d;

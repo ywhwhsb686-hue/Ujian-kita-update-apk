@@ -68,36 +68,6 @@
 }
 
 /* ==========================================================================
-   HEADER ATAS BLUR KACA ADAPTIF SIANG (TERANG) & MALAM (GELAP)
-   ========================================================================== */
-.v1110-top-blur-bar {
-  position: sticky;
-  top: 0;
-  backdrop-filter: blur(22px) saturate(165%);
-  -webkit-backdrop-filter: blur(22px) saturate(165%);
-  transition: background-color 240ms ease, border-color 240ms ease, color 240ms ease;
-}
-
-[data-lighting="siang"] .v1110-top-blur-bar,
-[data-day-period="siang"] .v1110-top-blur-bar,
-:not([data-lighting="malam"]):not([data-day-period="malam"]) .v1110-top-blur-bar {
-  background: rgba(244, 246, 242, 0.86) !important;
-  border-bottom: 1px solid rgba(25, 36, 30, 0.08) !important;
-  color: #18221c;
-}
-
-:is([data-lighting="malam"], [data-day-period="malam"]) .v1110-top-blur-bar {
-  background: rgba(16, 21, 19, 0.88) !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
-  color: #e8efec;
-}
-
-.low-spec-mode .v1110-top-blur-bar {
-  backdrop-filter: blur(12px) saturate(135%);
-  -webkit-backdrop-filter: blur(12px) saturate(135%);
-}
-
-/* ==========================================================================
    MODE SIANG (TERANG) & MODE MALAM (GELAP NYAMAN DI MATA)
    ========================================================================== */
 :is([data-lighting="siang"], [data-day-period="siang"]) {
@@ -155,8 +125,8 @@ html:is([data-lighting="malam"], [data-day-period="malam"]) #root,
   color: var(--app-text, #e8efec);
 }
 
-/* Palet warna aksen tetap cerah & terbaca di atas latar Mode Malam gelap */
-:is([data-lighting="malam"], [data-day-period="malam"]):is([data-palette="sage_sand"], [data-accent="sage_sand"]) {
+/* Palet warna aksen inti (3 pilihan) tetap cerah & terbaca di atas latar Mode Malam gelap */
+:is([data-lighting="malam"], [data-day-period="malam"]):is([data-palette="soft-sage-sand"], [data-accent="soft-sage-sand"], [data-palette="sage_sand"], [data-accent="sage_sand"]) {
   --accent-primary: #5aa385;
   --accent-primary-hover: #498a6f;
   --accent-ink-strong: #c8ebdc;
@@ -164,7 +134,7 @@ html:is([data-lighting="malam"], [data-day-period="malam"]) #root,
   --accent-soft-border: rgba(118, 192, 161, 0.34);
 }
 
-:is([data-lighting="malam"], [data-day-period="malam"]):is([data-palette="terracotta_cream"], [data-accent="terracotta_cream"]) {
+:is([data-lighting="malam"], [data-day-period="malam"]):is([data-palette="warm-terracotta-cream"], [data-accent="warm-terracotta-cream"], [data-palette="terracotta_cream"], [data-accent="terracotta_cream"]) {
   --accent-primary: #cf8474;
   --accent-primary-hover: #b86f5f;
   --accent-ink-strong: #f2d5cd;
@@ -172,68 +142,12 @@ html:is([data-lighting="malam"], [data-day-period="malam"]) #root,
   --accent-soft-border: rgba(207, 132, 116, 0.36);
 }
 
-:is([data-lighting="malam"], [data-day-period="malam"]):is([data-palette="slate_mint"], [data-accent="slate_mint"]) {
+:is([data-lighting="malam"], [data-day-period="malam"]):is([data-palette="calm-slate-mint"], [data-accent="calm-slate-mint"], [data-palette="slate_mint"], [data-accent="slate_mint"]) {
   --accent-primary: #6c9ec2;
   --accent-primary-hover: #5787aa;
   --accent-ink-strong: #cbe2f2;
   --accent-soft-tint: rgba(108, 158, 194, 0.18);
   --accent-soft-border: rgba(108, 158, 194, 0.36);
-}
-
-:is([data-lighting="malam"], [data-day-period="malam"]):is([data-palette="emerald"], [data-accent="emerald"]) {
-  --accent-primary: #2bb8a8;
-  --accent-primary-hover: #21998b;
-  --accent-ink-strong: #bdf0ea;
-  --accent-soft-tint: rgba(43, 184, 168, 0.18);
-  --accent-soft-border: rgba(43, 184, 168, 0.36);
-}
-
-:is([data-lighting="malam"], [data-day-period="malam"]):is([data-palette="indigo"], [data-accent="indigo"]) {
-  --accent-primary: #818cf8;
-  --accent-primary-hover: #6366f1;
-  --accent-ink-strong: #dce0ff;
-  --accent-soft-tint: rgba(129, 140, 248, 0.18);
-  --accent-soft-border: rgba(129, 140, 248, 0.36);
-}
-
-:is([data-lighting="malam"], [data-day-period="malam"]):is([data-palette="amber"], [data-accent="amber"]) {
-  --accent-primary: #e29642;
-  --accent-primary-hover: #c98032;
-  --accent-ink-strong: #f9dfb8;
-  --accent-soft-tint: rgba(226, 150, 66, 0.18);
-  --accent-soft-border: rgba(226, 150, 66, 0.36);
-}
-
-:is([data-lighting="malam"], [data-day-period="malam"]):is([data-palette="slate"], [data-accent="slate"]) {
-  --accent-primary: #94a3b8;
-  --accent-primary-hover: #7c8ca3;
-  --accent-ink-strong: #e2e8f0;
-  --accent-soft-tint: rgba(148, 163, 184, 0.18);
-  --accent-soft-border: rgba(148, 163, 184, 0.36);
-}
-
-:is([data-lighting="malam"], [data-day-period="malam"]):is([data-palette="sage-olive"], [data-accent="sage-olive"]) {
-  --accent-primary: #86b36f;
-  --accent-primary-hover: #6f9a59;
-  --accent-ink-strong: #d7ecd0;
-  --accent-soft-tint: rgba(134, 179, 111, 0.18);
-  --accent-soft-border: rgba(134, 179, 111, 0.36);
-}
-
-:is([data-lighting="malam"], [data-day-period="malam"]):is([data-palette="forest-cream"], [data-accent="forest-cream"]) {
-  --accent-primary: #5aa37a;
-  --accent-primary-hover: #478764;
-  --accent-ink-strong: #cfead9;
-  --accent-soft-tint: rgba(90, 163, 122, 0.18);
-  --accent-soft-border: rgba(90, 163, 122, 0.36);
-}
-
-:is([data-lighting="malam"], [data-day-period="malam"]):is([data-palette="sapphire-slate"], [data-accent="sapphire-slate"]) {
-  --accent-primary: #60a5fa;
-  --accent-primary-hover: #3b82f6;
-  --accent-ink-strong: #dbeafe;
-  --accent-soft-tint: rgba(96, 165, 250, 0.18);
-  --accent-soft-border: rgba(96, 165, 250, 0.36);
 }
 
 /* Permukaan UI Biasa, Input, & Tombol Sekunder pada Mode Malam Gelap */

@@ -1,5 +1,5 @@
 import React from 'react';
-import { useSmoothScrollReveal } from '../hooks/useSmoothScrollReveal';
+import { useOneByOneReveal } from '../hooks/useOneByOneReveal';
 
 interface ScrollRevealProps {
   children: React.ReactNode;
@@ -20,16 +20,16 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
   active = true,
 }) => {
   const effectiveIndex = immediate ? 0 : staggerIndex;
-  const { ref, visible } = useSmoothScrollReveal<HTMLDivElement>(
+  const { ref, isShown } = useOneByOneReveal<HTMLDivElement>(
     effectiveIndex,
-    lowPerf,
-    active
+    active,
+    lowPerf
   );
 
   return (
     <div
       ref={ref}
-      className={`scroll-reveal-item ${visible ? 'is-revealed' : ''} ${className}`.trim()}
+      className={`anim-one-by-one ${isShown ? 'is-shown' : ''} ${className}`.trim()}
     >
       {children}
     </div>
