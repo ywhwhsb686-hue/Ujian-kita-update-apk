@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { AlertTriangle, CheckCircle2, Lock, RefreshCw, ShieldAlert, WifiOff } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, RefreshCw, ShieldAlert, WifiOff } from 'lucide-react';
 import { AppStrings } from '../i18n/translations';
 import { examAlarmAudio } from '../services/alarmAudio';
 import {
@@ -35,6 +35,7 @@ import {
   LIGHT_EXIT_ALARM_THRESHOLD,
 } from '../utils/examSessionRules';
 import { persistActiveExamSession } from '../utils/examSessionStore';
+import { ExamLockStatusModal } from './ExamLockStatusModal';
 import { TopStatusBar } from './TopStatusBar';
 
 interface ExamSessionViewProps {
@@ -82,7 +83,7 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
   const [isAlarmActive, setIsAlarmActive] = useState(false);
-  const [isPanicLocked, setIsPanicLocked] = useState(false);
+  const [isLockInfoOpen, setIsLockInfoOpen] = useState(false);
   const [isFloatingBlocked, setIsFloatingBlocked] = useState(false);
   const [usingNativeWebView, setUsingNativeWebView] = useState(false);
   const [isNetworkOnline, setIsNetworkOnline] = useState<boolean>(() =>
@@ -104,9 +105,6 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
 
   const isFloatingBlockedRef = useRef(isFloatingBlocked);
   isFloatingBlockedRef.current = isFloatingBlocked;
-
-  const isPanicLockedRef = useRef(isPanicLocked);
-  isPanicLockedRef.current = isPanicLocked;
 
   const usingNativeWebViewRef = useRef(usingNativeWebView);
   usingNativeWebViewRef.current = usingNativeWebView;
@@ -252,7 +250,7 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
 
   const handleTriggerStrongBackAlarm = useCallback(
     (count: number) => {
-      if (sessionFinalizedRef.current || isPanicLockedRef.current || isFloatingBlockedRef.current) {
+      if (sessionFinalizedRef.current || isFloatingBlockedRef.current) {
         return;
       }
 
@@ -302,7 +300,7 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
   );
 
   const { handleBackOrSwipeAttempt } = useExamBackGuard({
-    isExamActive: sessionState.isActive && !isPanicLocked && !isFloatingBlocked,
+    isExamActive: sessionState.isActive && !isFloatingBlocked,
     graceMs: ENTRY_GRACE_PERIOD_MS,
     lightExitThreshold: LIGHT_EXIT_ALARM_THRESHOLD,
     onLightAttemptRecorded: handleLightAttemptRecorded,
@@ -310,7 +308,7 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
   });
 
   const handleBackPressAttempt = useCallback(() => {
-    if (sessionFinalizedRef.current || isPanicLockedRef.current || isFloatingBlockedRef.current) return;
+    if (sessionFinalizedRef.current || isFloatingBlockedRef.current) return;
     handleBackOrSwipeAttempt();
   }, [handleBackOrSwipeAttempt]);
 
@@ -554,18 +552,18 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
     };
   }, []);
 
-  // Sembunyikan overlay native hanya saat dialog konfirmasi / kunci layar / blokir penuh tampil
+  // Sembunyikan overlay native hanya saat dialog konfirmasi / info gembok / blokir penuh tampil
   useEffect(() => {
     if (!usingNativeWebView) return;
     const anyModalOpen =
       showExitConfirm ||
-      isPanicLocked ||
+      isLockInfoOpen ||
       isFloatingBlocked ||
       networkIssueVisible;
     setNativeExamWebViewVisible(!anyModalOpen);
   }, [
     isFloatingBlocked,
-    isPanicLocked,
+    isLockInfoOpen,
     networkIssueVisible,
     showExitConfirm,
     usingNativeWebView,
@@ -827,14 +825,14 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
   }, []);
 
   return (
-    <div className="exam-no-select exam-workspace-full fixed inset-0 z-30 flex flex-col overflow-hidden">
+    <div className="exam-no-select exam-workspace-full exam-active-screen fixed inset-0 z-30 flex flex-col overflow-hidden">
       <TopStatusBar
         title={sessionState.subjectTitle}
         t={t}
         isExamActive={true}
         elapsedSeconds={elapsedSeconds}
         isAlarmActive={isAlarmActive}
-        onPanicLock={() => setIsPanicLocked(true)}
+        onPanicLock={() => setIsLockInfoOpen(true)}
         onRequestExit={handleCompleteExam}
       />
 
@@ -857,7 +855,7 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
 
         {/* Peringatan Singkat Tanpa Tombol Hentikan Alarm */}
         <AnimatePresence>
-          {sessionState.statusBannerText && !isPanicLocked && !isFloatingBlocked && (
+          {sessionState.statusBannerText && !isFloatingBlocked && (
             <motion.div
               initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
@@ -888,9 +886,9 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
             onLoad={handleIframeLoad}
             onError={() => setNetworkIssueVisible(true)}
             draggable={false}
-            aria-hidden={isFloatingBlocked || isPanicLocked}
+            aria-hidden={isFloatingBlocked}
             className={`exam-no-select w-full h-full border-0 bg-white ${
-              isFloatingBlocked || isPanicLocked ? 'pointer-events-none' : ''
+              isFloatingBlocked ? 'pointer-events-none' : ''
             }`}
             sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox"
             allow="fullscreen"
@@ -899,7 +897,7 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
 
         {/* Pemberitahuan gangguan jaringan tanpa menghapus tautan soal yang sedang berjalan */}
         <AnimatePresence>
-          {(networkIssueVisible || !isNetworkOnline) && !isFloatingBlocked && !isPanicLocked && (
+          {(networkIssueVisible || !isNetworkOnline) && !isFloatingBlocked && (
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -952,7 +950,7 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
 
         {/* Pop-up Peringatan Keluar Ringan (Percobaan 1..5 tanpa alarm kuat) */}
         <AnimatePresence>
-          {showSoftWarning && !isPanicLocked && !isFloatingBlocked && (
+          {showSoftWarning && !isFloatingBlocked && (
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -1013,30 +1011,11 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
           )}
         </AnimatePresence>
 
-        {/* Layar Panic Lock */}
-        <AnimatePresence>
-          {isPanicLocked && !isFloatingBlocked && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="absolute inset-0 z-30 bg-[#1e2422]/88 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center text-white"
-            >
-              <Lock className="w-9 h-9 text-[#e8cf9b] mb-3" />
-              <h2 className="text-xl font-semibold">{t.panicOverlayTitle}</h2>
-              <p className="text-sm text-[#d4dbd7] max-w-md mt-1.5 leading-relaxed">
-                {t.panicOverlayDesc}
-              </p>
-              <button
-                type="button"
-                onClick={() => setIsPanicLocked(false)}
-                className="btn-press mt-5 min-h-[44px] px-5 rounded-xl bg-white text-[#1e2422] text-sm font-semibold cursor-pointer"
-              >
-                {t.unlockPanicBtn}
-              </button>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {/* Modal informasi gembok ringan (bukan layar hitam buntu, selalu bisa ditutup) */}
+        <ExamLockStatusModal
+          isOpen={isLockInfoOpen && !isFloatingBlocked}
+          onClose={() => setIsLockInfoOpen(false)}
+        />
 
         {/* Dialog Konfirmasi Selesai Ujian (Selalu bisa diakses kapan saja) */}
         <AnimatePresence>

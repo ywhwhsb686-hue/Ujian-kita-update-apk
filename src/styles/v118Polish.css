@@ -14,7 +14,7 @@
   height: 100dvh;
   max-height: 100dvh;
   min-height: 100dvh;
-  padding-top: max(var(--safe-top), 4px);
+  padding-top: 0;
   padding-bottom: var(--safe-bottom);
   box-sizing: border-box;
 }

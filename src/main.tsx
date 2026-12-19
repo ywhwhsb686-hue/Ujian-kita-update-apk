@@ -16,6 +16,7 @@ import './styles/v1111-exam-consent-modal.css';
 import './styles/v1112-liquid-and-polish.css';
 import './styles/liquidGlassIOS26.css';
 import './styles/v1112-palette-harmony.css';
+import './styles/v1112-exam-topbar-and-lock.css';
 import { applyFontChoice, loadFontChoice } from './config/fontOptions';
 
 applyFontChoice(loadFontChoice());

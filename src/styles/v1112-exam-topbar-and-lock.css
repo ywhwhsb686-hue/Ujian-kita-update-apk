@@ -1,0 +1,157 @@
+/* ==========================================================================
+   v1.1.12: PENYESUAIAN BAR ATAS RUANG UJIAN & MODAL INFO GEMBOK
+   - Safe-area-inset-top tunggal tanpa padding ganda
+   - Judul, ikon gembok, dan tombol Selesai selalu terlihat penuh di semua poni/kamera
+   - Jam & baterai bawaan disembunyikan hanya saat sesi ujian aktif
+   - Modal info gembok ringan (bukan layar hitam buntu), selalu bisa ditutup
+   ========================================================================== */
+
+/* Hapus padding-top ganda pada kontainer ruang ujian agar safe-area hanya dihitung 1x di top bar */
+.exam-workspace-full,
+.exam-active-screen {
+  padding-top: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+/* Penyesuaian bar atas ruang ujian agar pas di bawah notch/kamera & tidak terpotong */
+.exam-active-screen .exam-top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: max(8px, calc(env(safe-area-inset-top, 0px) + 4px)) !important;
+  padding-bottom: 8px !important;
+  padding-left: max(12px, calc(env(safe-area-inset-left, 0px) + 10px)) !important;
+  padding-right: max(12px, calc(env(safe-area-inset-right, 0px) + 10px)) !important;
+  min-height: 48px;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.exam-active-screen .exam-top-bar__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  max-width: 72rem;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 0 !important;
+  min-height: 36px;
+}
+
+.exam-top-bar__title,
+.exam-top-bar__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.exam-top-bar__title {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.exam-top-bar__actions {
+  flex: 0 0 auto;
+  flex-shrink: 0;
+}
+
+/* Sembunyikan jam & baterai bawaan sistem hanya saat sesi ujian aktif */
+.exam-active-screen .system-clock-battery,
+.exam-active-screen .status-bar-time-battery {
+  display: none !important;
+}
+
+/* Pastikan tombol Selesai selalu berada di lapisan paling atas dan responsif */
+.exam-active-screen [data-testid="btn-selesai-ujian"],
+.exam-active-screen .exam-finish-action,
+.exam-active-screen .v1110-finish-btn {
+  position: relative !important;
+  z-index: 9999 !important;
+  pointer-events: auto !important;
+  touch-action: manipulation !important;
+}
+
+/* Modal / panel info gembok: ringan, adaptif Siang/Malam, bukan layar hitam buntu */
+.exam-lock-info-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(16px, env(safe-area-inset-top, 16px)) 16px max(16px, env(safe-area-inset-bottom, 16px));
+  background: rgba(10, 14, 12, 0.56);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.exam-lock-info-sheet {
+  width: 100%;
+  max-width: 360px;
+  border-radius: 18px;
+  padding: 20px;
+  background: var(--app-surface, #1a201e);
+  color: var(--text-primary, #edf2ef);
+  border: 1px solid var(--divider-subtle, rgba(255, 255, 255, 0.14));
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.34);
+  box-sizing: border-box;
+}
+
+:is([data-lighting="siang"], [data-day-period="siang"], [data-mode="siang"], .theme-siang) .exam-lock-info-sheet {
+  background: rgba(255, 255, 255, 0.94);
+  color: #161e1a;
+  border-color: rgba(22, 30, 26, 0.12);
+  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.18);
+}
+
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"], .theme-malam) .exam-lock-info-sheet {
+  background: rgba(18, 23, 32, 0.84);
+  border-color: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+}
+
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="siang"], [data-day-period="siang"], [data-mode="siang"], .theme-siang) .exam-lock-info-sheet {
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+}
+
+.exam-lock-info-btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  background-color: var(--accent-primary, #27549d);
+  color: #ffffff;
+  border: 0;
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.exam-lock-info-btn:hover {
+  opacity: 0.92;
+}
+
+.exam-lock-info-btn:active {
+  transform: scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exam-lock-info-btn {
+    transition: none;
+  }
+}

@@ -135,8 +135,8 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
 
   const topSafePadding =
     cutoutCssPx > 0
-      ? `max(env(safe-area-inset-top, 0px), ${cutoutCssPx}px)`
-      : 'env(safe-area-inset-top, 0px)';
+      ? `max(8px, calc(max(env(safe-area-inset-top, 0px), ${cutoutCssPx}px) + 4px))`
+      : 'max(8px, calc(env(safe-area-inset-top, 0px) + 4px))';
 
   return (
     <header
@@ -147,12 +147,18 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
       }`}
       style={{
         paddingTop: topSafePadding,
-        paddingLeft: 'env(safe-area-inset-left, 0px)',
-        paddingRight: 'env(safe-area-inset-right, 0px)',
+        paddingLeft: isExamActive ? undefined : 'env(safe-area-inset-left, 0px)',
+        paddingRight: isExamActive ? undefined : 'env(safe-area-inset-right, 0px)',
       }}
     >
-      <div className="max-w-6xl mx-auto px-3.5 sm:px-6 min-h-12 py-1.5 flex items-center justify-between gap-2.5 sm:gap-3">
-        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+      <div
+        className={
+          isExamActive
+            ? 'exam-top-bar__inner'
+            : 'max-w-6xl mx-auto px-3.5 sm:px-6 min-h-12 py-1.5 flex items-center justify-between gap-2.5 sm:gap-3'
+        }
+      >
+        <div className="exam-top-bar__title flex items-center gap-2 min-w-0 flex-1">
           {isExamActive ? (
             <ShieldCheck
               className={`w-4 h-4 shrink-0 transition-colors ${
@@ -186,9 +192,9 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div className="exam-top-bar__actions flex items-center gap-2 sm:gap-3 shrink-0">
           {!isExamActive && (
-            <>
+            <div className="system-clock-battery status-bar-time-battery flex items-center gap-2 sm:gap-3">
               <span className="topbar-primary-text text-xs sm:text-sm font-mono tabular-nums font-semibold whitespace-nowrap">
                 {formatClock(now)}
               </span>
@@ -220,7 +226,7 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
                 )}
                 <span>{isOnline ? t.online : t.offline}</span>
               </div>
-            </>
+            </div>
           )}
 
           {isExamActive && (
