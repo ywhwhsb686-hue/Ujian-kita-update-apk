@@ -97,100 +97,6 @@
   transform: translate3d(0, 0, 0);
 }
 
-/* 3. Bottom Bar Fixed + Gelembung Kaca Cair (Liquid Magnifier Glider) */
-.bottom-dock-fixed {
-  position: fixed;
-  left: 50%;
-  bottom: max(14px, env(safe-area-inset-bottom, 14px));
-  transform: translate3d(-50%, 0, 0);
-  width: calc(100% - 28px);
-  max-width: 460px;
-  z-index: 45;
-  align-items: center;
-  gap: 10px;
-}
-
-@media (min-width: 768px) {
-  .bottom-dock-fixed {
-    display: none;
-  }
-}
-
-.liquid-nav-pill {
-  position: relative;
-  flex: 1;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: center;
-  padding: 6px;
-  border-radius: 999px;
-  overflow: visible !important;
-  touch-action: pan-y;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.liquid-nav-pill::before {
-  inset: 0;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  transform: none;
-  border-radius: inherit;
-}
-
-.liquid-nav-pill > .liquid-tab {
-  position: relative;
-  z-index: 3;
-}
-
-.liquid-nav-pill[data-active-index="0"] {
-  --tab-index: 0;
-}
-
-.liquid-nav-pill[data-active-index="1"] {
-  --tab-index: 1;
-}
-
-.liquid-nav-pill[data-active-index="2"] {
-  --tab-index: 2;
-}
-
-/* Gelembung kaca yang membesar & meluncur mengikuti jari/tab aktif */
-.liquid-lens-glider {
-  position: absolute;
-  top: 5px;
-  bottom: 5px;
-  left: 6px;
-  width: calc((100% - 12px) / 3);
-  border-radius: 999px;
-  background: radial-gradient(
-    circle at 35% 25%,
-    rgba(255, 255, 255, 0.86),
-    rgba(255, 255, 255, 0.48) 60%,
-    rgba(255, 255, 255, 0.66) 100%
-  );
-  border: 1px solid rgba(255, 255, 255, 0.90);
-  box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.94),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.28),
-    0 6px 18px rgba(15, 23, 42, 0.14);
-  pointer-events: none;
-  transform: translate3d(calc(var(--tab-index, 0) * 100%), 0, 0);
-  transition: transform 380ms cubic-bezier(0.22, 1.2, 0.36, 1);
-  will-change: transform;
-  z-index: 1;
-}
-
-/* Saat jari menyentuh/menggeser bar bawah, gelembung membesar seperti lensa kaca di video */
-.liquid-nav-pill.is-scrubbing .liquid-lens-glider {
-  transition: transform 60ms linear;
-  transform: translate3d(var(--drag-x, 0px), -2px, 0) scale(1.16, 1.24);
-  backdrop-filter: blur(4px) brightness(1.12);
-  -webkit-backdrop-filter: blur(4px) brightness(1.12);
-}
-
 /* Mode ringan HP spek rendah: pertahankan transisi 60fps tanpa filter ekstra */
 .low-spec-mode .tab-view,
 .low-spec-mode .subpage-drawer,
@@ -202,17 +108,10 @@
   filter: none;
 }
 
-.low-spec-mode .liquid-nav-pill.is-scrubbing .liquid-lens-glider {
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  transform: translate3d(var(--drag-x, 0px), -1px, 0) scale(1.10, 1.14);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .tab-view,
   .subpage-drawer,
-  .spatial-root-view,
-  .liquid-lens-glider {
+  .spatial-root-view {
     transition: none !important;
   }
 }

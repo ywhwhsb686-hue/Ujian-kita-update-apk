@@ -1,97 +1,6 @@
 /* ==========================================================================
-   v1.1.11: ANIMASI HALUS SAAT SCROLL & PERPINDAHAN TAB/MENU + LIQUID GLASS ADAPTIF
+   v1.1.11: TRANSISI HALUS & LIQUID GLASS ADAPTIF SIANG/MALAM
    ========================================================================== */
-
-@keyframes v1110SmoothReveal {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 14px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-.v1110-anim-enter,
-.anim-fade-in {
-  animation: v1110SmoothReveal 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: transform, opacity;
-}
-
-.anim-stagger-1 { animation-delay: 0ms; }
-.anim-stagger-2 { animation-delay: 55ms; }
-.anim-stagger-3 { animation-delay: 110ms; }
-.anim-stagger-4 { animation-delay: 165ms; }
-.anim-stagger-5 { animation-delay: 220ms; }
-.anim-stagger-6 { animation-delay: 275ms; }
-
-/* Reset animasi saat tab/sub-menu tidak aktif supaya selalu terputar ulang saat dibuka */
-.tab-view:not(.is-active) .v1110-anim-enter,
-.tab-view:not(.is-active) .anim-fade-in,
-.subpage-drawer:not(.is-open) .v1110-anim-enter,
-.subpage-drawer:not(.is-open) .anim-fade-in,
-.main-underlay-shifted .v1110-anim-enter,
-.main-underlay-shifted .anim-fade-in {
-  animation: none;
-  opacity: 0;
-  transform: translate3d(0, 14px, 0);
-}
-
-/* Scroll Reveal dengan useStaggerScrollReveal (.v1110-reveal + .is-visible) */
-.v1110-reveal,
-.scroll-reveal-item {
-  opacity: 0;
-  transform: translate3d(0, 14px, 0);
-  transition:
-    opacity 320ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform, opacity;
-}
-
-.v1110-reveal.is-visible,
-.scroll-reveal-item.is-revealed {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
-  will-change: auto;
-}
-
-.low-spec-mode .v1110-anim-enter,
-.low-spec-mode .anim-fade-in {
-  animation-duration: 210ms;
-}
-
-.low-spec-mode .v1110-reveal,
-.low-spec-mode .scroll-reveal-item {
-  transition-duration: 220ms;
-  transform: translate3d(0, 10px, 0);
-}
-
-.low-spec-mode .v1110-reveal.is-visible,
-.low-spec-mode .scroll-reveal-item.is-revealed {
-  transform: translate3d(0, 0, 0);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .v1110-anim-enter,
-  .anim-fade-in,
-  .tab-view:not(.is-active) .v1110-anim-enter,
-  .tab-view:not(.is-active) .anim-fade-in,
-  .subpage-drawer:not(.is-open) .v1110-anim-enter,
-  .subpage-drawer:not(.is-open) .anim-fade-in,
-  .main-underlay-shifted .v1110-anim-enter,
-  .main-underlay-shifted .anim-fade-in {
-    animation: none;
-    opacity: 1;
-    transform: none;
-  }
-  .v1110-reveal,
-  .scroll-reveal-item {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
-}
 
 /* Transisi halus antar gaya UI / Mode Siang-Malam / Tone */
 .app-shell,
@@ -148,8 +57,6 @@
 :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"]) .app-surface,
 :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"]) .lg-surface,
 :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"]) .app-surface.lg-surface,
-:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"]) .liquid-lens-card,
-:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"]) .liquid-video-glass,
 :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"]) .exam-nav-pill,
 :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"]) .exam-qr-separate-btn {
   background-color: rgba(255, 255, 255, 0.06);
