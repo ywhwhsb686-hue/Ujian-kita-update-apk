@@ -35,8 +35,7 @@ import {
   LIGHT_EXIT_ALARM_THRESHOLD,
 } from '../utils/examSessionRules';
 import { persistActiveExamSession } from '../utils/examSessionStore';
-import { ExamLockStatusModal } from './ExamLockStatusModal';
-import { TopStatusBar } from './TopStatusBar';
+import { ExamTopBarStatus } from './ExamTopBarStatus';
 
 interface ExamSessionViewProps {
   session: ActiveExamSession;
@@ -80,10 +79,8 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
     alarmLoop: false,
   }));
 
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
   const [isAlarmActive, setIsAlarmActive] = useState(false);
-  const [isLockInfoOpen, setIsLockInfoOpen] = useState(false);
   const [isFloatingBlocked, setIsFloatingBlocked] = useState(false);
   const [usingNativeWebView, setUsingNativeWebView] = useState(false);
   const [isNetworkOnline, setIsNetworkOnline] = useState<boolean>(() =>
@@ -512,19 +509,12 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
 
     window.addEventListener('pointerdown', ensureFullscreenOnInteraction, { passive: true });
 
-    const timer = window.setInterval(() => {
-      if (!sessionFinalizedRef.current) {
-        setElapsedSeconds(Math.max(0, Math.floor((Date.now() - session.startedAtMs) / 1000)));
-      }
-    }, 1000);
-
     return () => {
       window.clearTimeout(settleBaselineTimer);
       if (nativeOpenRaf) {
         window.cancelAnimationFrame(nativeOpenRaf);
       }
       window.removeEventListener('pointerdown', ensureFullscreenOnInteraction);
-      window.clearInterval(timer);
       if (bannerTimerRef.current !== null) {
         window.clearTimeout(bannerTimerRef.current);
       }
@@ -552,18 +542,16 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
     };
   }, []);
 
-  // Sembunyikan overlay native hanya saat dialog konfirmasi / info gembok / blokir penuh tampil
+  // Sembunyikan overlay native hanya saat dialog konfirmasi / blokir penuh / gangguan jaringan tampil
   useEffect(() => {
     if (!usingNativeWebView) return;
     const anyModalOpen =
       showExitConfirm ||
-      isLockInfoOpen ||
       isFloatingBlocked ||
       networkIssueVisible;
     setNativeExamWebViewVisible(!anyModalOpen);
   }, [
     isFloatingBlocked,
-    isLockInfoOpen,
     networkIssueVisible,
     showExitConfirm,
     usingNativeWebView,
@@ -826,14 +814,11 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
 
   return (
     <div className="exam-no-select exam-workspace-full exam-active-screen fixed inset-0 z-30 flex flex-col overflow-hidden">
-      <TopStatusBar
+      <ExamTopBarStatus
         title={sessionState.subjectTitle}
-        t={t}
-        isExamActive={true}
-        elapsedSeconds={elapsedSeconds}
+        finishLabel={t.exitBtn}
         isAlarmActive={isAlarmActive}
-        onPanicLock={() => setIsLockInfoOpen(true)}
-        onRequestExit={handleCompleteExam}
+        onFinish={handleCompleteExam}
       />
 
       {/* Kontainer Utama Ujian Full-Screen Anti-Poni (area capture/gesture dipisah dari TopStatusBar) */}
@@ -1011,11 +996,7 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
           )}
         </AnimatePresence>
 
-        {/* Modal informasi gembok ringan (bukan layar hitam buntu, selalu bisa ditutup) */}
-        <ExamLockStatusModal
-          isOpen={isLockInfoOpen && !isFloatingBlocked}
-          onClose={() => setIsLockInfoOpen(false)}
-        />
+        {/* Ikon gembok berada di top bar sebagai pajangan murni (tanpa modal / layar hitam) */}
 
         {/* Dialog Konfirmasi Selesai Ujian (Selalu bisa diakses kapan saja) */}
         <AnimatePresence>
