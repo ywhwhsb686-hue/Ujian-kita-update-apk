@@ -9,6 +9,7 @@ export interface CoreAccentPreset {
   descId: string;
   descEn: string;
   swatches: [string, string, string];
+  swatchesNight: [string, string, string];
   day: {
     primary: string;
     primaryHover: string;
@@ -33,7 +34,8 @@ export const CORE_COLOR_ACCENTS: CoreAccentPreset[] = [
     name: 'Soft Sage & Sand',
     descId: 'Hijau sage tenang dengan krem pasir hangat.',
     descEn: 'Calm sage green with warm sand neutrals.',
-    swatches: ['#3f6a58', '#e8dfce', '#4e6b85'],
+    swatches: ['#3f6a58', '#e2dacb', '#567085'],
+    swatchesNight: ['#5aa385', '#2a3330', '#638199'],
     day: {
       primary: '#3f6a58',
       primaryHover: '#325547',
@@ -56,7 +58,8 @@ export const CORE_COLOR_ACCENTS: CoreAccentPreset[] = [
     name: 'Warm Terracotta & Cream',
     descId: 'Terakota hangat lembut dengan gading krem.',
     descEn: 'Muted terracotta with warm ivory cream.',
-    swatches: ['#8c5246', '#f2e8dc', '#6f6259'],
+    swatches: ['#8f5340', '#e8ddd0', '#70635a'],
+    swatchesNight: ['#c98872', '#322925', '#87786e'],
     day: {
       primary: '#8c5246',
       primaryHover: '#734137',
@@ -79,7 +82,8 @@ export const CORE_COLOR_ACCENTS: CoreAccentPreset[] = [
     name: 'Calm Slate & Mint',
     descId: 'Abu kebiruan sejuk dengan mint lembut.',
     descEn: 'Cool slate blue with gentle mint tones.',
-    swatches: ['#3b5b75', '#d9eae3', '#4e7569'],
+    swatches: ['#3b5b75', '#d4e2dc', '#507268'],
+    swatchesNight: ['#6f99b8', '#253139', '#668d82'],
     day: {
       primary: '#3b5b75',
       primaryHover: '#2d475d',

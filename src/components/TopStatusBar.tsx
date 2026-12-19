@@ -57,9 +57,11 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
   const [cutoutPx, setCutoutPx] = useState<number>(() => getNativeCutoutTopInsetPx());
 
   useEffect(() => {
+    if (isExamActive) return;
+    setNow(new Date());
     const timer = window.setInterval(() => setNow(new Date()), 1000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [isExamActive]);
 
   useEffect(() => {
     if (isExamActive) {
@@ -131,17 +133,26 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
         )
       : 0;
 
+  const topSafePadding =
+    cutoutCssPx > 0
+      ? `max(env(safe-area-inset-top, 0px), ${cutoutCssPx}px)`
+      : 'env(safe-area-inset-top, 0px)';
+
   return (
     <header
       className={`app-top-status-bar v1110-top-bar top-bar app-topbar exam-top-bar exam-top-header v1110-top-blur-bar safe-top-bar top-status-header sticky top-0 ${
         isExamActive ? 'z-[9999] pointer-events-auto' : 'z-45'
-      } w-full transition-colors duration-200 ${
+      } w-full ${
         isScrolled ? 'shadow-[0_6px_20px_-10px_rgba(20,32,28,0.18)]' : ''
       }`}
-      style={cutoutCssPx > 0 ? { paddingTop: `${cutoutCssPx}px` } : undefined}
+      style={{
+        paddingTop: topSafePadding,
+        paddingLeft: 'env(safe-area-inset-left, 0px)',
+        paddingRight: 'env(safe-area-inset-right, 0px)',
+      }}
     >
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-12 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 min-w-0">
+      <div className="max-w-6xl mx-auto px-3.5 sm:px-6 min-h-12 py-1.5 flex items-center justify-between gap-2.5 sm:gap-3">
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
           {isExamActive ? (
             <ShieldCheck
               className={`w-4 h-4 shrink-0 transition-colors ${
@@ -151,19 +162,17 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
               }`}
             />
           ) : (
-            <div className="w-7 h-7 rounded-[22%] overflow-hidden shrink-0 border border-black/10 shadow-xs bg-[#f5dec0]">
+            <div className="w-7 h-7 rounded-[22%] overflow-hidden shrink-0 border border-black/10 shadow-xs bg-[#27549D]">
               <img
                 src="/assets/app-icon.png"
                 alt={t.appName}
                 draggable={false}
-                className="w-full h-full object-cover scale-[1.12]"
+                className="w-full h-full object-cover"
               />
             </div>
           )}
           <span
-            className={`topbar-primary-text theme-heading text-xs sm:text-sm font-semibold tracking-tight truncate ${
-              isExamActive ? 'max-w-[140px] sm:max-w-[260px]' : 'max-w-[180px] sm:max-w-[300px]'
-            }`}
+            className="topbar-primary-text theme-heading text-xs sm:text-sm font-semibold tracking-tight truncate min-w-0"
           >
             {title}
           </span>
@@ -177,38 +186,42 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
-          <span className="topbar-primary-text text-xs sm:text-sm font-mono tabular-nums font-semibold whitespace-nowrap">
-            {formatClock(now)}
-          </span>
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          {!isExamActive && (
+            <>
+              <span className="topbar-primary-text text-xs sm:text-sm font-mono tabular-nums font-semibold whitespace-nowrap">
+                {formatClock(now)}
+              </span>
 
-          <span className="topbar-secondary-text select-none opacity-60" aria-hidden="true">
-            ·
-          </span>
+              <span className="topbar-secondary-text select-none opacity-60" aria-hidden="true">
+                ·
+              </span>
 
-          <div className="topbar-secondary-text flex items-center gap-1.5 text-xs font-mono tabular-nums whitespace-nowrap">
-            {battery.charging ? (
-              <BatteryCharging className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
-            ) : (
-              <Battery
-                className={`w-4 h-4 shrink-0 ${
-                  battery.levelPercent <= 20
-                    ? 'text-[var(--danger-text)]'
-                    : 'topbar-secondary-text'
-                }`}
-              />
-            )}
-            <span>{batteryLabel}</span>
-          </div>
+              <div className="topbar-secondary-text flex items-center gap-1 sm:gap-1.5 text-xs font-mono tabular-nums whitespace-nowrap">
+                {battery.charging ? (
+                  <BatteryCharging className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
+                ) : (
+                  <Battery
+                    className={`w-4 h-4 shrink-0 ${
+                      battery.levelPercent <= 20
+                        ? 'text-[var(--danger-text)]'
+                        : 'topbar-secondary-text'
+                    }`}
+                  />
+                )}
+                <span>{batteryLabel}</span>
+              </div>
 
-          <div className="topbar-secondary-text hidden sm:flex items-center gap-1 text-xs whitespace-nowrap">
-            {isOnline ? (
-              <Wifi className="w-3.5 h-3.5 text-[var(--accent-secondary)] shrink-0" />
-            ) : (
-              <WifiOff className="w-3.5 h-3.5 text-[var(--danger-text)] shrink-0" />
-            )}
-            <span>{isOnline ? t.online : t.offline}</span>
-          </div>
+              <div className="topbar-secondary-text hidden sm:flex items-center gap-1 text-xs whitespace-nowrap">
+                {isOnline ? (
+                  <Wifi className="w-3.5 h-3.5 text-[var(--accent-secondary)] shrink-0" />
+                ) : (
+                  <WifiOff className="w-3.5 h-3.5 text-[var(--danger-text)] shrink-0" />
+                )}
+                <span>{isOnline ? t.online : t.offline}</span>
+              </div>
+            </>
+          )}
 
           {isExamActive && (
             <div className="selesai-top-layer flex items-center gap-1.5 pl-2 border-l border-[var(--divider-subtle)]">

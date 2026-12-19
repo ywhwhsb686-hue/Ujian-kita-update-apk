@@ -122,7 +122,7 @@ jobs:
           while q:
               x, y = q.popleft()
               r, g, b, a = px_data[x, y]
-              if r < 42 and g < 42 and b < 42:
+              if a == 0 or (r < 42 and g < 42 and b < 42):
                   px_data[x, y] = (r, g, b, 0)
                   for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
                       if 0 <= nx < w and 0 <= ny < h:
@@ -150,7 +150,7 @@ jobs:
               legacy = src.resize((px, px), Image.Resampling.LANCZOS)
               legacy.save(os.path.join(out_dir, "ic_launcher.png"), format="PNG")
 
-              round_bg = Image.new("RGBA", (px, px), (245, 222, 192, 255))
+              round_bg = Image.new("RGBA", (px, px), (39, 84, 157, 255))
               round_inner = src.resize((int(px * 0.88), int(px * 0.88)), Image.Resampling.LANCZOS)
               r_off = (px - round_inner.width) // 2
               round_bg.paste(round_inner, (r_off, r_off), round_inner)
@@ -169,7 +169,7 @@ jobs:
           values_dir = os.path.join(res_dir, "values")
           os.makedirs(values_dir, exist_ok=True)
           with open(os.path.join(values_dir, "ic_launcher_background.xml"), "w", encoding="utf-8") as f:
-              f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#F5DEC0</color>\n</resources>\n')
+              f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#27549D</color>\n</resources>\n')
           PY
           fi
 

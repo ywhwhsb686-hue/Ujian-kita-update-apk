@@ -142,6 +142,10 @@ export const ExamStartForm: React.FC<ExamStartFormProps> = ({
     }
 
     setErrorMsg(null);
+    urlFieldRef.current?.blur();
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
     onStartExam({
       sessionTitle: examName.trim() || defaultExamName,
       targetUrl: result.normalizedUrl,

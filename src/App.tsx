@@ -90,7 +90,8 @@ export default function App() {
     };
   });
   const { hideForKeyboard: isKeyboardOpen } = useBottomBarKeyboardSync(
-    Boolean(activeSession)
+    Boolean(activeSession),
+    `${activeTab}-${isQrOpen}-${Boolean(pendingExamPayload)}`
   );
 
   const [sessionAlert, setSessionAlert] = useState<{
@@ -119,8 +120,21 @@ export default function App() {
     { id: 'pengaturan', label: t.navSettings, icon: SettingsIcon },
   ];
 
+  const themeMountedRef = useRef(false);
+
   // Sinkronkan atribut gaya, mode siang/malam, aksen, suhu warna Warm/Dingin, dan mode performa ke root dokumen
   useEffect(() => {
+    const root = document.documentElement;
+    let timerId: number | undefined;
+    if (themeMountedRef.current && !shouldReduceMotion) {
+      root.classList.add('v1112-theme-transitioning');
+      timerId = window.setTimeout(() => {
+        root.classList.remove('v1112-theme-transitioning');
+      }, 380);
+    } else {
+      themeMountedRef.current = true;
+    }
+
     syncDocumentUiAttributes({
       uiStyle: settings.uiStyle,
       dayPeriod: settings.dayPeriod,
@@ -129,6 +143,12 @@ export default function App() {
       toneBalance: settings.toneBalance ?? 0,
       lowSpec: isLowSpecDevice,
     });
+
+    return () => {
+      if (timerId !== undefined) {
+        window.clearTimeout(timerId);
+      }
+    };
   }, [
     isLowSpecDevice,
     settings.colorPalette,
@@ -136,6 +156,7 @@ export default function App() {
     settings.toneBalance,
     settings.toneTemperature,
     settings.uiStyle,
+    shouldReduceMotion,
   ]);
 
   // Animasi gulir dua arah: fade-in saat scroll ke bawah, fade-out pelan saat scroll ke atas
@@ -462,7 +483,7 @@ export default function App() {
           : ''
       } ${isLowSpecDevice ? 'low-spec-mode' : ''}`}
     >
-      {settings.uiStyle === 'liquid_glass' && !isLowSpecDevice && <LiquidRefractionDefs />}
+      {settings.uiStyle === 'liquid_glass' && <LiquidRefractionDefs />}
 
       {/* Lapisan cahaya latar GPU-friendly khusus mode Liquid Glass (tanpa filter blur berat) */}
       <div
@@ -647,7 +668,10 @@ export default function App() {
             </div>
           </main>
 
-          {/* Bar Navigasi Bawah Tetap (Glider langsung ikuti tab aktif & sembunyi saat keyboard muncul) + Pintasan Scan QR Terpisah */}
+          {/* Fade mask agar teks yang menggulir di bawah bar kaca tidak terpotong tajam */}
+          <div className="lg26-bottom-fade" aria-hidden="true" />
+
+          {/* Bar Navigasi Bawah Tetap (Glider lensa pegas mengikuti tab aktif & sembunyi saat keyboard muncul) + Pintasan Scan QR Terpisah */}
           <FixedBottomNav
             activeTab={
               activeTab === 'ujian'

@@ -43,7 +43,7 @@ export const HomePortalView: React.FC<HomePortalViewProps> = ({
   const isLiquid = settings.uiStyle === 'liquid_glass';
 
   return (
-    <div className="max-w-5xl mx-auto pb-8 exam-portal-stack">
+    <div className="home-page exam-setup-page max-w-5xl mx-auto pb-8 exam-portal-stack">
       <ScrollReveal staggerIndex={0} lowPerf={lowPerf} active={isActiveTab}>
         <header className="exam-hero-block v1110-header-group">
           <p className="exam-hero-greeting">{greetingText}</p>

@@ -100,34 +100,37 @@ export function applyToneToButtonsAndAccents(config: ColorToneConfig): void {
   }
 
   const isNight = config.lighting === 'malam';
+  const amount = Math.abs(clamped) / 100; // 0..1
 
-  // Hue bergeser lembut: dingin ~ 205 (biru/teal), hangat ~ 24 (amber/terracotta)
-  const hue =
-    clamped >= 0
-      ? Math.round(85 - (clamped / 100) * 61)
-      : Math.round(85 + (Math.abs(clamped) / 100) * 120);
+  // Smooth neutral -> calm slate-blue (dingin, 208°) or neutral -> soft terracotta (warm, 26°)
+  // Menghindari jalur hue 85° (hijau kekuningan tajam) yang bertabrakan dengan tema suasana.
+  const isWarm = clamped > 0;
+  const hue = isWarm ? 26 : 208;
 
-  const buttonBg = isNight
-    ? `hsl(${hue}, 40%, 30%)`
-    : `hsl(${hue}, 46%, 36%)`;
-  const buttonHover = isNight
-    ? `hsl(${hue}, 42%, 36%)`
-    : `hsl(${hue}, 48%, 30%)`;
+  // Saturasi rendah-sedang agar lembut di mata dan menyatu dengan palet aktif
+  const btnSat = Math.round((isNight ? 8 : 10) + amount * (isNight ? 28 : 30));
+  const btnLight = isNight
+    ? Math.round(28 + (isWarm ? 2 : 0))
+    : Math.round(35 + (isWarm ? -1 : 0));
+  const hoverLight = isNight ? btnLight + 6 : btnLight - 6;
+
+  const accentSat = Math.round((isNight ? 10 : 12) + amount * (isNight ? 30 : 28));
+  const accentLight = isNight ? 68 : 36;
+  const inkLight = isNight ? 86 : 25;
+
+  const buttonBg = `hsl(${hue}, ${btnSat}%, ${btnLight}%)`;
+  const buttonHover = `hsl(${hue}, ${Math.min(btnSat + 2, 42)}%, ${hoverLight}%)`;
   const buttonText = isNight
-    ? `hsl(${hue}, 65%, 94%)`
-    : `hsl(${hue}, 25%, 98%)`;
+    ? `hsl(${hue}, 24%, 94%)`
+    : `hsl(${hue}, 18%, 98%)`;
   const accentBorder = isNight
-    ? `hsla(${hue}, 55%, 65%, 0.45)`
-    : `hsla(${hue}, 45%, 35%, 0.35)`;
+    ? `hsla(${hue}, ${accentSat}%, 66%, 0.36)`
+    : `hsla(${hue}, ${accentSat}%, 36%, 0.28)`;
   const accentTint = isNight
-    ? `hsla(${hue}, 48%, 54%, 0.22)`
-    : `hsla(${hue}, 48%, 42%, 0.14)`;
-  const accentColor = isNight
-    ? `hsl(${hue}, 58%, 68%)`
-    : `hsl(${hue}, 46%, 36%)`;
-  const accentInk = isNight
-    ? `hsl(${hue}, 68%, 85%)`
-    : `hsl(${hue}, 46%, 24%)`;
+    ? `hsla(${hue}, ${Math.max(accentSat - 6, 8)}%, 56%, 0.14)`
+    : `hsla(${hue}, ${Math.max(accentSat - 6, 8)}%, 42%, 0.10)`;
+  const accentColor = `hsl(${hue}, ${accentSat}%, ${accentLight}%)`;
+  const accentInk = `hsl(${hue}, ${Math.min(accentSat + 4, 44)}%, ${inkLight}%)`;
 
   root.style.setProperty('--btn-custom-bg', buttonBg);
   root.style.setProperty('--btn-custom-hover', buttonHover);

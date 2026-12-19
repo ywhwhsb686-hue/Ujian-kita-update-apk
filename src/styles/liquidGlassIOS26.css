@@ -1,0 +1,498 @@
+/* ==========================================================================
+   APPLE iOS 26 REAL LIQUID GLASS LAYER — "UJIAN KITA" (DARK THEME + BLUE ACCENT)
+   - SVG <filter id="liquid"> refraction + RGB chromatic aberration (38/46/54)
+   - Layered .glass recipe with conic-gradient masked specular rim
+   - Separate sliding lens with spring curve + squash/stretch press physics
+   - Max 4 simultaneous glass surfaces (Top Bar, Nav Pill, QR Button, Active Lens)
+   - Consistent 8pt spacing, 12/20/28 radius scale, single sans font, AA blue accent
+   ========================================================================== */
+
+:root {
+  /* App-icon blue accent (#27549D base) tuned for WCAG AA contrast on dark glass */
+  --lg-blue-core: #27549d;
+  --lg-blue-glow: #3b7be0;
+  --lg-blue-accent: #7cb2ff;
+  --lg-blue-accent-strong: #9ac4ff;
+  --lg-ink-inactive: rgba(255, 255, 255, 0.70);
+
+  /* Single radius scale (12 / 20 / 28) */
+  --lg-r-sm: 12px;
+  --lg-r-md: 20px;
+  --lg-r-lg: 28px;
+  --lg-r-pill: 9999px;
+
+  /* 8pt spacing tokens */
+  --lg-space-1: 8px;
+  --lg-space-2: 16px;
+  --lg-space-3: 24px;
+  --lg-space-4: 32px;
+
+  /* Spring lens curve */
+  --lg-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --lg-ui-font: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+/* --------------------------------------------------------------------------
+   1. DARK LIQUID GLASS CANVAS & AMBIENT BLURRED COLOR BLOBS
+      (Gives real glass visible color & luminance behind it to refract)
+   -------------------------------------------------------------------------- */
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"], .theme-malam) {
+  background-color: #090b10 !important;
+  color: #f4f7fb !important;
+  --text-primary: #f4f7fb;
+  --text-secondary: rgba(255, 255, 255, 0.70);
+  --text-muted: rgba(255, 255, 255, 0.50);
+  --divider-subtle: rgba(255, 255, 255, 0.08);
+  --divider-strong: rgba(255, 255, 255, 0.16);
+  --accent-primary: #7cb2ff;
+  --accent-primary-hover: #9ac4ff;
+  --accent-secondary: #5a96f0;
+  --accent-soft-tint: rgba(39, 84, 157, 0.28);
+  --accent-soft-border: rgba(124, 178, 255, 0.40);
+  --accent-ink-strong: #c8dfff;
+  --orb-1: rgba(39, 84, 157, 0.62);
+  --orb-2: rgba(59, 123, 224, 0.42);
+  --orb-3: rgba(27, 61, 122, 0.52);
+  --hover-tint: rgba(255, 255, 255, 0.05);
+  --seg-active-bg: rgba(39, 84, 157, 0.34);
+}
+
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"], .theme-malam) .liquid-orbs {
+  display: block !important;
+  opacity: 0.92 !important;
+}
+
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"], .theme-malam) .liquid-orbs > div {
+  filter: blur(72px);
+  transform: translateZ(0);
+}
+
+/* --------------------------------------------------------------------------
+   2. SINGLE SANS FONT FOR NAV & UI (NO SERIF ON NAV/TABS)
+      + HEADINGS BOLD SANS, TIGHT TRACKING, MAX 2 FONT WEIGHTS (500 / 700)
+   -------------------------------------------------------------------------- */
+html .lg26-bottom-dock,
+html .lg26-bottom-dock :is(button, span, .lg26-nav-label),
+html[data-font-choice] .lg26-bottom-dock,
+html[data-font-choice] .lg26-bottom-dock :is(button, span, .lg26-nav-label),
+html .v119-nav-pill,
+html .v119-nav-pill :is(button, span),
+html[data-font-choice] .v119-nav-pill,
+html[data-font-choice] .v119-nav-pill :is(button, span) {
+  font-family: var(--lg-ui-font) !important;
+}
+
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"], .theme-malam)
+  :is(h1, h2, .exam-hero-title, .screen-heading, .theme-heading) {
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"], .theme-malam)
+  :is(p, span, a, label, button, input) {
+  font-weight: 500;
+}
+
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"], .theme-malam)
+  :is(.exam-hero-title, .screen-heading, h1, h2, strong) {
+  font-weight: 700;
+}
+
+/* --------------------------------------------------------------------------
+   3. LAYERED REAL LIQUID GLASS RECIPE (.glass)
+      Fill: rgba(255,255,255,.07) — never flat opaque gray
+      Specular rim + conic-gradient masked border + soft depth
+      Refraction: url(#liquid) blur(2px) saturate(1.6) brightness(1.08)
+   -------------------------------------------------------------------------- */
+.glass,
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) :is(.exam-top-bar.app-top-status-bar, .exam-consent-dialog) {
+  position: relative;
+  background-color: rgba(255, 255, 255, 0.07) !important;
+  background-image: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.12) 0%,
+    rgba(255, 255, 255, 0.04) 48%,
+    rgba(255, 255, 255, 0.08) 100%
+  ) !important;
+  backdrop-filter: url(#liquid) blur(2px) saturate(1.6) brightness(1.08) !important;
+  -webkit-backdrop-filter: url(#liquid) blur(2px) saturate(1.6) brightness(1.08) !important;
+  border: 0 !important;
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.55),
+    inset -1px -1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 0 24px rgba(255, 255, 255, 0.07),
+    0 10px 30px rgba(0, 0, 0, 0.35) !important;
+  isolation: isolate;
+}
+
+/* Fallback when SVG url(#liquid) backdrop-filter is unsupported */
+@supports not (backdrop-filter: url(#liquid)) {
+  .glass,
+  :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) :is(.exam-top-bar.app-top-status-bar, .exam-consent-dialog) {
+    backdrop-filter: blur(18px) saturate(180%) brightness(1.08) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(180%) brightness(1.08) !important;
+  }
+}
+
+/* Conic-gradient rim border via CSS mask (bright top-left & bottom-right, dim elsewhere) */
+.glass::after,
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .exam-consent-dialog::after {
+  content: "" !important;
+  display: block !important;
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 4;
+  background: conic-gradient(
+    from 225deg at 50% 50%,
+    rgba(255, 255, 255, 0.62) 0deg,
+    rgba(124, 178, 255, 0.28) 42deg,
+    rgba(255, 255, 255, 0.08) 110deg,
+    rgba(255, 255, 255, 0.10) 155deg,
+    rgba(255, 255, 255, 0.56) 195deg,
+    rgba(124, 178, 255, 0.24) 235deg,
+    rgba(255, 255, 255, 0.08) 310deg,
+    rgba(255, 255, 255, 0.62) 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+/* Keep top bar clean full-width with bottom hairline specular highlight (Surface #1 of 4) */
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"], .theme-malam)
+  .exam-top-bar.app-top-status-bar {
+  background-color: rgba(12, 16, 24, 0.42) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10) !important;
+  box-shadow:
+    inset 0 -1px 0 rgba(255, 255, 255, 0.14),
+    0 10px 30px rgba(0, 0, 0, 0.30) !important;
+}
+
+/* Keep modal dialog legible & crisp (replaces nav as Surface #4 while open) */
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"], .theme-malam)
+  .exam-consent-dialog {
+  border-radius: var(--lg-r-lg) !important;
+  background-color: rgba(15, 20, 30, 0.72) !important;
+}
+
+/* Keep light mode clean if user switches to Siang */
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="siang"], [data-day-period="siang"], [data-mode="siang"], .theme-siang) .glass {
+  background-color: rgba(255, 255, 255, 0.42) !important;
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.90),
+    inset -1px -1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 0 24px rgba(255, 255, 255, 0.25),
+    0 10px 30px rgba(15, 23, 42, 0.14) !important;
+}
+
+/* --------------------------------------------------------------------------
+   4. FLOATING BOTTOM NAVIGATION PILL + SEPARATE CIRCULAR QR BUTTON
+      (Margin 12px + safe-area; content scrolls underneath with fade mask)
+   -------------------------------------------------------------------------- */
+.lg26-bottom-fade {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(116px + env(safe-area-inset-bottom, 0px));
+  z-index: 50;
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    rgba(9, 11, 16, 0.92) 0%,
+    rgba(9, 11, 16, 0.62) 48%,
+    rgba(9, 11, 16, 0.16) 78%,
+    rgba(9, 11, 16, 0) 100%
+  );
+  -webkit-mask-image: linear-gradient(to top, #000 55%, transparent 100%);
+  mask-image: linear-gradient(to top, #000 55%, transparent 100%);
+}
+
+:is([data-lighting="siang"], [data-day-period="siang"], [data-mode="siang"], .theme-siang) .lg26-bottom-fade {
+  background: linear-gradient(
+    to top,
+    rgba(243, 246, 244, 0.92) 0%,
+    rgba(243, 246, 244, 0.56) 52%,
+    rgba(243, 246, 244, 0) 100%
+  );
+}
+
+:is([data-ui-style="standard"], [data-ui-style="robot"], [data-ui-style="autumn"], [data-ui-style="retro"]) .lg26-bottom-fade {
+  display: none;
+}
+
+/* Content scrolls under floating dock cleanly */
+.app-main-with-dock {
+  padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+.exam-bottom-dock.lg26-bottom-dock {
+  position: fixed !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  z-index: 60 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 12px !important;
+  padding: 0 calc(12px + env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px)) !important;
+  pointer-events: none;
+  will-change: auto !important;
+}
+
+@media (min-width: 768px) {
+  .exam-bottom-dock.lg26-bottom-dock {
+    display: none !important;
+  }
+  .lg26-bottom-fade {
+    display: none !important;
+  }
+}
+
+/* Main 3-tab floating pill (Glass Surface #2 of 4) */
+.lg26-nav-pill {
+  position: relative !important;
+  flex: 1 1 auto !important;
+  max-width: 340px !important;
+  height: 62px !important;
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  align-items: stretch !important;
+  padding: 5px !important;
+  border-radius: var(--lg-r-pill) !important;
+  overflow: visible !important;
+  pointer-events: auto !important;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  will-change: auto !important;
+  transition: transform 280ms var(--lg-spring) !important;
+}
+
+.lg26-nav-pill.is-pressing {
+  transform: scale(1.03, 0.985) !important;
+}
+
+/* Separate circular QR scan glass button (Glass Surface #3 of 4) */
+.lg26-qr-btn {
+  position: relative !important;
+  width: 62px !important;
+  height: 62px !important;
+  min-width: 62px !important;
+  min-height: 62px !important;
+  flex: 0 0 62px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  border-radius: var(--lg-r-pill) !important;
+  color: #ffffff !important;
+  overflow: hidden !important;
+  pointer-events: auto !important;
+  cursor: pointer;
+  touch-action: manipulation;
+  will-change: auto !important;
+  transition: transform 320ms var(--lg-spring), opacity 180ms ease !important;
+}
+
+.lg26-qr-btn.is-pressing {
+  transform: scale(1.12, 1.06) !important;
+}
+
+:is([data-lighting="siang"], [data-day-period="siang"], [data-mode="siang"], .theme-siang) .lg26-qr-btn {
+  color: #0f172a !important;
+}
+
+/* Selected Tab = Sliding Physical Liquid Lens (Glass Surface #4 of 4) */
+.lg26-nav-lens {
+  position: absolute !important;
+  top: 5px !important;
+  bottom: 5px !important;
+  left: 5px !important;
+  width: calc((100% - 10px) / 3) !important;
+  border-radius: var(--lg-r-pill) !important;
+  pointer-events: none !important;
+  z-index: 1 !important;
+  will-change: transform !important;
+  transform: translate3d(calc(var(--active-tab-idx, 0) * 100%), 0, 0) scale(1, 1) !important;
+  transition: transform 450ms var(--lg-spring), opacity 220ms ease !important;
+}
+
+.lg26-nav-lens.glass-lens {
+  background-color: rgba(255, 255, 255, 0.14) !important;
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(124, 178, 255, 0.10) 60%,
+    rgba(255, 255, 255, 0.08) 100%
+  ) !important;
+  border: 1px solid rgba(255, 255, 255, 0.34) !important;
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.62),
+    inset -1px -1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 0 18px rgba(124, 178, 255, 0.18),
+    0 6px 18px rgba(0, 0, 0, 0.32) !important;
+}
+
+:is([data-lighting="siang"], [data-day-period="siang"], [data-mode="siang"], .theme-siang) .lg26-nav-lens.glass-lens {
+  background-color: rgba(255, 255, 255, 0.72) !important;
+  border-color: rgba(255, 255, 255, 0.92) !important;
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.98),
+    0 6px 16px rgba(15, 23, 42, 0.14) !important;
+}
+
+/* Squash & stretch press state on lens (transform only, never animating backdrop-filter) */
+.lg26-nav-lens.is-pressing {
+  transform: translate3d(calc(var(--active-tab-idx, 0) * 100%), 0, 0) scale(1.12, 1.04) !important;
+  opacity: 1 !important;
+}
+
+/* Nav tab buttons: active = blue accent AA, inactive = white 70% */
+.lg26-nav-btn {
+  position: relative !important;
+  z-index: 2 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  padding: 4px 2px !important;
+  border: 0 !important;
+  border-radius: var(--lg-r-pill) !important;
+  background: transparent !important;
+  color: var(--lg-ink-inactive) !important;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color 220ms ease, transform 240ms var(--lg-spring) !important;
+}
+
+.lg26-nav-btn.is-active {
+  color: var(--lg-blue-accent) !important;
+}
+
+.lg26-nav-btn:active {
+  transform: scale(0.94);
+}
+
+:is([data-lighting="siang"], [data-day-period="siang"], [data-mode="siang"], .theme-siang) .lg26-nav-btn {
+  color: rgba(15, 23, 42, 0.65) !important;
+}
+
+:is([data-lighting="siang"], [data-day-period="siang"], [data-mode="siang"], .theme-siang) .lg26-nav-btn.is-active {
+  color: #1f4888 !important;
+}
+
+.lg26-nav-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.lg26-nav-label {
+  font-size: 11px !important;
+  letter-spacing: 0.01em;
+}
+
+/* --------------------------------------------------------------------------
+   5. ANTI-"AI SLOP" CARD TONES, 8PT SPACING & RADIUS SCALE (12 / 20 / 28)
+      (Cards use subtle 1px border + faint gradient, NOT heavy nested blur
+       to keep total glass surfaces <= 4 on mid-range phones)
+   -------------------------------------------------------------------------- */
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"], .theme-malam)
+  :is(.home-page, .history-page, .settings-page)
+  :is(.exam-card-padded, .history-gsap-card, .dev-info-editorial) {
+  border-radius: var(--lg-r-md) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.048) 0%,
+    rgba(255, 255, 255, 0.014) 100%
+  ) !important;
+  padding: var(--lg-space-2) !important;
+  margin-bottom: var(--lg-space-1);
+}
+
+/* Subtle varied tone for second card on Home/History so glass refracts depth */
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"], .theme-malam)
+  .home-page .exam-qr-aside-panel {
+  border-radius: var(--lg-r-md) !important;
+  border: 1px solid rgba(124, 178, 255, 0.14) !important;
+  background: linear-gradient(
+    160deg,
+    rgba(39, 84, 157, 0.18) 0%,
+    rgba(255, 255, 255, 0.025) 100%
+  ) !important;
+  padding: var(--lg-space-2) !important;
+}
+
+/* Primary action buttons derived from app icon blue with crisp AA contrast */
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"], .theme-malam)
+  .app-btn-primary:not([data-tone-active="on"] *) {
+  background-color: var(--lg-blue-core) !important;
+  border: 1px solid rgba(124, 178, 255, 0.35) !important;
+  border-radius: var(--lg-r-sm) !important;
+  color: #ffffff !important;
+}
+
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"], .theme-malam)
+  .app-btn-primary:not([data-tone-active="on"] *):hover {
+  background-color: #3164b5 !important;
+}
+
+/* Keep Selesai button always clickable above every layer */
+[data-testid="btn-selesai-ujian"],
+.exam-finish-action {
+  z-index: 9999 !important;
+  pointer-events: auto !important;
+  touch-action: manipulation !important;
+}
+
+/* --------------------------------------------------------------------------
+   6. ACCESSIBILITY & PERFORMANCE FALLBACKS
+      (prefers-reduced-transparency & prefers-reduced-motion)
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .lg26-nav-pill,
+  .lg26-qr-btn,
+  .lg26-nav-lens,
+  :is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) :is(.exam-top-bar.app-top-status-bar, .exam-consent-dialog) {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background-color: #151a24 !important;
+    background-image: none !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  }
+  .glass::after,
+  .exam-consent-dialog::after {
+    display: none !important;
+  }
+  .liquid-orbs {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg26-nav-pill,
+  .lg26-qr-btn,
+  .lg26-nav-lens,
+  .lg26-nav-btn {
+    transition: none !important;
+  }
+  .lg26-nav-lens.is-pressing {
+    transform: translate3d(calc(var(--active-tab-idx, 0) * 100%), 0, 0) !important;
+  }
+  .lg26-qr-btn.is-pressing,
+  .lg26-nav-pill.is-pressing {
+    transform: none !important;
+  }
+}

@@ -16,6 +16,12 @@ import './styles/v1110CleanGlass.css';
 import './styles/v1110-topbar-and-stagger.css';
 import './styles/v1111-liquid-scroll.css';
 import './styles/v1111-exam-consent-modal.css';
+import './styles/v1112-liquid-and-polish.css';
+import './styles/liquidGlassIOS26.css';
+import './styles/v1112-palette-harmony.css';
+import { applyFontChoice, loadFontChoice } from './config/fontOptions';
+
+applyFontChoice(loadFontChoice());
 
 createRoot(document.getElementById('root')!).render(
   <AppErrorBoundary>

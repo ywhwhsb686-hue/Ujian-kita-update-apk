@@ -1,0 +1,671 @@
+/* ==========================================================================
+   v1.1.12: LIQUID GLASS KACA CAIR NYATA, PERBAIKAN STYLE NON-LIQUID (SIANG/MALAM),
+   & TRANSISI HALUS TERANG <-> GELAP (320ms cubic-bezier(0.22, 1, 0.36, 1))
+   ========================================================================== */
+
+:root {
+  --v1112-theme-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --v1112-theme-dur: 320ms;
+}
+
+/* --------------------------------------------------------------------------
+   1. TRANSISI HALUS SAAT GANTI MODE TERANG <-> GELAP / STYLE
+   -------------------------------------------------------------------------- */
+.app-shell,
+.app-surface,
+.app-surface-elevated,
+.app-top-status-bar,
+.app-input,
+.app-btn-primary,
+.app-btn-secondary,
+.exam-nav-pill,
+.v119-nav-pill,
+.exam-qr-separate-btn,
+.exam-consent-dialog,
+.exam-modal-backdrop,
+.antislop-option-row {
+  transition:
+    background-color var(--v1112-theme-dur) var(--v1112-theme-ease),
+    color var(--v1112-theme-dur) var(--v1112-theme-ease),
+    border-color var(--v1112-theme-dur) var(--v1112-theme-ease),
+    box-shadow var(--v1112-theme-dur) var(--v1112-theme-ease),
+    backdrop-filter var(--v1112-theme-dur) var(--v1112-theme-ease),
+    -webkit-backdrop-filter var(--v1112-theme-dur) var(--v1112-theme-ease);
+}
+
+/* Kelas sementara 380ms saat user mengganti mode Siang/Malam atau UI Style */
+html.v1112-theme-transitioning .app-shell,
+html.v1112-theme-transitioning .app-shell *:not(.scroll-fade-item):not(.anim-one-by-one):not(.exam-nav-glider):not(.v119-nav-glider):not(.liquid-lens-glider) {
+  transition-property: background-color, color, border-color, box-shadow, fill, stroke, backdrop-filter, -webkit-backdrop-filter !important;
+  transition-duration: 320ms !important;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* --------------------------------------------------------------------------
+   2. LIQUID GLASS KACA CAIR NYATA (BER-BLUR TINGGI + REFRAKTIF + SATURASI)
+   -------------------------------------------------------------------------- */
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .liquid-orbs {
+  display: block !important;
+  opacity: 0.56 !important;
+  transition: opacity 320ms var(--v1112-theme-ease);
+}
+
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"]) .liquid-orbs {
+  opacity: 0.44 !important;
+}
+
+/* Kartu & permukaan kaca utama di semua halaman (Beranda, Histori, Pengaturan) */
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"])
+  :is(.app-surface, .lg-surface, .glass-clear, .glass-clear-panel, .app-surface-elevated) {
+  backdrop-filter: blur(28px) saturate(190%) contrast(106%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(190%) contrast(106%) !important;
+}
+
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="siang"], [data-day-period="siang"], [data-mode="siang"])
+  :is(.app-surface, .lg-surface, .glass-clear, .glass-clear-panel) {
+  background-color: rgba(255, 255, 255, 0.54) !important;
+  background-image: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(255, 255, 255, 0.34) 55%,
+    rgba(255, 255, 255, 0.48) 100%
+  ) !important;
+  border: 1px solid rgba(255, 255, 255, 0.78) !important;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.92),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.36),
+    0 14px 32px -12px rgba(15, 23, 42, 0.14) !important;
+}
+
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"])
+  :is(.app-surface, .lg-surface, .glass-clear, .glass-clear-panel) {
+  background-color: rgba(18, 25, 22, 0.60) !important;
+  background-image: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.10) 0%,
+    rgba(255, 255, 255, 0.03) 55%,
+    rgba(255, 255, 255, 0.06) 100%
+  ) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  box-shadow:
+    inset 0 1px 0.8px rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0.8px rgba(255, 255, 255, 0.06),
+    0 16px 36px -12px rgba(0, 0, 0, 0.44) !important;
+}
+
+/* Input di mode Liquid Glass terasa menyatu seperti kaca cekung halus */
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="siang"], [data-day-period="siang"], [data-mode="siang"]) .app-input {
+  background-color: rgba(255, 255, 255, 0.62) !important;
+  border: 1px solid rgba(23, 32, 27, 0.12) !important;
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"]) .app-input {
+  background-color: rgba(12, 17, 15, 0.62) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  color: #f0f5f2 !important;
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.30);
+}
+
+/* Glider tab aktif mode Liquid Glass */
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="siang"], [data-day-period="siang"], [data-mode="siang"])
+  :is(.exam-nav-glider, .v119-desktop-glider) {
+  background: rgba(255, 255, 255, 0.80) !important;
+  border: 1px solid rgba(255, 255, 255, 0.92) !important;
+  box-shadow:
+    inset 0 1px 0.8px rgba(255, 255, 255, 0.98),
+    0 4px 12px rgba(15, 23, 42, 0.08) !important;
+}
+
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"])
+  :is(.exam-nav-glider, .v119-desktop-glider) {
+  background: rgba(255, 255, 255, 0.16) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  box-shadow:
+    inset 0 1px 0.6px rgba(255, 255, 255, 0.22),
+    0 4px 12px rgba(0, 0, 0, 0.22) !important;
+}
+
+/* Pop-up konfirmasi & QR saat Liquid Glass aktif: refraksi nyata + teks tetap tajam */
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .exam-consent-dialog {
+  backdrop-filter: blur(32px) saturate(195%) contrast(108%) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(195%) contrast(108%) !important;
+}
+
+/* --------------------------------------------------------------------------
+   3. PERBAIKAN STYLE NON-LIQUID (UI BIASA, ROBOTIK, MUSIM GUGUR, RETRO)
+   Tanpa kebocoran blur kaca cair + dukungan penuh Siang & Malam
+   -------------------------------------------------------------------------- */
+[data-ui-style="standard"] :is(.app-surface, .app-surface-elevated, .exam-nav-pill, .v119-nav-pill, .exam-qr-separate-btn, .exam-top-bar),
+[data-ui-style="robot"] :is(.app-surface, .app-surface-elevated, .exam-nav-pill, .v119-nav-pill, .exam-qr-separate-btn, .exam-top-bar),
+[data-ui-style="autumn"] :is(.app-surface, .app-surface-elevated, .exam-nav-pill, .v119-nav-pill, .exam-qr-separate-btn, .exam-top-bar),
+[data-ui-style="retro"] :is(.app-surface, .app-surface-elevated, .exam-nav-pill, .v119-nav-pill, .exam-qr-separate-btn, .exam-top-bar) {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Non-liquid: sembunyikan lapisan pantulan air ::before */
+:is([data-ui-style="standard"], [data-ui-style="robot"], [data-ui-style="autumn"], [data-ui-style="retro"])
+  :is(.exam-nav-pill, .v119-nav-pill, .exam-qr-separate-btn, .app-surface)::before {
+  display: none !important;
+  content: none !important;
+}
+
+/* Pastikan bottom dock pill non-liquid memakai warna permukaan style aslinya */
+:is([data-ui-style="standard"], [data-ui-style="robot"], [data-ui-style="autumn"], [data-ui-style="retro"])
+  :is(.exam-nav-pill, .exam-qr-separate-btn) {
+  box-shadow: 0 8px 20px -8px rgba(15, 23, 42, 0.16) !important;
+}
+
+/* UI BIASA - MODE MALAM */
+[data-ui-style="standard"]:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"]) {
+  background-color: #14171a !important;
+  background-image: none !important;
+  color: #edf1f4 !important;
+  --standard-bg: #14171a;
+  --standard-surface: #1e2328;
+  --standard-border: #2f373f;
+  --text-primary: #edf1f4;
+  --text-secondary: #b4bec7;
+  --text-muted: #84909b;
+  --divider-subtle: rgba(237, 241, 244, 0.12);
+  --divider-strong: rgba(237, 241, 244, 0.24);
+  --seg-active-bg: #2b3239;
+  --subtle-chip-bg: rgba(255, 255, 255, 0.08);
+  --hover-tint: rgba(255, 255, 255, 0.06);
+}
+
+[data-ui-style="standard"]:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"])
+  :is(.app-surface, .app-surface-elevated, .app-top-status-bar, .exam-nav-pill, .v119-nav-pill, .exam-qr-separate-btn) {
+  background-color: #1e2328 !important;
+  border-color: #2f373f !important;
+  color: #edf1f4 !important;
+}
+
+[data-ui-style="standard"]:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"]) .app-input {
+  background-color: #161a1e !important;
+  border-color: #343d46 !important;
+  color: #edf1f4 !important;
+}
+
+[data-ui-style="standard"]:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"]) .app-btn-secondary {
+  background-color: #252b31 !important;
+  border-color: #343d46 !important;
+  color: #edf1f4 !important;
+}
+
+/* UI BIASA - MODE SIANG */
+[data-ui-style="standard"]:is([data-lighting="siang"], [data-day-period="siang"], [data-mode="siang"])
+  :is(.app-top-status-bar, .exam-nav-pill, .v119-nav-pill, .exam-qr-separate-btn) {
+  background-color: var(--standard-surface, #ffffff) !important;
+  border-color: var(--standard-border, #e5e5e5) !important;
+  color: #17201b !important;
+}
+
+/* ROBOTIK - MODE SIANG & MALAM */
+[data-ui-style="robot"]:is([data-lighting="siang"], [data-day-period="siang"], [data-mode="siang"])
+  :is(.app-top-status-bar, .exam-nav-pill, .v119-nav-pill, .exam-qr-separate-btn) {
+  background-color: #e9edf1 !important;
+  border: 1.5px solid #9aa6b2 !important;
+  color: #1b2229 !important;
+}
+
+[data-ui-style="robot"]:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"]) {
+  background-color: #161b21 !important;
+  background-image:
+    linear-gradient(to right, rgba(160, 180, 200, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(160, 180, 200, 0.05) 1px, transparent 1px) !important;
+  background-size: 24px 24px !important;
+  color: #e8eef3 !important;
+  --text-primary: #e8eef3;
+  --text-secondary: #adbbc7;
+  --text-muted: #7f909f;
+  --divider-subtle: rgba(180, 198, 214, 0.14);
+  --divider-strong: rgba(180, 198, 214, 0.28);
+  --seg-active-bg: #2c3844;
+  --subtle-chip-bg: rgba(180, 198, 214, 0.10);
+  --hover-tint: rgba(180, 198, 214, 0.07);
+  --accent-primary: #5e8fae;
+  --accent-primary-hover: #71a0be;
+  --accent-ink-strong: #d4e8f5;
+  --accent-soft-tint: rgba(94, 143, 174, 0.18);
+  --accent-soft-border: rgba(94, 143, 174, 0.42);
+}
+
+[data-ui-style="robot"]:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"])
+  :is(.app-surface, .app-surface-elevated, .app-top-status-bar, .exam-nav-pill, .v119-nav-pill, .exam-qr-separate-btn) {
+  background-color: #1f2730 !important;
+  border: 1.5px solid #3c4a58 !important;
+  color: #e8eef3 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 4px 12px rgba(0, 0, 0, 0.28) !important;
+}
+
+[data-ui-style="robot"]:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"]) .app-input {
+  background-color: #151b21 !important;
+  border: 1.5px solid #415160 !important;
+  color: #e8eef3 !important;
+}
+
+[data-ui-style="robot"]:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"]) .app-btn-secondary {
+  background-color: #26303b !important;
+  border: 1.5px solid #415160 !important;
+  color: #e8eef3 !important;
+}
+
+/* MUSIM GUGUR (AUTUMN) - MODE SIANG & MALAM */
+[data-ui-style="autumn"]:is([data-lighting="siang"], [data-day-period="siang"], [data-mode="siang"])
+  :is(.app-top-status-bar, .exam-nav-pill, .v119-nav-pill, .exam-qr-separate-btn) {
+  background-color: #fbf5ee !important;
+  border: 1.5px solid #dfd1c4 !important;
+  color: #2c201a !important;
+}
+
+[data-ui-style="autumn"]:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"]) {
+  background-color: #1e1815 !important;
+  background-image: linear-gradient(170deg, #211a16 0%, #1a1411 100%) !important;
+  color: #f3e8df !important;
+  --text-primary: #f3e8df;
+  --text-secondary: #c9b5a6;
+  --text-muted: #988375;
+  --divider-subtle: rgba(243, 232, 223, 0.13);
+  --divider-strong: rgba(243, 232, 223, 0.26);
+  --seg-active-bg: #352923;
+  --subtle-chip-bg: rgba(243, 232, 223, 0.08);
+  --hover-tint: rgba(243, 232, 223, 0.06);
+  --accent-primary: #c0725b;
+  --accent-primary-hover: #cf836c;
+  --accent-ink-strong: #f6dfd7;
+  --accent-soft-tint: rgba(192, 114, 91, 0.20);
+  --accent-soft-border: rgba(192, 114, 91, 0.42);
+}
+
+[data-ui-style="autumn"]:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"])
+  :is(.app-surface, .app-surface-elevated, .app-top-status-bar, .exam-nav-pill, .v119-nav-pill, .exam-qr-separate-btn) {
+  background-color: #28201b !important;
+  border: 1.5px solid #493931 !important;
+  color: #f3e8df !important;
+}
+
+[data-ui-style="autumn"]:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"]) .app-input {
+  background-color: #1c1613 !important;
+  border: 1.5px solid #4d3d34 !important;
+  color: #f3e8df !important;
+}
+
+[data-ui-style="autumn"]:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"]) .app-btn-secondary {
+  background-color: #322721 !important;
+  border: 1.5px solid #4f3f36 !important;
+  color: #f3e8df !important;
+}
+
+/* RETRO - MODE SIANG & MALAM */
+[data-ui-style="retro"]:is([data-lighting="siang"], [data-day-period="siang"], [data-mode="siang"])
+  :is(.app-top-status-bar, .exam-nav-pill, .v119-nav-pill, .exam-qr-separate-btn) {
+  background-color: #f7f0e0 !important;
+  border: 1.5px solid #b5a78d !important;
+  color: #25211a !important;
+}
+
+[data-ui-style="retro"]:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"]) {
+  background-color: #1b1915 !important;
+  background-image: none !important;
+  color: #efe7d7 !important;
+  --text-primary: #efe7d7;
+  --text-secondary: #c1b6a1;
+  --text-muted: #938873;
+  --divider-subtle: rgba(239, 231, 215, 0.14);
+  --divider-strong: rgba(239, 231, 215, 0.28);
+  --seg-active-bg: #312c24;
+  --subtle-chip-bg: rgba(239, 231, 215, 0.08);
+  --hover-tint: rgba(239, 231, 215, 0.06);
+  --accent-primary: #63967f;
+  --accent-primary-hover: #73a68f;
+  --accent-ink-strong: #d8eee4;
+  --accent-soft-tint: rgba(99, 150, 127, 0.20);
+  --accent-soft-border: rgba(99, 150, 127, 0.42);
+}
+
+[data-ui-style="retro"]:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"])
+  :is(.app-surface, .app-surface-elevated, .app-top-status-bar, .exam-nav-pill, .v119-nav-pill, .exam-qr-separate-btn) {
+  background-color: #25221c !important;
+  border: 1.5px solid #484237 !important;
+  color: #efe7d7 !important;
+}
+
+[data-ui-style="retro"]:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"]) .app-input {
+  background-color: #181612 !important;
+  border: 1.5px solid #4b4539 !important;
+  color: #efe7d7 !important;
+}
+
+[data-ui-style="retro"]:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"]) .app-btn-secondary {
+  background-color: #2f2b24 !important;
+  border: 1.5px solid #4f483b !important;
+  color: #efe7d7 !important;
+}
+
+/* --------------------------------------------------------------------------
+   4. AREA AMAN NOTCH / PUNCH-HOLE PADA TOP BAR
+   -------------------------------------------------------------------------- */
+.app-top-status-bar.safe-top-bar {
+  padding-top: max(env(safe-area-inset-top, 0px), 4px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+/* --------------------------------------------------------------------------
+   5. TOMBOL SELESAI SELALU BISA DITEKAN DI SEMUA STYLE
+   -------------------------------------------------------------------------- */
+.selesai-top-layer,
+[data-testid="btn-selesai-ujian"],
+.exam-finish-action,
+.v1110-finish-btn {
+  position: relative;
+  z-index: 9999 !important;
+  pointer-events: auto !important;
+  touch-action: manipulation !important;
+}
+
+/* --------------------------------------------------------------------------
+   6. TAUTAN TIKTOK ADMIN YANG BERSIH & RAPI
+   -------------------------------------------------------------------------- */
+.tiktok-admin-link {
+  transition: color 200ms var(--v1112-theme-ease), opacity 200ms var(--v1112-theme-ease), transform 180ms var(--v1112-theme-ease);
+}
+
+.tiktok-admin-link:hover {
+  color: var(--accent-primary);
+  opacity: 0.92;
+}
+
+.tiktok-admin-link:active {
+  transform: scale(0.97);
+}
+
+/* --------------------------------------------------------------------------
+   7. TATA LETAK EDITORIAL TERBUKA (TANPA KOTAK / BUBBLE BERLEBIH)
+      Bar navigasi bawah (.exam-bottom-dock / .bottom-nav-bar) TETAP seperti semula.
+   -------------------------------------------------------------------------- */
+:is(
+  .settings-page,
+  .history-page,
+  .home-page,
+  .about-dev-page,
+  .exam-setup-page
+) :is(
+  .card,
+  .panel,
+  .box,
+  .bubble-card,
+  .option-card,
+  .choice-pill,
+  .action-pill-btn,
+  .app-surface,
+  .surface-card,
+  .lg-surface,
+  .glass-clear,
+  .glass-clear-panel
+):not(.bottom-nav-bar):not(.bottom-nav-bar *):not(.exam-bottom-dock):not(.exam-bottom-dock *):not(.exam-nav-pill):not(.v119-nav-pill):not(.exam-qr-separate-btn):not(.exam-qr-btn):not(.exam-consent-dialog) {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Hilangkan pseudo-element pantulan kotak di dalam halaman terbuka */
+:is(
+  .settings-page,
+  .history-page,
+  .home-page,
+  .about-dev-page,
+  .exam-setup-page
+) :is(.app-surface, .surface-card, .lg-surface, .glass-clear, .glass-clear-panel)::before,
+:is(
+  .settings-page,
+  .history-page,
+  .home-page,
+  .about-dev-page,
+  .exam-setup-page
+) :is(.app-surface, .surface-card, .lg-surface, .glass-clear, .glass-clear-panel)::after {
+  display: none !important;
+  content: none !important;
+}
+
+/* Rapikan jarak padding horizontal section terbuka di Settings & History */
+:is(.settings-page, .history-page) :is(.app-surface, .surface-card) {
+  padding-left: 2px !important;
+  padding-right: 2px !important;
+  border-bottom: 1px solid var(--divider-subtle, rgba(148, 163, 184, 0.16)) !important;
+}
+
+:is(.settings-page, .history-page) .space-y-6 > .scroll-fade-item:last-child :is(.app-surface, .surface-card),
+:is(.settings-page, .history-page) .space-y-5 > .scroll-fade-item:last-child :is(.app-surface, .surface-card) {
+  border-bottom: 0 !important;
+}
+
+/* Hilangkan kotak berbingkai pada form ujian di Beranda — ganti garis pemisah tipis */
+.home-page .exam-card-padded {
+  padding: 4px 2px 16px !important;
+}
+
+/* Input teks di halaman terbuka: garis bawah rapi tanpa kotak bubble */
+:is(.settings-page, .home-page, .exam-setup-page) .app-input {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-bottom: 1.5px solid var(--divider-strong, rgba(148, 163, 184, 0.34)) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+:is(.settings-page, .home-page, .exam-setup-page) .app-input:focus {
+  border-bottom-color: var(--accent-primary) !important;
+  box-shadow: none !important;
+}
+
+/* Segmented control & tombol di halaman terbuka: datar, garis bawah tipis, tanpa bubble */
+:is(.settings-page, .history-page, .home-page, .exam-setup-page) .grid.grid-cols-3.rounded-xl {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--divider-subtle, rgba(148, 163, 184, 0.18)) !important;
+  border-radius: 0 !important;
+  padding: 0 0 4px !important;
+}
+
+:is(.settings-page, .history-page, .home-page, .exam-setup-page) .grid.grid-cols-3.rounded-xl > button {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+:is(.settings-page, .history-page, .home-page, .exam-setup-page) .grid.grid-cols-3.rounded-xl > button.tone-active-card {
+  border-bottom-color: var(--accent-primary) !important;
+  color: var(--accent-ink-strong) !important;
+}
+
+/* Tombol sekunder di dalam halaman terbuka (kecuali tombol bar bawah & tombol Selesai) */
+:is(.settings-page, .history-page, .home-page, .exam-setup-page) .app-btn-secondary:not(.exam-qr-separate-btn):not(.exam-bottom-dock *),
+:is(.settings-page, .history-page, .home-page, .exam-setup-page) .action-secondary:not(.exam-qr-separate-btn):not(.exam-bottom-dock *) {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-bottom: 1.5px solid var(--divider-strong, rgba(148, 163, 184, 0.36)) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding-left: 2px !important;
+  padding-right: 2px !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+:is(.settings-page, .history-page, .home-page, .exam-setup-page) .app-btn-secondary:not(.exam-qr-separate-btn):not(.exam-bottom-dock *):hover,
+:is(.settings-page, .history-page, .home-page, .exam-setup-page) .action-secondary:not(.exam-qr-separate-btn):not(.exam-bottom-dock *):hover {
+  border-bottom-color: var(--accent-primary) !important;
+  color: var(--accent-primary) !important;
+}
+
+/* Tombol primer di dalam halaman terbuka: tegas, minimalis tanpa bentuk bubble berlebih */
+:is(.settings-page, .history-page, .home-page, .exam-setup-page) .app-btn-primary:not(.exam-finish-action):not(.exam-bottom-dock *) {
+  border-radius: 6px !important;
+  box-shadow: none !important;
+}
+
+/* Hilangkan kotak pill pada preview label tone di Pengaturan */
+.settings-page span.tone-active-card.tone-accent-text {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1.5px solid var(--accent-primary) !important;
+  border-radius: 0 !important;
+  padding-left: 2px !important;
+  padding-right: 2px !important;
+}
+
+/* Hilangkan kotak bingkai luar pada frame video Tentang (tetap rapi full-bleed halus) */
+.settings-page .about-video-frame {
+  border-radius: 8px;
+}
+
+/* --------------------------------------------------------------------------
+   8. BAGIAN INFORMASI PENGEMBANG EDITORIAL (TANPA IKON TIKTOK)
+   -------------------------------------------------------------------------- */
+.dev-info-editorial {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px 2px;
+  border-top: 1px solid var(--divider-subtle, rgba(148, 163, 184, 0.18));
+  border-bottom: 1px solid var(--divider-subtle, rgba(148, 163, 184, 0.18));
+  color: var(--text-primary);
+}
+
+.dev-info-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.dev-info-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dev-info-label {
+  font-size: 0.92rem;
+  letter-spacing: 0.01em;
+  color: var(--text-secondary);
+}
+
+.dev-info-value {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--text-primary);
+}
+
+.dev-social-list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding-left: 2px;
+}
+
+.dev-quote-note {
+  margin: 4px 0 2px;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.editorial-inline-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.editorial-action-link {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  border-radius: 0;
+  padding: 2px 0;
+  font-family: inherit;
+  font-size: 0.92rem;
+  line-height: 1.4;
+  color: var(--text-primary);
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 180ms var(--v1112-theme-ease), opacity 180ms var(--v1112-theme-ease);
+}
+
+.editorial-action-link:hover {
+  color: var(--accent-primary);
+  opacity: 0.9;
+}
+
+.editorial-action-link:active {
+  opacity: 0.72;
+}
+
+.editorial-dot-sep {
+  opacity: 0.5;
+  color: var(--text-muted);
+}
+
+/* --------------------------------------------------------------------------
+   9. PENERAPAN FONT PILIHAN PENGGUNA DI SELURUH HALAMAN & MENU
+   -------------------------------------------------------------------------- */
+:root[data-font-choice] {
+  --font-sans: var(--app-font-family, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+  --heading-font: var(--app-font-family, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+}
+
+html[data-font-choice],
+html[data-font-choice] body,
+html[data-font-choice] #root,
+html[data-font-choice] .app-shell,
+html[data-font-choice] :is(h1, h2, h3, h4, p, span, a, button, input, textarea, select, label, .theme-heading, .exam-hero-title, .exam-hero-subtitle, .screen-heading, .section-label) {
+  font-family: var(--app-font-family, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif) !important;
+}
+
+html[data-font-choice] .font-preview-sample {
+  font-family: var(--sample-font) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell,
+  .app-surface,
+  .app-surface-elevated,
+  .app-top-status-bar,
+  .app-input,
+  .app-btn-primary,
+  .app-btn-secondary,
+  .exam-nav-pill,
+  .v119-nav-pill,
+  .exam-qr-separate-btn,
+  .exam-consent-dialog,
+  .exam-modal-backdrop,
+  .antislop-option-row,
+  .editorial-action-link,
+  html.v1112-theme-transitioning .app-shell,
+  html.v1112-theme-transitioning .app-shell * {
+    transition: none !important;
+  }
+}

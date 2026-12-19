@@ -8,7 +8,7 @@ import { BatteryStatusState } from '../types/exam';
 
 export const ANDROID_APK_ICON_STRUCTURE = {
   sourceAsset: 'public/assets/app-icon.png',
-  adaptiveBackgroundHex: '#F5DEC0',
+  adaptiveBackgroundHex: '#27549D',
   mipmapTargets: [
     { density: 'mdpi', sizePx: 48, path: 'android/app/src/main/res/mipmap-mdpi/ic_launcher.png' },
     { density: 'hdpi', sizePx: 72, path: 'android/app/src/main/res/mipmap-hdpi/ic_launcher.png' },

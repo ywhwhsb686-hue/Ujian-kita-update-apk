@@ -119,6 +119,10 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
   const lastFloatingEventAtRef = useRef<number>(0);
   const keyboardCooldownUntilRef = useRef<number>(0);
   const topTouchStartYRef = useRef<number | null>(null);
+  const statusBarPullRef = useRef<{ count: number; lastAt: number }>({
+    count: 0,
+    lastAt: 0,
+  });
   const initialViewportRef = useRef({
     width: typeof window !== 'undefined' ? window.innerWidth : 1024,
     height: typeof window !== 'undefined' ? window.innerHeight : 768,
@@ -372,6 +376,39 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
   }, [clearAlarmState, handleHomeOrHardExit, t.screenExitExactWarning]);
 
   /**
+   * Aturan Control Center / Geser Bilah Atas:
+   * - 1 kali geser/buka tidak langsung menyalakan alarm (menghindari salah sentuh).
+   * - Baru bunyikan alarm kuat 15 detik jika terdeteksi 2 kali berturut-turut
+   *   dalam rentang waktu singkat (10 detik) setelah jeda aman masuk ujian.
+   */
+  const handleControlCenterPull = useCallback(() => {
+    if (sessionFinalizedRef.current) return;
+    window.AndroidExamBridge?.collapseStatusBar?.();
+    const now = Date.now();
+    if (now - examEnteredAtRef.current < ENTRY_GRACE_PERIOD_MS) return;
+
+    const prev = statusBarPullRef.current;
+    // Abaikan duplikasi event dari gesture yang sama (touchmove + bridge native bersamaan)
+    if (prev.lastAt > 0 && now - prev.lastAt < 450) {
+      return;
+    }
+
+    const CONSECUTIVE_WINDOW_MS = 10000;
+    const nextCount =
+      prev.lastAt > 0 && now - prev.lastAt <= CONSECUTIVE_WINDOW_MS
+        ? prev.count + 1
+        : 1;
+
+    statusBarPullRef.current = { count: nextCount, lastAt: now };
+    metricsRef.current.statusBarOrScreenExitAttempts += 1;
+
+    if (nextCount >= 2) {
+      statusBarPullRef.current = { count: 0, lastAt: 0 };
+      handleHomeOrScreenExit();
+    }
+  }, [handleHomeOrScreenExit]);
+
+  /**
    * Deteksi Floating App / Split Screen / PiP Otomatis:
    * Mengamankan soal (menutupi iframe) dan membunyikan alarm kuat 15 detik.
    */
@@ -536,12 +573,14 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
 
   const securityHandlersRef = useRef({
     handleBackPressAttempt,
+    handleControlCenterPull,
     handleFloatingAppDetected,
     handleHomeOrScreenExit,
     isViewportFloatingRisk,
   });
   securityHandlersRef.current = {
     handleBackPressAttempt,
+    handleControlCenterPull,
     handleFloatingAppDetected,
     handleHomeOrScreenExit,
     isViewportFloatingRisk,
@@ -663,10 +702,7 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
       const touch = e.touches[0];
       if (touch && touch.clientY - topTouchStartYRef.current > 28) {
         topTouchStartYRef.current = null;
-        window.AndroidExamBridge?.collapseStatusBar?.();
-        if (Date.now() - examEnteredAtRef.current >= ENTRY_GRACE_PERIOD_MS) {
-          securityHandlersRef.current.handleHomeOrScreenExit();
-        }
+        securityHandlersRef.current.handleControlCenterPull();
       }
     };
 
@@ -707,9 +743,7 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
       }
     };
     window.onAndroidStatusBarPulled = () => {
-      if (Date.now() - examEnteredAtRef.current >= ENTRY_GRACE_PERIOD_MS) {
-        securityHandlersRef.current.handleHomeOrScreenExit();
-      }
+      securityHandlersRef.current.handleControlCenterPull();
     };
 
     // Satu-satunya listener visibilitychange & exambrowser:violation melalui bridge ini

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Clock, Home, QrCode, Settings as SettingsIcon } from 'lucide-react';
 import { UiStyleMode } from '../types/exam';
 
@@ -42,27 +42,58 @@ export const FixedBottomNav: React.FC<FixedBottomNavProps> = ({
   );
 
   const isLiquid = uiStyle === 'liquid_glass';
+  const [isPressingLens, setIsPressingLens] = useState(false);
+  const [isPressingQr, setIsPressingQr] = useState(false);
+  const settleTimerRef = useRef<number | null>(null);
+
+  const triggerLensPress = useCallback(() => {
+    if (settleTimerRef.current !== null) {
+      window.clearTimeout(settleTimerRef.current);
+      settleTimerRef.current = null;
+    }
+    setIsPressingLens(true);
+  }, []);
+
+  const releaseLensPress = useCallback(() => {
+    if (settleTimerRef.current !== null) {
+      window.clearTimeout(settleTimerRef.current);
+    }
+    settleTimerRef.current = window.setTimeout(() => {
+      setIsPressingLens(false);
+      settleTimerRef.current = null;
+    }, 140);
+  }, []);
 
   return (
     <div
-      className={`exam-bottom-dock ${hiddenByKeyboard ? 'is-hidden-keyboard' : ''}`}
+      className={`exam-bottom-dock lg26-bottom-dock ${
+        hiddenByKeyboard ? 'is-hidden-keyboard' : ''
+      }`}
       role="navigation"
       aria-label="Navigasi Utama"
       aria-hidden={hiddenByKeyboard}
     >
       <div
-        className={`exam-nav-pill exam-tab-pill exam-center-bar ${
+        className={`exam-nav-pill exam-tab-pill exam-center-bar lg26-nav-pill ${
           isLiquid
-            ? 'lg-ios-glass exam-bottom-nav exam-bottom-nav-pill glass-clear-panel'
+            ? 'glass lg-ios-glass exam-bottom-nav exam-bottom-nav-pill'
             : 'app-surface-elevated'
-        }`}
+        } ${isPressingLens ? 'is-pressing' : ''}`}
         style={{ '--active-tab-idx': activeIndex } as React.CSSProperties}
+        onPointerDown={triggerLensPress}
+        onPointerUp={releaseLensPress}
+        onPointerCancel={releaseLensPress}
+        onPointerLeave={releaseLensPress}
       >
+        {/* Sliding glass lens behind active tab */}
         <span
           data-glass-layer="bg"
-          className="exam-nav-glider"
+          className={`exam-nav-glider lg26-nav-lens ${
+            isLiquid ? 'glass-lens' : ''
+          } ${isPressingLens ? 'is-pressing' : ''}`}
           aria-hidden="true"
         />
+
         {TABS.map((tab) => {
           const isActive = tab.key === activeTab;
           const Icon = tab.icon;
@@ -78,33 +109,44 @@ export const FixedBottomNav: React.FC<FixedBottomNavProps> = ({
               key={tab.key}
               type="button"
               tabIndex={hiddenByKeyboard ? -1 : 0}
-              onClick={() => onSelectTab(tab.key)}
+              onClick={() => {
+                triggerLensPress();
+                onSelectTab(tab.key);
+                releaseLensPress();
+              }}
               aria-current={isActive ? 'page' : undefined}
-              className={`exam-nav-btn ${isActive ? 'is-active' : ''}`}
+              className={`exam-nav-btn lg26-nav-btn ${isActive ? 'is-active' : ''}`}
             >
               <Icon
-                className="w-[17px] h-[17px] shrink-0"
+                className="lg26-nav-icon shrink-0"
                 strokeWidth={isActive ? 2.2 : 1.8}
               />
-              <span className="whitespace-nowrap leading-none">{label}</span>
+              <span className="lg26-nav-label whitespace-nowrap leading-none">
+                {label}
+              </span>
             </button>
           );
         })}
       </div>
 
+      {/* Separate circular Liquid Glass QR button */}
       <button
         type="button"
         tabIndex={hiddenByKeyboard ? -1 : 0}
         onClick={onOpenQr}
-        className={`exam-qr-separate-btn ${
+        onPointerDown={() => setIsPressingQr(true)}
+        onPointerUp={() => setIsPressingQr(false)}
+        onPointerCancel={() => setIsPressingQr(false)}
+        onPointerLeave={() => setIsPressingQr(false)}
+        className={`exam-qr-separate-btn lg26-qr-btn ${
           isLiquid
-            ? 'lg-ios-glass exam-qr-btn exam-qr-separate-pill glass-clear-panel'
+            ? 'glass lg-ios-glass exam-qr-btn exam-qr-separate-pill'
             : 'app-surface-elevated app-btn-secondary'
-        }`}
+        } ${isPressingQr ? 'is-pressing' : ''}`}
         aria-label={labels?.scanQrAria ?? 'Scan QR Soal Ujian'}
         title={labels?.scanQrAria ?? 'Scan QR Soal Ujian'}
       >
-        <QrCode className="w-[19px] h-[19px] relative z-10 shrink-0" strokeWidth={2} />
+        <QrCode className="w-[21px] h-[21px] relative z-10 shrink-0" strokeWidth={2} />
       </button>
     </div>
   );

@@ -1,0 +1,290 @@
+/* ==========================================================================
+   v1.1.12 PALETTE & TONE HARMONIZATION
+   - Menyelaraskan palet Musim Gugur, Mekanis Robot, Klasik Retro, & Tone
+     Warm/Dingin tanpa efek neon dan tanpa menimpa warna latar utama.
+   - Tidak mengubah efek Liquid Glass, pemilihan font, performa, atau menu.
+   ========================================================================== */
+
+/* Menyelaraskan palet warna agar tidak saling menimpa atau memunculkan efek neon berlebih */
+:root {
+  --harmony-bg-dark: #131816;
+  --harmony-bg-light: #f3f5f3;
+  --harmony-text-dark: #edf2ef;
+  --harmony-text-light: #161e1a;
+  --harmony-border-dark: rgba(237, 242, 239, 0.14);
+  --harmony-border-light: rgba(22, 30, 26, 0.14);
+  --swatch-ring: rgba(22, 30, 26, 0.16);
+}
+
+:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"], .theme-malam) {
+  --swatch-ring: rgba(237, 242, 239, 0.22);
+}
+
+/* Pastikan tidak ada glow/neon berlebih pada pilihan yang aktif */
+:is([data-ui-style="liquid-glass"], [data-ui-style="liquid_glass"]) .option-item.is-selected,
+:is([data-ui-style="liquid-glass"], [data-ui-style="liquid_glass"]) .theme-choice.is-selected,
+:is([data-ui-style="liquid-glass"], [data-ui-style="liquid_glass"]) .tone-pill.is-active,
+.option-item.is-selected,
+.theme-choice.is-selected,
+.tone-pill.is-active,
+.antislop-option-row.is-active,
+.antislop-option-row[aria-selected="true"],
+.tone-active-card {
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+/* Hindari penumpukan warna latar yang bertabrakan antara Tema Suasana dan Tone Warm/Dingin */
+:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"]) .palette-surface-harmonized {
+  background-color: var(--harmony-bg-dark);
+  color: var(--harmony-text-dark);
+  border-color: var(--harmony-border-dark);
+}
+
+:is([data-lighting="siang"], [data-day-period="siang"], [data-mode="siang"]) .palette-surface-harmonized {
+  background-color: var(--harmony-bg-light);
+  color: var(--harmony-text-light);
+  border-color: var(--harmony-border-light);
+}
+
+/* Di dalam halaman terbuka, tetap pertahankan latar bersih tanpa kotak bertumpuk */
+:is(.settings-page, .history-page, .home-page) .palette-surface-harmonized {
+  background-color: transparent !important;
+}
+
+/* Transisi warna lembut saat mengganti pilihan palet atau tone */
+.palette-surface-harmonized,
+.palette-accent-target,
+.option-item,
+.theme-choice,
+.tone-pill,
+.palette-swatch-dot {
+  transition:
+    background-color 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 240ms ease;
+}
+
+/* Indikator titik warna (swatch) yang lembut & terbaca di mode Siang maupun Malam */
+.palette-swatch-dot {
+  box-shadow: none !important;
+  border: 1px solid var(--swatch-ring) !important;
+}
+
+/* Garis tepi kiri halus pada opsi aktif yang menyatu dengan palet atau tone */
+.antislop-option-row[aria-selected="true"],
+.antislop-option-row.is-active,
+.option-item.is-selected,
+.theme-choice.is-selected {
+  border-left: 2.5px solid var(--accent-primary) !important;
+  background-color: var(--hover-tint, rgba(255, 255, 255, 0.04)) !important;
+}
+
+/* --------------------------------------------------------------------------
+   PENYELARASAN TEMA SUASANA (MUSIM GUGUR, MEKANIS ROBOT, KLASIK RETRO)
+   Lembut di mata, tanpa kontras tajam, konsisten Siang & Malam
+   -------------------------------------------------------------------------- */
+
+/* Musim Gugur (Autumn) — Siang */
+[data-ui-style="autumn"]:is([data-lighting="siang"], [data-day-period="siang"], [data-mode="siang"]) {
+  --text-primary: #2a201b;
+  --text-secondary: #5f4e45;
+  --text-muted: #847267;
+  --divider-subtle: rgba(74, 52, 38, 0.13);
+  --divider-strong: rgba(74, 52, 38, 0.25);
+  --hover-tint: rgba(143, 83, 64, 0.06);
+  --accent-primary: #8f5340;
+  --accent-primary-hover: #774333;
+  --accent-secondary: #836449;
+  --accent-soft-tint: rgba(143, 83, 64, 0.10);
+  --accent-soft-border: rgba(143, 83, 64, 0.26);
+  --accent-ink-strong: #5f3426;
+}
+
+/* Musim Gugur (Autumn) — Malam */
+[data-ui-style="autumn"]:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"]) {
+  background-color: #171311 !important;
+  background-image: linear-gradient(175deg, #1a1512 0%, #14100e 100%) !important;
+  color: #efe5dc !important;
+  --text-primary: #efe5dc;
+  --text-secondary: #c1afa1;
+  --text-muted: #8f7d70;
+  --divider-subtle: rgba(239, 229, 220, 0.12);
+  --divider-strong: rgba(239, 229, 220, 0.23);
+  --hover-tint: rgba(201, 136, 114, 0.08);
+  --seg-active-bg: #2a211d;
+  --accent-primary: #c98872;
+  --accent-primary-hover: #d49883;
+  --accent-soft-tint: rgba(201, 136, 114, 0.14);
+  --accent-soft-border: rgba(201, 136, 114, 0.30);
+  --accent-ink-strong: #f0d7ce;
+}
+
+[data-ui-style="autumn"]:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"])
+  :is(.app-top-status-bar, .exam-nav-pill, .v119-nav-pill, .exam-qr-separate-btn) {
+  background-color: #211b18 !important;
+  border: 1px solid #3c3029 !important;
+  color: #efe5dc !important;
+}
+
+/* Mekanis Robot — Siang */
+[data-ui-style="robot"]:is([data-lighting="siang"], [data-day-period="siang"], [data-mode="siang"]) {
+  --text-primary: #1a2229;
+  --text-secondary: #4a5764;
+  --text-muted: #6c7a88;
+  --divider-subtle: rgba(38, 52, 66, 0.14);
+  --divider-strong: rgba(38, 52, 66, 0.26);
+  --hover-tint: rgba(53, 85, 110, 0.06);
+  --accent-primary: #35556e;
+  --accent-primary-hover: #284257;
+  --accent-secondary: #53687a;
+  --accent-soft-tint: rgba(53, 85, 110, 0.10);
+  --accent-soft-border: rgba(53, 85, 110, 0.26);
+  --accent-ink-strong: #1f3649;
+}
+
+/* Mekanis Robot — Malam */
+[data-ui-style="robot"]:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"]) {
+  background-color: #13171d !important;
+  color: #e6ecf2 !important;
+  --text-primary: #e6ecf2;
+  --text-secondary: #aab8c4;
+  --text-muted: #7c8c9b;
+  --divider-subtle: rgba(186, 202, 216, 0.12);
+  --divider-strong: rgba(186, 202, 216, 0.24);
+  --hover-tint: rgba(111, 153, 184, 0.08);
+  --seg-active-bg: #252e38;
+  --accent-primary: #6f99b8;
+  --accent-primary-hover: #82a9c6;
+  --accent-soft-tint: rgba(111, 153, 184, 0.14);
+  --accent-soft-border: rgba(111, 153, 184, 0.30);
+  --accent-ink-strong: #d3e5f2;
+}
+
+[data-ui-style="robot"]:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"])
+  :is(.app-top-status-bar, .exam-nav-pill, .v119-nav-pill, .exam-qr-separate-btn) {
+  background-color: #1b2129 !important;
+  border: 1px solid #313d49 !important;
+  color: #e6ecf2 !important;
+}
+
+/* Klasik Retro — Siang */
+[data-ui-style="retro"]:is([data-lighting="siang"], [data-day-period="siang"], [data-mode="siang"]) {
+  --text-primary: #24211b;
+  --text-secondary: #585042;
+  --text-muted: #7c7261;
+  --divider-subtle: rgba(74, 61, 41, 0.14);
+  --divider-strong: rgba(74, 61, 41, 0.27);
+  --hover-tint: rgba(47, 84, 68, 0.06);
+  --accent-primary: #2f5444;
+  --accent-primary-hover: #223f32;
+  --accent-secondary: #765638;
+  --accent-soft-tint: rgba(47, 84, 68, 0.10);
+  --accent-soft-border: rgba(47, 84, 68, 0.26);
+  --accent-ink-strong: #1e382d;
+}
+
+/* Klasik Retro — Malam */
+[data-ui-style="retro"]:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"]) {
+  background-color: #151410 !important;
+  color: #ece4d5 !important;
+  --text-primary: #ece4d5;
+  --text-secondary: #bdb29f;
+  --text-muted: #8f8572;
+  --divider-subtle: rgba(236, 228, 213, 0.12);
+  --divider-strong: rgba(236, 228, 213, 0.24);
+  --hover-tint: rgba(108, 155, 132, 0.08);
+  --seg-active-bg: #29261e;
+  --accent-primary: #6c9b84;
+  --accent-primary-hover: #7dac95;
+  --accent-soft-tint: rgba(108, 155, 132, 0.14);
+  --accent-soft-border: rgba(108, 155, 132, 0.30);
+  --accent-ink-strong: #d4e8de;
+}
+
+[data-ui-style="retro"]:is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"])
+  :is(.app-top-status-bar, .exam-nav-pill, .v119-nav-pill, .exam-qr-separate-btn) {
+  background-color: #1f1d17 !important;
+  border: 1px solid #39352b !important;
+  color: #ece4d5 !important;
+}
+
+/* --------------------------------------------------------------------------
+   PENYELARASAN TONE WARM & DINGIN DENGAN TEMA & PALET AKTIF
+   Hanya mengubah aksen tombol, garis tepi aktif, & indikator teks terpilih
+   (tanpa menimpa latar belakang utama dan tanpa kilau neon)
+   -------------------------------------------------------------------------- */
+/* Selaraskan palet eksplisit di Liquid Glass malam saat Tone netral (efek Liquid Glass tetap utuh) */
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"], .theme-malam)[data-tone-active="off"]:is([data-palette="warm-terracotta-cream"], [data-accent="warm-terracotta-cream"]) {
+  --accent-primary: #c98872;
+  --accent-primary-hover: #d49883;
+  --accent-soft-tint: rgba(201, 136, 114, 0.14);
+  --accent-soft-border: rgba(201, 136, 114, 0.30);
+  --accent-ink-strong: #f0d7ce;
+}
+
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is([data-lighting="malam"], [data-day-period="malam"], [data-mode="malam"], .theme-malam)[data-tone-active="off"]:is([data-palette="calm-slate-mint"], [data-accent="calm-slate-mint"]) {
+  --accent-primary: #6f99b8;
+  --accent-primary-hover: #82a9c6;
+  --accent-soft-tint: rgba(111, 153, 184, 0.14);
+  --accent-soft-border: rgba(111, 153, 184, 0.30);
+  --accent-ink-strong: #d3e5f2;
+}
+
+/* Pastikan Tone Warm/Dingin konsisten pada tombol & aksen tanpa neon */
+[data-tone-active="on"] {
+  --accent-primary: var(--accent-custom-color);
+  --accent-primary-hover: var(--btn-custom-hover);
+  --accent-soft-tint: var(--accent-custom-tint);
+  --accent-soft-border: var(--accent-custom-border);
+  --accent-ink-strong: var(--accent-custom-ink);
+}
+
+[data-tone-active="on"] .antislop-option-row[aria-selected="true"],
+[data-tone-active="on"] .antislop-option-row.is-active,
+[data-tone-active="on"] .option-item.is-selected,
+[data-tone-active="on"] .theme-choice.is-selected {
+  border-left-color: var(--accent-custom-color) !important;
+}
+
+[data-tone-active="on"] .tone-pill.is-active,
+[data-tone-active="on"] .grid.grid-cols-3.rounded-xl > button.tone-active-card {
+  border-bottom-color: var(--accent-custom-color) !important;
+  color: var(--accent-custom-ink) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Track slider Dingin <-> Netral <-> Warm lembut tanpa warna tajam */
+.v1110-tone-slider {
+  height: 6px;
+  background: linear-gradient(90deg, #5d84a3 0%, #86908d 50%, #b3785a 100%) !important;
+  box-shadow: none !important;
+}
+
+.v1110-tone-slider::-webkit-slider-thumb {
+  width: 20px;
+  height: 20px;
+  background: var(--btn-custom-bg, var(--accent-primary)) !important;
+  border: 2px solid #e8eeeb !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.24) !important;
+}
+
+.v1110-tone-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  background: var(--btn-custom-bg, var(--accent-primary)) !important;
+  border: 2px solid #e8eeeb !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.24) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .palette-surface-harmonized,
+  .palette-accent-target,
+  .option-item,
+  .theme-choice,
+  .tone-pill,
+  .palette-swatch-dot {
+    transition: none !important;
+  }
+}

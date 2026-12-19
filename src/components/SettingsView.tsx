@@ -7,7 +7,6 @@ import {
   BatteryCharging,
   Check,
   ChevronRight,
-  Copy,
   Cpu,
   Feather,
   Globe,
@@ -15,7 +14,6 @@ import {
   Info,
   Layers,
   Leaf,
-  Mail,
   Moon,
   Palette,
   RefreshCw,
@@ -24,13 +22,18 @@ import {
   ShieldCheck,
   Smartphone,
   Sun,
-  User,
   Volume2,
   VolumeX,
   Wifi,
   WifiOff,
 } from 'lucide-react';
 import { CORE_COLOR_ACCENTS } from '../config/coreColorAccents';
+import {
+  FONT_OPTIONS,
+  FontChoiceId,
+  applyFontChoice,
+  loadFontChoice,
+} from '../config/fontOptions';
 import { AppStrings } from '../i18n/translations';
 import { examAlarmAudio } from '../services/alarmAudio';
 import {
@@ -39,7 +42,8 @@ import {
   openAndroidAccessibilitySettings,
   readBatteryStatus,
 } from '../services/androidBridge';
-import { APP_VERSION, DEVELOPER_PROFILE } from '../services/storage';
+import { APP_VERSION } from '../services/storage';
+import { DeveloperInfoSection } from './DeveloperInfoSection';
 import { PageWatermark } from './PageWatermark';
 import { ScrollReveal } from './ScrollReveal';
 import {
@@ -70,16 +74,6 @@ type SettingsSubMenu =
   | 'diagnostics'
   | 'about';
 
-const TikTokLogoIcon: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="currentColor"
-    aria-hidden="true"
-    className={className}
-  >
-    <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z" />
-  </svg>
-);
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
   settings,
@@ -110,35 +104,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     getNativeCutoutTopInsetPx()
   );
   const [isTestAlarmPlaying, setIsTestAlarmPlaying] = useState(false);
-  const [emailCopied, setEmailCopied] = useState(false);
+  const [fontChoice, setFontChoice] = useState<FontChoiceId>(() => loadFontChoice());
   const [securityReadiness, setSecurityReadiness] = useState(() =>
     getDeviceSecurityReadiness()
   );
   const [accessibilityWebNote, setAccessibilityWebNote] = useState(false);
 
-  const isLiquid = settings.uiStyle === 'liquid_glass';
+  const handleFontChoiceChange = (nextFont: FontChoiceId) => {
+    setFontChoice(nextFont);
+    applyFontChoice(nextFont);
+  };
 
-  const handleCopyFeedbackEmail = useCallback(async () => {
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(DEVELOPER_PROFILE.feedbackEmail);
-      } else {
-        const helper = document.createElement('textarea');
-        helper.value = DEVELOPER_PROFILE.feedbackEmail;
-        helper.setAttribute('readonly', 'true');
-        helper.style.position = 'fixed';
-        helper.style.opacity = '0';
-        document.body.appendChild(helper);
-        helper.select();
-        document.execCommand('copy');
-        document.body.removeChild(helper);
-      }
-      setEmailCopied(true);
-      window.setTimeout(() => setEmailCopied(false), 2000);
-    } catch {
-      setEmailCopied(false);
-    }
-  }, []);
+  const isLiquid = settings.uiStyle === 'liquid_glass';
 
   const openSubMenu = (next: SettingsSubMenu) => {
     if (subMenu === 'diagnostics' && next !== 'diagnostics') {
@@ -249,6 +226,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     });
   };
 
+  const isNightMode = settings.dayPeriod === 'malam';
+
   const themeOptions: {
     id: UiStyleMode;
     name: string;
@@ -261,35 +240,45 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       name: t.styleLiquidGlass,
       desc: t.styleLiquidGlassDesc,
       icon: Layers,
-      swatches: ['#e1ebe6', '#ffffff', '#3f6a58'],
+      swatches: isNightMode
+        ? ['#151b26', '#27549d', '#7cb2ff']
+        : ['#dfe7e3', '#f5f8f6', '#3f6a58'],
     },
     {
       id: 'standard',
       name: t.styleStandard,
       desc: t.styleStandardDesc,
       icon: Shield,
-      swatches: ['#eef0f2', '#ffffff', '#3f6a58'],
+      swatches: isNightMode
+        ? ['#181e22', '#2b333a', '#6c9ec2']
+        : ['#eceff1', '#f8f9fa', '#3f6a58'],
     },
     {
       id: 'autumn',
       name: t.styleAutumn,
       desc: t.styleAutumnDesc,
       icon: Leaf,
-      swatches: ['#f4ece3', '#fdf9f4', '#934b38'],
+      swatches: isNightMode
+        ? ['#211b18', '#3c3029', '#c98872']
+        : ['#f3ede6', '#e6d8ca', '#8f5340'],
     },
     {
       id: 'robot',
       name: t.styleRobot,
       desc: t.styleRobotDesc,
       icon: Cpu,
-      swatches: ['#dde2e7', '#eff2f5', '#2d516b'],
+      swatches: isNightMode
+        ? ['#1b2129', '#313d49', '#6f99b8']
+        : ['#e4e9ee', '#cfd8e0', '#35556e'],
     },
     {
       id: 'retro',
       name: t.styleRetro,
       desc: t.styleRetroDesc,
       icon: Feather,
-      swatches: ['#f2ead8', '#fbf7ec', '#26493a'],
+      swatches: isNightMode
+        ? ['#1f1d17', '#39352b', '#6c9b84']
+        : ['#f0e9da', '#dfd5bf', '#2f5444'],
     },
   ];
 
@@ -307,7 +296,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         : item.id === 'warm-terracotta-cream'
         ? t.paletteTerracottaCreamDesc
         : t.paletteSlateMintDesc,
-    swatches: item.swatches,
+    swatches: isNightMode ? item.swatchesNight : item.swatches,
   }));
 
   const activeStyleLabel =
@@ -355,7 +344,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       id: 'about',
       title: t.menuAboutTitle,
       desc: t.menuAboutDesc,
-      summary: `v${APP_VERSION} · gooming_12`,
+      summary: `v${APP_VERSION} · gooming_12 · tryys23`,
       icon: Info,
     },
   ];
@@ -399,7 +388,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     settings.uiStyle === 'liquid_glass' || settings.uiStyle === 'standard';
 
   return (
-    <div className="max-w-3xl mx-auto pb-10">
+    <div className="settings-page about-dev-page max-w-3xl mx-auto pb-10">
       <div className="spatial-stage">
         <div
           aria-hidden={subMenu !== 'root'}
@@ -577,8 +566,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                           type="button"
                           aria-selected={active}
                           onClick={() => handleUiStyleChange(theme.id)}
-                          className={`antislop-option-row cursor-pointer ${
-                            active ? 'is-active' : ''
+                          className={`antislop-option-row theme-choice option-item palette-accent-target cursor-pointer ${
+                            active ? 'is-active is-selected' : ''
                           }`}
                         >
                           <div className="flex items-start gap-3 min-w-0">
@@ -597,7 +586,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                               {theme.swatches.map((hex, i) => (
                                 <span
                                   key={`${theme.id}-${i}`}
-                                  className="w-3 h-3 rounded-full border border-black/20"
+                                  className="palette-swatch-dot w-3 h-3 rounded-full"
                                   style={{ backgroundColor: hex }}
                                 />
                               ))}
@@ -623,8 +612,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                             type="button"
                             aria-selected={active}
                             onClick={() => handleUiStyleChange(theme.id)}
-                            className={`antislop-option-row cursor-pointer ${
-                              active ? 'is-active' : ''
+                            className={`antislop-option-row theme-choice option-item palette-accent-target cursor-pointer ${
+                              active ? 'is-active is-selected' : ''
                             }`}
                           >
                             <div className="flex items-start gap-3 min-w-0">
@@ -643,7 +632,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                                 {theme.swatches.map((hex, i) => (
                                   <span
                                     key={`${theme.id}-${i}`}
-                                    className="w-3 h-3 rounded-full border border-black/20"
+                                    className="palette-swatch-dot w-3 h-3 rounded-full"
                                     style={{ backgroundColor: hex }}
                                   />
                                 ))}
@@ -687,8 +676,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                             type="button"
                             aria-selected={selected}
                             onClick={() => handlePaletteChange(pal.id)}
-                            className={`antislop-option-row cursor-pointer ${
-                              selected ? 'is-active' : ''
+                            className={`antislop-option-row option-item palette-accent-target cursor-pointer ${
+                              selected ? 'is-active is-selected' : ''
                             }`}
                           >
                             <div className="flex items-center gap-3 min-w-0">
@@ -696,7 +685,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                                 {pal.swatches.map((hex) => (
                                   <span
                                     key={hex}
-                                    className="w-3.5 h-3.5 rounded-full border border-black/15"
+                                    className="palette-swatch-dot w-3.5 h-3.5 rounded-full"
                                     style={{ backgroundColor: hex }}
                                   />
                                 ))}
@@ -728,7 +717,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 active={isActiveTab && subMenu === 'appearance'}
               >
                 <section
-                  className={`app-surface surface-card exam-style-accent ${
+                  className={`app-surface surface-card exam-style-accent palette-surface-harmonized ${
                     isLiquid ? 'lg-surface glass-clear glass-clear-panel' : ''
                   } px-5 sm:px-6 py-5 space-y-5`}
                 >
@@ -740,7 +729,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                           {t.toneAdjustDesc}
                         </p>
                       </div>
-                      <span className="tone-accent-text text-xs font-mono tabular-nums font-semibold shrink-0">
+                      <span className="tone-accent-text palette-accent-target text-xs font-mono tabular-nums font-semibold shrink-0">
                         {currentToneBalance === 0
                           ? t.tonePresetNetral
                           : currentToneBalance > 0
@@ -764,9 +753,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                             type="button"
                             onClick={() => handleTonePresetChange(preset.id)}
                             aria-pressed={isSelected}
-                            className={`min-h-[38px] px-3 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                            className={`tone-pill palette-accent-target min-h-[38px] px-3 rounded-lg text-xs font-semibold cursor-pointer ${
                               isSelected
-                                ? 'tone-active-card bg-[var(--seg-active-bg)] text-[var(--accent-ink-strong)] shadow-xs'
+                                ? 'tone-active-card is-active text-[var(--accent-ink-strong)]'
                                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                             }`}
                           >
@@ -838,6 +827,52 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                             }`}
                           >
                             {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="pt-4 border-t border-[var(--divider-subtle)] space-y-2.5">
+                    <div>
+                      <h3 className="section-label">
+                        {settings.language === 'en' ? 'Font Style' : 'Pemilihan Font'}
+                      </h3>
+                      <p className="text-xs text-[var(--text-secondary)] mt-1">
+                        {settings.language === 'en'
+                          ? 'Choose a comfortable typeface applied across all pages and menus.'
+                          : 'Pilih jenis font yang paling nyaman dibaca di seluruh halaman dan menu.'}
+                      </p>
+                    </div>
+                    <div role="radiogroup" aria-label={settings.language === 'en' ? 'Font Style' : 'Pemilihan Font'}>
+                      {FONT_OPTIONS.map((opt) => {
+                        const isSelected = fontChoice === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={isSelected}
+                            aria-selected={isSelected}
+                            onClick={() => handleFontChoiceChange(opt.id)}
+                            className={`antislop-option-row min-h-[60px] cursor-pointer ${
+                              isSelected ? 'is-active' : ''
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <div className="text-sm font-semibold text-[var(--text-primary)]">
+                                {opt.label}
+                              </div>
+                              <div
+                                className="font-preview-sample text-xs sm:text-sm text-[var(--text-secondary)] mt-0.5 truncate"
+                                style={{ '--sample-font': opt.fontFamily } as React.CSSProperties}
+                              >
+                                {opt.previewText}
+                              </div>
+                            </div>
+                            {isSelected && (
+                              <Check className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
+                            )}
                           </button>
                         );
                       })}
@@ -1229,12 +1264,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <div className="p-5 sm:p-6 space-y-5">
                   <div className="flex items-center justify-between gap-4 pb-4 border-b border-[var(--divider-subtle)]">
                     <div className="flex items-center gap-3.5 min-w-0">
-                      <div className="w-12 h-12 rounded-[22%] overflow-hidden shrink-0 border border-black/10 shadow-xs bg-[#f5dec0]">
+                      <div className="w-12 h-12 rounded-[22%] overflow-hidden shrink-0 border border-black/10 shadow-xs bg-[#27549D]">
                         <img
                           src="/assets/app-icon.png"
                           alt={t.appName}
                           draggable={false}
-                          className="w-full h-full object-cover scale-[1.12]"
+                          className="w-full h-full object-cover"
                         />
                       </div>
                       <div className="min-w-0">
@@ -1263,91 +1298,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 lowPerf={lowPerf}
                 active={isActiveTab && subMenu === 'about'}
               >
-                <section
-                  className={`app-surface surface-card ${
-                    isLiquid ? 'lg-surface glass-clear glass-clear-panel' : ''
-                  } px-5 sm:px-6 overflow-hidden`}
-                >
-                  <div className="py-4 border-b border-[var(--divider-subtle)]">
-                    <h2 className="theme-heading text-sm font-semibold text-[var(--text-primary)]">
-                      {t.developerSectionTitle}
-                    </h2>
-                  </div>
-
-                  <div className="antislop-option-row !px-0">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <User className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
-                      <span className="text-xs sm:text-sm text-[var(--text-secondary)]">
-                        {t.creatorNameLabel}
-                      </span>
-                    </div>
-                    <span className="text-sm font-semibold text-[var(--text-primary)] text-right truncate">
-                      {DEVELOPER_PROFILE.creatorName}
-                    </span>
-                  </div>
-
-                  <div className="antislop-option-row !px-0">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <TikTokLogoIcon className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
-                      <span className="text-xs sm:text-sm text-[var(--text-secondary)]">
-                        {t.developerLabel}
-                      </span>
-                    </div>
-                    <div className="inline-flex items-center gap-2 text-[var(--text-primary)] shrink-0">
-                      <TikTokLogoIcon className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
-                      <span className="text-sm font-mono font-semibold tracking-tight">
-                        {DEVELOPER_PROFILE.tiktokHandle}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="antislop-option-row !block !px-0 space-y-3">
-                    <div className="flex items-start gap-3 min-w-0">
-                      <Mail className="w-4 h-4 text-[var(--accent-primary)] mt-0.5 shrink-0" />
-                      <div className="min-w-0">
-                        <div className="text-sm font-semibold text-[var(--text-primary)]">
-                          {t.gmailFeedbackTitle}
-                        </div>
-                        <p className="text-xs text-[var(--text-secondary)] mt-0.5 leading-relaxed">
-                          {t.gmailFeedbackDesc}
-                        </p>
-                        <div className="text-xs font-mono font-medium text-[var(--accent-ink-strong)] mt-1.5 break-all">
-                          {DEVELOPER_PROFILE.feedbackEmail}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                      <a
-                        href={`mailto:${DEVELOPER_PROFILE.feedbackEmail}?subject=${encodeURIComponent(
-                          `Saran & Kesan ${t.appName} v${APP_VERSION}`
-                        )}`}
-                        className="app-btn-primary v1110-btn-tone tone-target-btn btn-press min-h-[40px] px-4 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
-                      >
-                        <Mail className="w-3.5 h-3.5 shrink-0" />
-                        <span>{t.sendGmailBtn}</span>
-                      </a>
-
-                      <button
-                        type="button"
-                        onClick={handleCopyFeedbackEmail}
-                        className="app-btn-secondary btn-press min-h-[40px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
-                      >
-                        {emailCopied ? (
-                          <>
-                            <Check className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
-                            <span>{t.copiedEmailNotice}</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-3.5 h-3.5 shrink-0" />
-                            <span>{t.copyEmailBtn}</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                </section>
+                <div className="about-dev-page px-1 sm:px-0">
+                  <DeveloperInfoSection />
+                </div>
               </ScrollReveal>
 
               <ScrollReveal

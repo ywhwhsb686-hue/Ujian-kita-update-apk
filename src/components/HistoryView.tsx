@@ -122,7 +122,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
       : t.historyDeleteBtn;
 
   return (
-    <div className="max-w-4xl mx-auto pb-8 space-y-6">
+    <div className="history-page max-w-4xl mx-auto pb-8 space-y-6">
       <ScrollReveal staggerIndex={0} lowPerf={lowPerf} active={isActiveTab}>
       <div className="exam-hero-block v1110-header-group flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--divider-subtle)]">
         <div className="space-y-1">
@@ -240,10 +240,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                 <article className="history-gsap-card w-full">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 pb-3 border-b border-[var(--divider-subtle)]">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="text-xs font-mono tabular-nums font-semibold text-[var(--text-muted)] shrink-0">
-                      {String(records.length - index).padStart(2, '0')}.
-                    </span>
-                    <h2 className="theme-heading text-sm sm:text-base font-semibold text-[var(--text-primary)] truncate">
+                    <h2 className="theme-heading text-sm sm:text-base font-bold text-[var(--text-primary)] truncate">
                       {rec.sessionTitle}
                     </h2>
                   </div>
