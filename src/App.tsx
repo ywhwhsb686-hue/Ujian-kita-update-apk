@@ -126,12 +126,13 @@ export default function App() {
   useEffect(() => {
     const root = document.documentElement;
     let timerId: number | undefined;
-    if (themeMountedRef.current && !shouldReduceMotion) {
+    if (themeMountedRef.current && !shouldReduceMotion && settings.uiStyle !== 'standard') {
       root.classList.add('v1112-theme-transitioning');
       timerId = window.setTimeout(() => {
         root.classList.remove('v1112-theme-transitioning');
       }, 380);
     } else {
+      root.classList.remove('v1112-theme-transitioning');
       themeMountedRef.current = true;
     }
 

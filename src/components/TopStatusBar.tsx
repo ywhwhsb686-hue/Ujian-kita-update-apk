@@ -135,13 +135,13 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
 
   const topSafePadding =
     cutoutCssPx > 0
-      ? `max(8px, calc(max(env(safe-area-inset-top, 0px), ${cutoutCssPx}px) + 4px))`
-      : 'max(8px, calc(env(safe-area-inset-top, 0px) + 4px))';
+      ? `max(12px, calc(max(env(safe-area-inset-top, 0px), ${cutoutCssPx}px) + 8px))`
+      : 'max(12px, calc(env(safe-area-inset-top, 0px) + 8px))';
 
   return (
     <header
       className={`app-top-status-bar v1110-top-bar top-bar app-topbar exam-top-bar exam-top-header v1110-top-blur-bar safe-top-bar top-status-header sticky top-0 ${
-        isExamActive ? 'z-[9999] pointer-events-auto' : 'z-45'
+        isExamActive ? 'z-[9999] pointer-events-auto' : 'z-[60]'
       } w-full ${
         isScrolled ? 'shadow-[0_6px_20px_-10px_rgba(20,32,28,0.18)]' : ''
       }`}

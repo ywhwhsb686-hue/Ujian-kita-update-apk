@@ -32,8 +32,8 @@ export const ExamTopBarStatus: React.FC<ExamTopBarStatusProps> = ({
 
   const topSafePadding =
     cutoutCssPx > 0
-      ? `max(8px, calc(max(env(safe-area-inset-top, 0px), ${cutoutCssPx}px) + 4px))`
-      : 'max(8px, calc(env(safe-area-inset-top, 0px) + 4px))';
+      ? `max(12px, calc(max(env(safe-area-inset-top, 0px), ${cutoutCssPx}px) + 8px))`
+      : 'max(12px, calc(env(safe-area-inset-top, 0px) + 8px))';
 
   return (
     <header

@@ -66,7 +66,13 @@ public class MainActivity extends BridgeActivity {
 
     private void applyWindowAndWebViewTheme() {
         try {
-            int bgColor = Color.parseColor("#DDE7E0");
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                WindowManager.LayoutParams lp = getWindow().getAttributes();
+                lp.layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                getWindow().setAttributes(lp);
+            }
+            int bgColor = Color.parseColor("#E8EFE9");
             getWindow().setBackgroundDrawable(new ColorDrawable(bgColor));
             if (getWindow().getDecorView() != null) {
                 getWindow().getDecorView().setBackgroundColor(bgColor);
@@ -214,6 +220,15 @@ public class MainActivity extends BridgeActivity {
     }
 
     public void enableImmersiveFullScreen() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            try {
+                WindowManager.LayoutParams lp = getWindow().getAttributes();
+                lp.layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                getWindow().setAttributes(lp);
+            } catch (Exception ignored) {
+            }
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             getWindow().setDecorFitsSystemWindows(false);
             if (getWindow().getInsetsController() != null) {

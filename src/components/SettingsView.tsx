@@ -236,6 +236,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     swatches: [string, string, string];
   }[] = [
     {
+      id: 'standard',
+      name: t.styleStandard,
+      desc: t.styleStandardDesc,
+      icon: Shield,
+      swatches: isNightMode
+        ? ['#151b17', '#1e2621', '#3b6b50']
+        : ['#e8efe9', '#dce6de', '#2f5a42'],
+    },
+    {
       id: 'liquid_glass',
       name: t.styleLiquidGlass,
       desc: t.styleLiquidGlassDesc,
@@ -243,15 +252,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       swatches: isNightMode
         ? ['#151b26', '#27549d', '#7cb2ff']
         : ['#dfe7e3', '#f5f8f6', '#3f6a58'],
-    },
-    {
-      id: 'standard',
-      name: t.styleStandard,
-      desc: t.styleStandardDesc,
-      icon: Shield,
-      swatches: isNightMode
-        ? ['#181e22', '#2b333a', '#6c9ec2']
-        : ['#eceff1', '#f8f9fa', '#3f6a58'],
     },
     {
       id: 'autumn',
@@ -300,7 +300,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   }));
 
   const activeStyleLabel =
-    themeOptions.find((item) => item.id === settings.uiStyle)?.name ?? t.styleLiquidGlass;
+    themeOptions.find((item) => item.id === settings.uiStyle)?.name ?? t.styleStandard;
   const activeDayPeriodLabel =
     settings.dayPeriod === 'malam' ? t.dayPeriodMalam : t.dayPeriodSiang;
   const activeThemeName = `${activeStyleLabel} · ${activeDayPeriodLabel}`;
@@ -515,7 +515,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         aria-selected={active}
                         onClick={() => handleDayPeriodChange(mode.id)}
                         className={`antislop-option-row cursor-pointer ${
-                          active ? 'is-active' : ''
+                          active ? 'is-active flat-option-selected' : ''
                         }`}
                       >
                         <div className="flex items-start gap-3 min-w-0">
@@ -567,7 +567,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                           aria-selected={active}
                           onClick={() => handleUiStyleChange(theme.id)}
                           className={`antislop-option-row theme-choice option-item palette-accent-target cursor-pointer ${
-                            active ? 'is-active is-selected' : ''
+                            active ? 'is-active is-selected flat-option-selected' : ''
                           }`}
                         >
                           <div className="flex items-start gap-3 min-w-0">
@@ -613,7 +613,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                             aria-selected={active}
                             onClick={() => handleUiStyleChange(theme.id)}
                             className={`antislop-option-row theme-choice option-item palette-accent-target cursor-pointer ${
-                              active ? 'is-active is-selected' : ''
+                              active ? 'is-active is-selected flat-option-selected' : ''
                             }`}
                           >
                             <div className="flex items-start gap-3 min-w-0">
@@ -677,7 +677,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                             aria-selected={selected}
                             onClick={() => handlePaletteChange(pal.id)}
                             className={`antislop-option-row option-item palette-accent-target cursor-pointer ${
-                              selected ? 'is-active is-selected' : ''
+                              selected ? 'is-active is-selected flat-option-selected' : ''
                             }`}
                           >
                             <div className="flex items-center gap-3 min-w-0">
@@ -789,7 +789,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                      <span className="v1110-btn-tone tone-target-btn app-btn-primary action-primary inline-flex items-center justify-center min-h-[34px] px-3.5 text-xs font-semibold pointer-events-none select-none">
+                      <span className="flat-btn-primary v1110-btn-tone tone-target-btn app-btn-primary action-primary inline-flex items-center justify-center min-h-[34px] px-3.5 text-xs font-semibold pointer-events-none select-none">
                         {t.tonePreviewBtn}
                       </span>
                       <span className="tone-active-card tone-accent-text inline-flex items-center justify-center min-h-[34px] px-3.5 rounded-xl border border-[var(--accent-soft-border)] bg-[var(--accent-soft-tint)] text-xs font-medium select-none">
@@ -856,7 +856,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                             aria-selected={isSelected}
                             onClick={() => handleFontChoiceChange(opt.id)}
                             className={`antislop-option-row min-h-[60px] cursor-pointer ${
-                              isSelected ? 'is-active' : ''
+                              isSelected ? 'is-active flat-option-selected' : ''
                             }`}
                           >
                             <div className="min-w-0">
@@ -923,7 +923,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   aria-selected={settings.language === 'id'}
                   onClick={() => handleLanguageChange('id')}
                   className={`antislop-option-row min-h-[64px] cursor-pointer ${
-                    settings.language === 'id' ? 'is-active' : ''
+                    settings.language === 'id' ? 'is-active flat-option-selected' : ''
                   }`}
                 >
                   <div>
@@ -946,7 +946,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   aria-selected={settings.language === 'en'}
                   onClick={() => handleLanguageChange('en')}
                   className={`antislop-option-row min-h-[64px] cursor-pointer ${
-                    settings.language === 'en' ? 'is-active' : ''
+                    settings.language === 'en' ? 'is-active flat-option-selected' : ''
                   }`}
                 >
                   <div>

@@ -1,0 +1,348 @@
+/* ==========================================================================
+   v1.1.14: UI BIASA (FLAT SOLID, TANPA NEON/GRADIEN/TRANSISI) & NOTCH SAFE AREA
+   - Seluruh aturan warna flat hanya berlaku untuk [data-ui-style="standard"] /
+     [data-ui-style="ui-biasa"] agar tampilan Liquid Glass tetap 100% utuh.
+   - Safe-area top bar diperproporsionalkan untuk poni waterdrop (mis. Realme C2).
+   ========================================================================== */
+
+/* UI Biasa: warna solid datar yang tenang, TANPA neon, TANPA gradien, TANPA transisi warna */
+:is([data-ui-style="standard"], [data-ui-style="ui-biasa"]),
+:is([data-ui-style="standard"], [data-ui-style="ui-biasa"]) *,
+:is([data-ui-style="standard"], [data-ui-style="ui-biasa"]) *::before,
+:is([data-ui-style="standard"], [data-ui-style="ui-biasa"]) *::after,
+html.v1112-theme-transitioning :is([data-ui-style="standard"], [data-ui-style="ui-biasa"]),
+html.v1112-theme-transitioning :is([data-ui-style="standard"], [data-ui-style="ui-biasa"]) * {
+  transition: none !important;
+  background-image: none !important;
+  text-shadow: none !important;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Sembunyikan orb dekoratif blur di UI Biasa agar latar benar-benar solid datar */
+:is([data-ui-style="standard"], [data-ui-style="ui-biasa"]) .liquid-orbs {
+  display: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   PALET SOLID — MODE SIANG (Default: Soft Sage & Sand)
+   -------------------------------------------------------------------------- */
+:is([data-ui-style="standard"], [data-ui-style="ui-biasa"]) {
+  --flat-bg: #e8efe9;
+  --flat-surface: #dce6de;
+  --flat-text: #1c2b22;
+  --flat-muted: #4b5f52;
+  --flat-border: #bfd0c3;
+  --flat-btn-bg: #2f5a42;
+  --flat-btn-text: #f3f7f4;
+  --flat-hover: #d3dfd5;
+  --flat-chip-bg: #d6e1d8;
+  --flat-soft-tint: #d8e4da;
+}
+
+/* 1. Soft Sage & Sand (Default Hijau Tenang) */
+:is([data-ui-style="standard"], [data-ui-style="ui-biasa"]):is(
+  [data-palette="soft-sage-sand"],
+  [data-accent="soft-sage-sand"],
+  [data-accent="soft-sage"]
+) {
+  --flat-bg: #e8efe9;
+  --flat-surface: #dce6de;
+  --flat-text: #1c2b22;
+  --flat-muted: #4b5f52;
+  --flat-border: #bfd0c3;
+  --flat-btn-bg: #2f5a42;
+  --flat-btn-text: #f3f7f4;
+  --flat-hover: #d3dfd5;
+  --flat-chip-bg: #d6e1d8;
+  --flat-soft-tint: #d8e4da;
+}
+
+/* 2. Warm Terracotta & Cream */
+:is([data-ui-style="standard"], [data-ui-style="ui-biasa"]):is(
+  [data-palette="warm-terracotta-cream"],
+  [data-accent="warm-terracotta-cream"],
+  [data-accent="warm-terracotta"]
+) {
+  --flat-bg: #f3ebe4;
+  --flat-surface: #e8ddd3;
+  --flat-text: #35231b;
+  --flat-muted: #6e5245;
+  --flat-border: #d5c1b2;
+  --flat-btn-bg: #8c4a32;
+  --flat-btn-text: #faf4ef;
+  --flat-hover: #dfd2c6;
+  --flat-chip-bg: #e3d6ca;
+  --flat-soft-tint: #e6d8cc;
+}
+
+/* 3. Calm Slate & Mint */
+:is([data-ui-style="standard"], [data-ui-style="ui-biasa"]):is(
+  [data-palette="calm-slate-mint"],
+  [data-accent="calm-slate-mint"],
+  [data-accent="calm-slate"]
+) {
+  --flat-bg: #e7eef2;
+  --flat-surface: #dae4ea;
+  --flat-text: #1a2933;
+  --flat-muted: #49606e;
+  --flat-border: #bdcdd6;
+  --flat-btn-bg: #2d4c5e;
+  --flat-btn-text: #f1f6f8;
+  --flat-hover: #d0dce3;
+  --flat-chip-bg: #d4e0e7;
+  --flat-soft-tint: #d6e2e9;
+}
+
+/* --------------------------------------------------------------------------
+   PALET SOLID — MODE MALAM (Solid tenang, tanpa neon, tanpa gradien)
+   -------------------------------------------------------------------------- */
+:is([data-ui-style="standard"], [data-ui-style="ui-biasa"]):is(
+  [data-lighting="malam"],
+  [data-day-period="malam"],
+  [data-mode="malam"],
+  .theme-malam
+) {
+  --flat-bg: #151b17;
+  --flat-surface: #1e2621;
+  --flat-text: #e6eee8;
+  --flat-muted: #a1b2a7;
+  --flat-border: #313e35;
+  --flat-btn-bg: #3b6b50;
+  --flat-btn-text: #f2f7f4;
+  --flat-hover: #242e28;
+  --flat-chip-bg: #232d27;
+  --flat-soft-tint: #232f28;
+}
+
+:is([data-ui-style="standard"], [data-ui-style="ui-biasa"]):is(
+  [data-lighting="malam"],
+  [data-day-period="malam"],
+  [data-mode="malam"],
+  .theme-malam
+):is(
+  [data-palette="warm-terracotta-cream"],
+  [data-accent="warm-terracotta-cream"],
+  [data-accent="warm-terracotta"]
+) {
+  --flat-bg: #1d1714;
+  --flat-surface: #271f1b;
+  --flat-text: #f1e8e2;
+  --flat-muted: #bda89b;
+  --flat-border: #40332d;
+  --flat-btn-bg: #9b563c;
+  --flat-btn-text: #faf4ef;
+  --flat-hover: #302621;
+  --flat-chip-bg: #2e2520;
+  --flat-soft-tint: #332722;
+}
+
+:is([data-ui-style="standard"], [data-ui-style="ui-biasa"]):is(
+  [data-lighting="malam"],
+  [data-day-period="malam"],
+  [data-mode="malam"],
+  .theme-malam
+):is(
+  [data-palette="calm-slate-mint"],
+  [data-accent="calm-slate-mint"],
+  [data-accent="calm-slate"]
+) {
+  --flat-bg: #141a1e;
+  --flat-surface: #1d252b;
+  --flat-text: #e4ecf0;
+  --flat-muted: #9eb0bc;
+  --flat-border: #303d46;
+  --flat-btn-bg: #3a5d72;
+  --flat-btn-text: #f1f6f8;
+  --flat-hover: #242e35;
+  --flat-chip-bg: #222c33;
+  --flat-soft-tint: #233038;
+}
+
+/* --------------------------------------------------------------------------
+   PEMETAAN VARIABEL & ELEMEN UI BIASA
+   -------------------------------------------------------------------------- */
+:is([data-ui-style="standard"], [data-ui-style="ui-biasa"]) {
+  background-color: var(--flat-bg) !important;
+  color: var(--flat-text) !important;
+  --standard-bg: var(--flat-bg);
+  --standard-surface: var(--flat-surface);
+  --standard-border: var(--flat-border);
+  --text-primary: var(--flat-text);
+  --text-secondary: var(--flat-muted);
+  --text-muted: var(--flat-muted);
+  --divider-subtle: var(--flat-border);
+  --divider-strong: var(--flat-border);
+  --accent-primary: var(--flat-btn-bg);
+  --accent-primary-hover: var(--flat-btn-bg);
+  --accent-ink-strong: var(--flat-text);
+  --accent-soft-tint: var(--flat-soft-tint);
+  --accent-soft-border: var(--flat-border);
+  --seg-active-bg: var(--flat-btn-bg);
+  --subtle-chip-bg: var(--flat-chip-bg);
+  --hover-tint: var(--flat-surface);
+}
+
+:is([data-ui-style="standard"], [data-ui-style="ui-biasa"]) body,
+:is([data-ui-style="standard"], [data-ui-style="ui-biasa"]) .app-shell {
+  background-color: var(--flat-bg) !important;
+  color: var(--flat-text) !important;
+}
+
+/* Permukaan solid datar tanpa efek kaca, blur, atau bayangan glow */
+:is([data-ui-style="standard"], [data-ui-style="ui-biasa"])
+  :is(
+    .app-surface,
+    .app-surface-elevated,
+    .app-top-status-bar,
+    .app-top-bar,
+    .exam-top-bar,
+    .exam-consent-dialog,
+    .exam-nav-pill,
+    .v119-nav-pill,
+    .lg26-nav-pill,
+    .exam-qr-separate-btn,
+    .lg26-qr-btn
+  ) {
+  background-color: var(--flat-surface) !important;
+  border-color: var(--flat-border) !important;
+  color: var(--flat-text) !important;
+  box-shadow: none !important;
+  filter: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Hilangkan highlight terang saat navigasi bawah / QR di UI Biasa */
+:is([data-ui-style="standard"], [data-ui-style="ui-biasa"])
+  :is(.lg26-nav-pill, .lg26-qr-btn)::before,
+:is([data-ui-style="standard"], [data-ui-style="ui-biasa"])
+  :is(.lg26-nav-pill, .lg26-qr-btn)::after {
+  display: none !important;
+  content: none !important;
+}
+
+:is([data-ui-style="standard"], [data-ui-style="ui-biasa"]) .lg26-nav-lens,
+:is([data-ui-style="standard"], [data-ui-style="ui-biasa"]) .exam-nav-glider {
+  background-color: var(--flat-bg) !important;
+  border: 1px solid var(--flat-border) !important;
+  box-shadow: none !important;
+}
+
+:is([data-ui-style="standard"], [data-ui-style="ui-biasa"]) .lg26-nav-item[aria-current="page"],
+:is([data-ui-style="standard"], [data-ui-style="ui-biasa"]) .lg26-nav-item.is-active {
+  color: var(--flat-text) !important;
+}
+
+/* Input datar bersih */
+:is([data-ui-style="standard"], [data-ui-style="ui-biasa"]) .app-input {
+  background-color: var(--flat-bg) !important;
+  border: 1px solid var(--flat-border) !important;
+  color: var(--flat-text) !important;
+  box-shadow: none !important;
+}
+
+/* Tombol utama datar solid */
+:is([data-ui-style="standard"], [data-ui-style="ui-biasa"])
+  :is(.flat-btn-primary, .app-btn-primary, .action-primary) {
+  background-color: var(--flat-btn-bg) !important;
+  color: var(--flat-btn-text) !important;
+  border: 1px solid var(--flat-btn-bg) !important;
+  box-shadow: none !important;
+}
+
+:is([data-ui-style="standard"], [data-ui-style="ui-biasa"])
+  :is(.flat-btn-primary, .app-btn-primary, .action-primary):active {
+  background-color: var(--flat-btn-bg) !important;
+  filter: brightness(0.95);
+}
+
+/* Tombol sekunder datar solid */
+:is([data-ui-style="standard"], [data-ui-style="ui-biasa"])
+  :is(.app-btn-secondary, .action-secondary) {
+  background-color: var(--flat-bg) !important;
+  color: var(--flat-text) !important;
+  border: 1px solid var(--flat-border) !important;
+  box-shadow: none !important;
+}
+
+/* Baris pilihan aktif di Tema Suasana, Variasi Aksen Warna, Mode Siang/Malam, Font & Bahasa */
+:is([data-ui-style="standard"], [data-ui-style="ui-biasa"])
+  :is(
+    .flat-option-selected,
+    .antislop-option-row.is-active,
+    .antislop-option-row[aria-selected="true"],
+    .option-item.is-selected,
+    .theme-choice.is-selected
+  ) {
+  background-color: var(--flat-surface) !important;
+  color: var(--flat-text) !important;
+  border-left: 3px solid var(--flat-btn-bg) !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+/* Hilangkan efek kilau/hover terlalu terang saat disentuh pada layar HP */
+:is([data-ui-style="standard"], [data-ui-style="ui-biasa"])
+  :is(.antislop-option-row, .option-item, .theme-choice):active {
+  background-color: var(--flat-hover) !important;
+  box-shadow: none !important;
+}
+
+/* Pill Dingin/Netral/Warm dan Auto/On/Off datar tanpa neon */
+:is([data-ui-style="standard"], [data-ui-style="ui-biasa"])
+  :is(.tone-pill.is-active, .tone-active-card[aria-pressed="true"], .grid.grid-cols-3.rounded-xl > button.tone-active-card) {
+  background-color: var(--flat-btn-bg) !important;
+  color: var(--flat-btn-text) !important;
+  border: 1px solid var(--flat-btn-bg) !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+:is([data-ui-style="standard"], [data-ui-style="ui-biasa"])
+  span.tone-active-card {
+  background-color: var(--flat-soft-tint) !important;
+  color: var(--flat-text) !important;
+  border: 1px solid var(--flat-border) !important;
+  box-shadow: none !important;
+}
+
+/* Jika pengguna menggeser slider Tone pada UI Biasa, tetap solid datar tanpa neon/gradien */
+:is([data-ui-style="standard"], [data-ui-style="ui-biasa"])[data-tone-active="on"]
+  :is(.flat-btn-primary, .app-btn-primary, .action-primary) {
+  background-color: var(--btn-custom-bg, var(--flat-btn-bg)) !important;
+  border-color: var(--btn-custom-bg, var(--flat-btn-bg)) !important;
+  color: var(--btn-custom-text, var(--flat-btn-text)) !important;
+}
+
+:is([data-ui-style="standard"], [data-ui-style="ui-biasa"])[data-tone-active="on"]
+  :is(.flat-option-selected, .antislop-option-row.is-active, .antislop-option-row[aria-selected="true"]) {
+  border-left-color: var(--btn-custom-bg, var(--flat-btn-bg)) !important;
+}
+
+/* --------------------------------------------------------------------------
+   SAFE AREA BAR ATAS — SEMUA JENIS PONI / KAMERA (TERMASUK WATERDROP REALME C2)
+   Tidak memakai !important pada padding-top agar nilai cutoutCssPx native tetap menang
+   saat lebih besar daripada env(safe-area-inset-top).
+   -------------------------------------------------------------------------- */
+.exam-top-bar,
+.app-top-bar,
+.app-top-status-bar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  padding-top: max(12px, calc(env(safe-area-inset-top, 0px) + 8px));
+  padding-bottom: 10px;
+  padding-left: max(14px, calc(env(safe-area-inset-left, 0px) + 12px));
+  padding-right: max(14px, calc(env(safe-area-inset-right, 0px) + 12px));
+  min-height: 52px;
+  box-sizing: border-box;
+}
+
+/* Bar atas ruang ujian aktif tetap di lapisan teratas agar tombol Selesai selalu bisa ditekan */
+.exam-active-screen .exam-top-bar {
+  z-index: 9999 !important;
+  padding-bottom: 10px;
+  padding-left: max(14px, calc(env(safe-area-inset-left, 0px) + 12px));
+  padding-right: max(14px, calc(env(safe-area-inset-right, 0px) + 12px));
+  min-height: 52px;
+}

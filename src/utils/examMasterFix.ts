@@ -21,7 +21,7 @@ const SETTINGS_KEY = 'rwnt_exam_settings_v119';
 const HISTORY_KEY = 'rwnt_exam_history_v119';
 
 export const DEFAULT_SETTINGS: AppSettingsState = {
-  uiStyle: 'liquid-glass',
+  uiStyle: 'biasa',
   accent: 'soft-sage-sand',
   lowSpecMode: false,
   soundAlarmEnabled: true,
