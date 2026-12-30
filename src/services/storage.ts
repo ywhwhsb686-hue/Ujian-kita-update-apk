@@ -15,13 +15,16 @@ import {
   saveAppSettings,
 } from '../utils/examMasterFix';
 
-const SETTINGS_KEY = 'exambrowser_settings_v1_1_14';
+const SETTINGS_KEY = 'exambrowser_settings_v1_1_16';
 const DAY_PERIOD_KEY = 'exambrowser_day_period_v1';
 const UI_STYLE_KEY = 'exambrowser_ui_style_v1';
 const COLOR_PALETTE_KEY = 'exambrowser_accent_v1';
 const TONE_TEMP_KEY = 'exambrowser_tone_temp_v1';
 const TONE_BALANCE_KEY = 'exambrowser_tone_balance_v1';
+const ACCENT_SLOTS_KEY = 'exambrowser_accent_slots_v1';
 const LEGACY_SETTINGS_KEYS = [
+  'exambrowser_settings_v1_1_15',
+  'exambrowser_settings_v1_1_14',
   'exambrowser_settings_v1_1_13',
   'exambrowser_settings_v1_1_12',
   'exambrowser_settings_v1_1_11',
@@ -38,7 +41,7 @@ const HISTORY_KEY = 'exambrowser_history_v1';
 const HISTORY_LOCK_KEY = 'exambrowser_history_lock_ts_v1';
 const COMPLETED_SESSION_HASHES_KEY = 'exambrowser_completed_hashes_v1';
 
-export const APP_VERSION = '1.1.14';
+export const APP_VERSION = '1.1.16';
 export const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
 export const DEVELOPER_PROFILE = {
@@ -117,6 +120,46 @@ function parseToneBalance(val: unknown): number {
   const num = typeof val === 'string' ? Number(val) : typeof val === 'number' ? val : 0;
   if (!Number.isFinite(num)) return 0;
   return Math.max(-100, Math.min(100, Math.round(num)));
+}
+
+export interface StoredAccentSlotValues {
+  sage: number;
+  terracotta: number;
+  slate: number;
+}
+
+export const DEFAULT_STORED_ACCENT_SLOTS: StoredAccentSlotValues = {
+  sage: 0,
+  terracotta: 0,
+  slate: 0,
+};
+
+export function loadAccentSlotValues(): StoredAccentSlotValues {
+  try {
+    const raw = localStorage.getItem(ACCENT_SLOTS_KEY);
+    if (!raw) return { ...DEFAULT_STORED_ACCENT_SLOTS };
+    const parsed = JSON.parse(raw) as Partial<StoredAccentSlotValues>;
+    return {
+      sage: parseToneBalance(parsed.sage),
+      terracotta: parseToneBalance(parsed.terracotta),
+      slate: parseToneBalance(parsed.slate),
+    };
+  } catch {
+    return { ...DEFAULT_STORED_ACCENT_SLOTS };
+  }
+}
+
+export function saveAccentSlotValues(values: StoredAccentSlotValues): void {
+  const clean: StoredAccentSlotValues = {
+    sage: parseToneBalance(values.sage),
+    terracotta: parseToneBalance(values.terracotta),
+    slate: parseToneBalance(values.slate),
+  };
+  try {
+    localStorage.setItem(ACCENT_SLOTS_KEY, JSON.stringify(clean));
+  } catch {
+    // Abaikan jika kuota penyimpanan peramban penuh
+  }
 }
 
 export function loadSettings(): ExamSettings {

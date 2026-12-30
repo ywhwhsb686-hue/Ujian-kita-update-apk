@@ -14,6 +14,7 @@ import { ExamSessionView } from './components/ExamSessionView';
 import { FixedBottomNav, MainTabKey } from './components/FixedBottomNav';
 import { HistoryView } from './components/HistoryView';
 import { HomePortalView } from './components/HomePortalView';
+import { LiquidGlassTabCapsule } from './components/LiquidGlassTabCapsule';
 import { LiquidRefractionDefs } from './components/LiquidRefractionDefs';
 import { QrScannerModal } from './components/QrScannerModal';
 import { SettingsView } from './components/SettingsView';
@@ -160,8 +161,8 @@ export default function App() {
     shouldReduceMotion,
   ]);
 
-  // Animasi gulir dua arah: fade-in saat scroll ke bawah, fade-out pelan saat scroll ke atas
-  useBidirectionalScrollFade([activeTab, Boolean(activeSession)]);
+  // Animasi gulir dua arah: nonaktif otomatis pada perangkat spesifikasi rendah agar bebas lag
+  useBidirectionalScrollFade([activeTab, Boolean(activeSession)], isLowSpecDevice);
 
   // Pastikan sesi ujian yang sedang berjalan selalu tersimpan cadangannya di storage
   useEffect(() => {
@@ -175,7 +176,7 @@ export default function App() {
 
   // Lenis Smooth Scroll tersinkronisasi dengan GSAP ScrollTrigger saat di luar sesi ujian
   useEffect(() => {
-    if (activeSession || shouldReduceMotion) {
+    if (activeSession || shouldReduceMotion || isLowSpecDevice) {
       return;
     }
 
@@ -209,7 +210,7 @@ export default function App() {
       lenis.destroy();
       lenisRef.current = null;
     };
-  }, [activeSession, shouldReduceMotion]);
+  }, [activeSession, isLowSpecDevice, shouldReduceMotion]);
 
   useEffect(() => {
     const lenis = lenisRef.current;
@@ -529,46 +530,52 @@ export default function App() {
               isKeyboardOpen ? '!pb-6' : 'app-main-with-dock'
             }`}
           >
-            <nav
-              aria-label="Navigasi Utama"
-              className="hidden md:flex items-center justify-center gap-2.5 mb-7"
-            >
-              <div
-                data-active-index={activeTabIndex}
-                className={`app-surface v119-nav-pill exam-center-bar exam-tab-pill ${
-                  settings.uiStyle === 'liquid_glass'
-                    ? 'lg-ios-glass glass-clear-panel !rounded-full'
-                    : ''
-                } gap-1 p-1.5`}
-              >
-                <span
-                  data-glass-layer="bg"
-                  aria-hidden="true"
-                  className="v119-nav-glider v119-desktop-glider"
+            <div className="hidden md:flex items-center justify-center gap-2.5 mb-7">
+              {settings.uiStyle === 'liquid_glass' ? (
+                <LiquidGlassTabCapsule
+                  items={navItems.map((item) => {
+                    const Icon = item.icon;
+                    return {
+                      id: item.id,
+                      label: item.label,
+                      icon: <Icon className="w-3.5 h-3.5 shrink-0" />,
+                    };
+                  })}
+                  activeId={activeTab}
+                  onSelect={(id) => handleSelectTab(id as AppTab)}
                 />
-                {navItems.map((item) => {
-                  const Icon = item.icon;
-                  const active = activeTab === item.id;
-                  const isLiquid = settings.uiStyle === 'liquid_glass';
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => handleSelectTab(item.id)}
-                      className={`relative min-h-[38px] px-5 ${
-                        isLiquid ? 'rounded-full' : 'rounded-lg'
-                      } text-xs font-semibold flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                        active
-                          ? 'text-[var(--accent-ink-strong)]'
-                          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                      }`}
-                    >
-                      <Icon className="w-3.5 h-3.5 relative z-10 shrink-0" />
-                      <span className="relative z-10">{item.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
+              ) : (
+                <nav
+                  aria-label="Navigasi Utama"
+                  data-active-index={activeTabIndex}
+                  className="app-surface v119-nav-pill exam-center-bar exam-tab-pill gap-1 p-1.5"
+                >
+                  <span
+                    data-glass-layer="bg"
+                    aria-hidden="true"
+                    className="v119-nav-glider v119-desktop-glider"
+                  />
+                  {navItems.map((item) => {
+                    const Icon = item.icon;
+                    const active = activeTab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => handleSelectTab(item.id)}
+                        className={`relative min-h-[38px] px-5 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                          active
+                            ? 'text-[var(--accent-ink-strong)]'
+                            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5 relative z-10 shrink-0" />
+                        <span className="relative z-10">{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </nav>
+              )}
 
               <motion.button
                 type="button"
@@ -586,7 +593,7 @@ export default function App() {
                 <QrCode className="w-4 h-4 shrink-0" />
                 <span>{t.scanShortcutLabel}</span>
               </motion.button>
-            </nav>
+            </div>
 
             <AnimatePresence>
               {sessionAlert && (
@@ -620,7 +627,7 @@ export default function App() {
               )}
             </AnimatePresence>
 
-            <div className="tab-stage">
+            <div className="tab-stage page-scroll-guard">
               <section
                 aria-hidden={activeTab !== 'ujian'}
                 className={`tab-view ${activeTab === 'ujian' ? 'is-active' : ''}`}

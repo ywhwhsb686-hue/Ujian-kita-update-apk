@@ -48,11 +48,23 @@ export function loadFontChoice(): FontChoiceId {
   return 'system-sans';
 }
 
+function toFontPresetAttr(
+  choiceId: FontChoiceId
+): 'system' | 'editorial' | 'monospace' {
+  if (choiceId === 'editorial-serif') return 'editorial';
+  if (choiceId === 'clean-mono') return 'monospace';
+  return 'system';
+}
+
 export function applyFontChoice(choiceId: FontChoiceId): void {
   const selected =
     FONT_OPTIONS.find((item) => item.id === choiceId) ?? FONT_OPTIONS[0];
   if (typeof document !== 'undefined') {
     document.documentElement.setAttribute('data-font-choice', selected.id);
+    document.documentElement.setAttribute(
+      'data-font-preset',
+      toFontPresetAttr(selected.id)
+    );
     document.documentElement.style.setProperty(
       '--app-font-family',
       selected.fontFamily

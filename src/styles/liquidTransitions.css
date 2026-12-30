@@ -47,22 +47,23 @@
     visibility 0s linear 0s;
 }
 
-/* 2. Sub-Halaman (Slide Horizontal ala Pengaturan -> Tampilan) */
+/* 2. Sub-Halaman (Slide Horizontal ala Pengaturan -> Tampilan, bebas ghosting) */
 .spatial-stage {
   position: relative;
   width: 100%;
-  overflow-x: clip;
+  overflow: clip;
+  isolation: isolate;
 }
 
 .spatial-root-view {
   width: 100%;
   transform: translate3d(0, 0, 0) scale(1);
   opacity: 1;
-  filter: brightness(1);
+  visibility: visible;
   transition:
-    transform 300ms var(--ease-spatial),
-    opacity 240ms ease,
-    filter 300ms ease;
+    transform 260ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 200ms ease,
+    visibility 0s linear 0s;
   will-change: transform, opacity;
 }
 
@@ -70,31 +71,48 @@
   position: absolute;
   inset: 0 0 auto 0;
   width: 100%;
-  transform: translate3d(-18%, 0, 0) scale(0.98);
+  max-height: 0;
+  overflow: hidden;
+  transform: translate3d(-12%, 0, 0) scale(0.985);
   opacity: 0;
-  filter: brightness(0.85);
+  visibility: hidden;
   pointer-events: none;
+  transition:
+    transform 260ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 180ms ease,
+    visibility 0s linear 200ms;
 }
 
 .subpage-drawer {
   position: absolute;
   inset: 0 0 auto 0;
   width: 100%;
+  max-height: 0;
+  overflow: hidden;
   z-index: 5;
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  transform: translate3d(100%, 0, 0);
+  transform: translate3d(24px, 0, 0);
   transition:
-    transform 300ms var(--ease-spatial),
-    opacity 220ms ease;
+    transform 260ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 180ms ease,
+    visibility 0s linear 200ms;
   will-change: transform, opacity;
 }
 
 .subpage-drawer.is-open {
   position: relative;
+  max-height: none;
+  overflow: visible;
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
   transform: translate3d(0, 0, 0);
+  transition:
+    transform 260ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 200ms ease,
+    visibility 0s linear 0s;
 }
 
 /* Mode ringan HP spek rendah: pertahankan transisi 60fps tanpa filter ekstra */

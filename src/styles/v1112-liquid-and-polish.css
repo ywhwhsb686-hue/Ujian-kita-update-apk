@@ -25,20 +25,16 @@
 .exam-modal-backdrop,
 .antislop-option-row {
   transition:
-    background-color var(--v1112-theme-dur) var(--v1112-theme-ease),
-    color var(--v1112-theme-dur) var(--v1112-theme-ease),
-    border-color var(--v1112-theme-dur) var(--v1112-theme-ease),
-    box-shadow var(--v1112-theme-dur) var(--v1112-theme-ease),
-    backdrop-filter var(--v1112-theme-dur) var(--v1112-theme-ease),
-    -webkit-backdrop-filter var(--v1112-theme-dur) var(--v1112-theme-ease);
+    background-color 220ms var(--v1112-theme-ease),
+    color 200ms var(--v1112-theme-ease),
+    border-color 220ms var(--v1112-theme-ease);
 }
 
-/* Kelas sementara 380ms saat user mengganti mode Siang/Malam atau UI Style */
-html.v1112-theme-transitioning .app-shell,
-html.v1112-theme-transitioning .app-shell *:not(.scroll-fade-item):not(.anim-one-by-one):not(.exam-nav-glider):not(.v119-nav-glider):not(.liquid-lens-glider) {
-  transition-property: background-color, color, border-color, box-shadow, fill, stroke, backdrop-filter, -webkit-backdrop-filter !important;
-  transition-duration: 320ms !important;
-  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+/* Kelas ringan saat user mengganti mode Siang/Malam atau UI Style (tanpa re-raster blur massal) */
+html.v1112-theme-transitioning .app-shell {
+  transition:
+    background-color 220ms cubic-bezier(0.32, 0.72, 0, 1),
+    color 200ms cubic-bezier(0.32, 0.72, 0, 1) !important;
 }
 
 /* --------------------------------------------------------------------------

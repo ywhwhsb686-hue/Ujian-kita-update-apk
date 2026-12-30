@@ -66,6 +66,7 @@ export const FixedBottomNav: React.FC<FixedBottomNavProps> = ({
 
   return (
     <div
+      data-testid="bottom-bar"
       className={`exam-bottom-dock lg26-bottom-dock ${
         hiddenByKeyboard ? 'is-hidden-keyboard' : ''
       }`}
@@ -76,7 +77,7 @@ export const FixedBottomNav: React.FC<FixedBottomNavProps> = ({
       <div
         className={`exam-nav-pill exam-tab-pill exam-center-bar lg26-nav-pill ${
           isLiquid
-            ? 'glass lg-ios-glass exam-bottom-nav exam-bottom-nav-pill'
+            ? 'glass lg-ios-glass lg-surface-floating exam-bottom-nav exam-bottom-nav-pill'
             : 'app-surface-elevated'
         } ${isPressingLens ? 'is-pressing' : ''}`}
         style={{ '--active-tab-idx': activeIndex } as React.CSSProperties}
@@ -140,7 +141,7 @@ export const FixedBottomNav: React.FC<FixedBottomNavProps> = ({
         onPointerLeave={() => setIsPressingQr(false)}
         className={`exam-qr-separate-btn lg26-qr-btn ${
           isLiquid
-            ? 'glass lg-ios-glass exam-qr-btn exam-qr-separate-pill'
+            ? 'glass lg-ios-glass lg-surface-floating exam-qr-btn exam-qr-separate-pill'
             : 'app-surface-elevated app-btn-secondary'
         } ${isPressingQr ? 'is-pressing' : ''}`}
         aria-label={labels?.scanQrAria ?? 'Scan QR Soal Ujian'}

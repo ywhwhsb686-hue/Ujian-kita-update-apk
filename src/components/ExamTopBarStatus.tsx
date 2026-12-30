@@ -41,9 +41,9 @@ export const ExamTopBarStatus: React.FC<ExamTopBarStatusProps> = ({
       style={{ paddingTop: topSafePadding }}
     >
       <div className="exam-top-bar__inner">
-        <div className="exam-top-bar__title flex items-center gap-2 min-w-0 flex-1">
+        <div className="exam-top-bar__title flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
           <ShieldCheck
-            className={`w-4 h-4 shrink-0 transition-colors ${
+            className={`w-4 h-4 shrink-0 ${
               isAlarmActive
                 ? 'text-[var(--danger-text)]'
                 : 'text-[var(--accent-primary)]'
@@ -54,7 +54,7 @@ export const ExamTopBarStatus: React.FC<ExamTopBarStatusProps> = ({
           </span>
         </div>
 
-        <div className="exam-top-bar__actions flex items-center gap-2 sm:gap-2.5 shrink-0 text-xs tabular-nums">
+        <div className="exam-top-bar__actions flex items-center gap-1.5 sm:gap-2.5 shrink-0 text-[11px] sm:text-xs tabular-nums">
           <span
             className="topbar-primary-text font-mono font-semibold whitespace-nowrap"
             aria-label={`Jam perangkat ${clockText}`}
@@ -64,7 +64,7 @@ export const ExamTopBarStatus: React.FC<ExamTopBarStatusProps> = ({
 
           {batteryPercent !== null && (
             <span
-              className="topbar-secondary-text inline-flex items-center gap-1 font-mono whitespace-nowrap"
+              className="topbar-secondary-text inline-flex items-center gap-0.5 sm:gap-1 font-mono whitespace-nowrap"
               aria-label={`Baterai ${batteryPercent}%${isCharging ? ' sedang mengisi' : ''}`}
             >
               {isCharging ? (
@@ -87,7 +87,7 @@ export const ExamTopBarStatus: React.FC<ExamTopBarStatusProps> = ({
           {/* Gembok murni pajangan: tidak bisa ditekan & tidak memicu layar hitam */}
           <span
             aria-hidden="true"
-            className="topbar-secondary-text inline-flex items-center justify-center opacity-75 shrink-0"
+            className="topbar-secondary-text inline-flex items-center justify-center opacity-70 shrink-0"
             style={{
               pointerEvents: 'none',
               userSelect: 'none',

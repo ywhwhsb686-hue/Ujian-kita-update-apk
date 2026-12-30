@@ -42,7 +42,20 @@ import {
   openAndroidAccessibilitySettings,
   readBatteryStatus,
 } from '../services/androidBridge';
-import { APP_VERSION } from '../services/storage';
+import {
+  APP_VERSION,
+  loadAccentSlotValues,
+  saveAccentSlotValues,
+} from '../services/storage';
+import {
+  AccentSlotAdjuster,
+  AccentSlotKey,
+  AccentSlotValues,
+  DEFAULT_ACCENT_SLOT_VALUES,
+  clampSlotValue,
+  paletteToSlotKey,
+  slotKeyToPalette,
+} from './AccentSlotAdjuster';
 import { DeveloperInfoSection } from './DeveloperInfoSection';
 import { PageWatermark } from './PageWatermark';
 import { ScrollReveal } from './ScrollReveal';
@@ -75,7 +88,7 @@ type SettingsSubMenu =
   | 'about';
 
 
-export const SettingsView: React.FC<SettingsViewProps> = ({
+export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
   settings,
   t,
   lowPerf = false,
@@ -105,6 +118,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   );
   const [isTestAlarmPlaying, setIsTestAlarmPlaying] = useState(false);
   const [fontChoice, setFontChoice] = useState<FontChoiceId>(() => loadFontChoice());
+  const [accentSlotValues, setAccentSlotValues] = useState<AccentSlotValues>(() =>
+    loadAccentSlotValues()
+  );
   const [securityReadiness, setSecurityReadiness] = useState(() =>
     getDeviceSecurityReadiness()
   );
@@ -175,8 +191,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     patchSetting({ dayPeriod });
   };
 
+  const resolveTonePreset = (val: number): ToneTemperaturePreset =>
+    val === 0 ? 'neutral' : val === -65 ? 'dingin' : val === 65 ? 'warm' : 'custom';
+
   const handlePaletteChange = (colorPalette: ColorPaletteId) => {
-    patchSetting({ colorPalette });
+    const slotKey = paletteToSlotKey(colorPalette);
+    const savedVal = clampSlotValue(accentSlotValues[slotKey]);
+    patchSetting({
+      colorPalette,
+      toneTemperature: resolveTonePreset(savedVal),
+      toneBalance: savedVal,
+    });
   };
 
   const handleLowSpecChange = (lowSpecMode: LowSpecModePreference) => {
@@ -184,24 +209,59 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   };
 
   const currentTonePreset: ToneTemperaturePreset = settings.toneTemperature ?? 'neutral';
-  const currentToneBalance = settings.toneBalance ?? 0;
+  const currentToneBalance = clampSlotValue(settings.toneBalance ?? 0);
+
+  const syncActiveSlotValue = (clamped: number) => {
+    const slotKey = paletteToSlotKey(settings.colorPalette);
+    setAccentSlotValues((prev) => {
+      const next = { ...prev, [slotKey]: clamped };
+      saveAccentSlotValues(next);
+      return next;
+    });
+  };
 
   const handleTonePresetChange = (preset: 'dingin' | 'neutral' | 'warm') => {
     const balance = preset === 'dingin' ? -65 : preset === 'warm' ? 65 : 0;
+    syncActiveSlotValue(balance);
     patchSetting({ toneTemperature: preset, toneBalance: balance });
   };
 
   const handleToneBalanceChange = (rawValue: number) => {
-    const clamped = Math.max(-100, Math.min(100, Math.round(rawValue)));
-    const preset: ToneTemperaturePreset =
-      clamped === 0
-        ? 'neutral'
-        : clamped === -65
-        ? 'dingin'
-        : clamped === 65
-        ? 'warm'
-        : 'custom';
-    patchSetting({ toneTemperature: preset, toneBalance: clamped });
+    const clamped = clampSlotValue(rawValue);
+    syncActiveSlotValue(clamped);
+    patchSetting({ toneTemperature: resolveTonePreset(clamped), toneBalance: clamped });
+  };
+
+  const handleSelectAccentSlot = (slot: AccentSlotKey) => {
+    const nextPalette = slotKeyToPalette(slot);
+    const savedVal = clampSlotValue(accentSlotValues[slot]);
+    patchSetting({
+      colorPalette: nextPalette,
+      toneTemperature: resolveTonePreset(savedVal),
+      toneBalance: savedVal,
+    });
+  };
+
+  const handleChangeAccentSlotValue = (slot: AccentSlotKey, value: number) => {
+    const clamped = clampSlotValue(value);
+    const nextPalette = slotKeyToPalette(slot);
+    setAccentSlotValues((prev) => {
+      const next = { ...prev, [slot]: clamped };
+      saveAccentSlotValues(next);
+      return next;
+    });
+    patchSetting({
+      colorPalette: nextPalette,
+      toneTemperature: resolveTonePreset(clamped),
+      toneBalance: clamped,
+    });
+  };
+
+  const handleResetAllAccentSlots = () => {
+    const reset = { ...DEFAULT_ACCENT_SLOT_VALUES };
+    setAccentSlotValues(reset);
+    saveAccentSlotValues(reset);
+    patchSetting({ toneTemperature: 'neutral', toneBalance: 0 });
   };
 
   const handleSaveTitle = (e: React.FormEvent) => {
@@ -788,15 +848,36 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       />
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                      <span className="flat-btn-primary v1110-btn-tone tone-target-btn app-btn-primary action-primary inline-flex items-center justify-center min-h-[34px] px-3.5 text-xs font-semibold pointer-events-none select-none">
-                        {t.tonePreviewBtn}
-                      </span>
-                      <span className="tone-active-card tone-accent-text inline-flex items-center justify-center min-h-[34px] px-3.5 rounded-xl border border-[var(--accent-soft-border)] bg-[var(--accent-soft-tint)] text-xs font-medium select-none">
-                        {t.tonePreviewHighlight}
+                    <div className="tone-preview-card flex flex-wrap items-center justify-between gap-2.5 rounded-xl px-3.5 py-2.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className="tone-preview-swatch palette-swatch-dot w-3.5 h-3.5 rounded-full shrink-0"
+                          style={{ backgroundColor: 'var(--active-slot-color)' }}
+                          aria-hidden="true"
+                        />
+                        <span className="flat-btn-primary v1110-btn-tone tone-target-btn app-btn-primary action-primary inline-flex items-center justify-center min-h-[32px] px-3 text-xs font-semibold pointer-events-none select-none">
+                          {t.tonePreviewBtn}
+                        </span>
+                        <span className="tone-active-card tone-accent-text inline-flex items-center justify-center min-h-[32px] px-3 rounded-xl border border-[var(--accent-soft-border)] bg-[var(--accent-soft-tint)] text-xs font-medium select-none">
+                          {t.tonePreviewHighlight}
+                        </span>
+                      </div>
+                      <span className="tabular-nums text-[11px] font-semibold text-[var(--text-secondary)]">
+                        {currentToneBalance > 0
+                          ? `+${currentToneBalance}`
+                          : `${currentToneBalance}`}
                       </span>
                     </div>
                   </div>
+
+                  <AccentSlotAdjuster
+                    activePalette={settings.colorPalette}
+                    values={accentSlotValues}
+                    language={settings.language}
+                    onSelectSlot={handleSelectAccentSlot}
+                    onChangeSlotValue={handleChangeAccentSlotValue}
+                    onResetAll={handleResetAllAccentSlots}
+                  />
 
                   <div className="pt-4 border-t border-[var(--divider-subtle)] space-y-2.5">
                     <div>
@@ -1243,18 +1324,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 } overflow-hidden`}
               >
                 <div className="relative h-36 sm:h-44 w-full overflow-hidden bg-black/10 border-b border-[var(--divider-subtle)]">
-                  <video
-                    src="/assets/aistudio/ssstik.io_1797035293797_162ba2af.mp4"
-                    autoPlay={!shouldReduceMotion}
-                    muted
-                    loop
-                    playsInline
-                    preload="metadata"
-                    disablePictureInPicture
-                    controlsList="nodownload nofullscreen noremoteplayback"
-                    aria-hidden="true"
-                    className="w-full h-full object-cover pointer-events-none select-none"
-                  />
+                  {isActiveTab && subMenu === 'about' ? (
+                    <video
+                      src="/assets/aistudio/ssstik.io_1797035293797_162ba2af.mp4"
+                      autoPlay={!shouldReduceMotion}
+                      muted
+                      loop
+                      playsInline
+                      preload="metadata"
+                      disablePictureInPicture
+                      controlsList="nodownload nofullscreen noremoteplayback"
+                      aria-hidden="true"
+                      className="w-full h-full object-cover pointer-events-none select-none"
+                    />
+                  ) : null}
                   <div
                     aria-hidden="true"
                     className="absolute inset-0 bg-gradient-to-t from-black/15 via-transparent to-transparent pointer-events-none"
@@ -1341,4 +1424,4 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </div>
     </div>
   );
-};
+});

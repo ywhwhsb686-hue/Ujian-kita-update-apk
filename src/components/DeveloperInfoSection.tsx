@@ -81,9 +81,28 @@ export const DeveloperInfoSection: React.FC = () => {
       </div>
 
       <div className="dev-info-block">
-        <div className="dev-info-label">
-          Gmail: <span className="dev-info-value break-all">{GMAIL_ADDRESS}</span>
-        </div>
+        <a
+          href={mailtoHref}
+          className="editorial-action-link inline-flex items-center gap-2 text-sm hover:opacity-80 self-start"
+          aria-label="Kirim email ke RWNT.DEV"
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            className="shrink-0"
+          >
+            <rect x="2" y="4" width="20" height="16" rx="2.5" />
+            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+          </svg>
+          <span className="dev-info-value break-all">{GMAIL_ADDRESS}</span>
+        </a>
         <p className="dev-quote-note">
           &ldquo;Punya saran?. Yuk kirim ke gmail kita, kita bales satu satu kok :&gt;&rdquo;
         </p>

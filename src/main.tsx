@@ -18,6 +18,8 @@ import './styles/liquidGlassIOS26.css';
 import './styles/v1112-palette-harmony.css';
 import './styles/v1112-exam-topbar-and-lock.css';
 import './styles/v1114-ui-biasa-and-notch.css';
+import './styles/v1115-liquid-glass-and-scroll-fix.css';
+import './styles/v1116-final-polish.css';
 import { applyFontChoice, loadFontChoice } from './config/fontOptions';
 
 applyFontChoice(loadFontChoice());

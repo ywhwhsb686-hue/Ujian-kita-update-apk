@@ -21,7 +21,7 @@ interface HomePortalViewProps {
   onChangeUrlInput: (next: string) => void;
 }
 
-export const HomePortalView: React.FC<HomePortalViewProps> = ({
+export const HomePortalView: React.FC<HomePortalViewProps> = React.memo(({
   settings,
   t,
   lowPerf = false,
@@ -45,7 +45,7 @@ export const HomePortalView: React.FC<HomePortalViewProps> = ({
   return (
     <div className="home-page exam-setup-page max-w-5xl mx-auto pb-8 exam-portal-stack">
       <ScrollReveal staggerIndex={0} lowPerf={lowPerf} active={isActiveTab}>
-        <header className="exam-hero-block v1110-header-group">
+        <header className="exam-hero-block v1110-header-group border-b border-[var(--divider-subtle)]">
           <p className="exam-hero-greeting">{greetingText}</p>
           <h1 className="exam-hero-title exam-text-primary">{t.homeHeading}</h1>
           <p className="exam-hero-subtitle">{t.homeSubtitle}</p>
@@ -75,10 +75,11 @@ export const HomePortalView: React.FC<HomePortalViewProps> = ({
           <aside>
             <section className="exam-qr-aside-panel anti-slop-open-section exam-style-accent space-y-4">
               <div className="space-y-1.5">
+                <p className="section-label">{t.scanShortcutLabel}</p>
                 <h2 className="theme-heading text-base sm:text-lg font-bold text-[var(--text-primary)]">
                   {t.qrSectionTitle}
                 </h2>
-                <p className="text-xs sm:text-[13px] text-[var(--text-secondary)] leading-[1.55]">
+                <p className="text-xs sm:text-[13px] text-[var(--text-secondary)] leading-[1.6]">
                   {t.qrSectionDesc}
                 </p>
               </div>
@@ -97,4 +98,4 @@ export const HomePortalView: React.FC<HomePortalViewProps> = ({
       </div>
     </div>
   );
-};
+});

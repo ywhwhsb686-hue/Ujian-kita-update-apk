@@ -65,9 +65,26 @@ export type LightingMode = 'siang' | 'malam';
 export interface ColorToneConfig {
   lighting: LightingMode;
   style: string;
+  palette?: string;
   temperature: 'neutral' | 'warm' | 'dingin' | 'custom';
   // Rentang -100 (dingin) sampai +100 (warm), 0 = netral
   toneBalance: number;
+}
+
+const SLOT_BASE_HEX: Record<'sage' | 'terracotta' | 'slate', string> = {
+  sage: '#4a7c59',
+  terracotta: '#9c523b',
+  slate: '#3b6078',
+};
+
+function resolvePaletteSlot(palette?: string): 'sage' | 'terracotta' | 'slate' {
+  if (palette === 'warm-terracotta-cream' || palette === 'warm-terracotta') {
+    return 'terracotta';
+  }
+  if (palette === 'calm-slate-mint' || palette === 'calm-slate') {
+    return 'slate';
+  }
+  return 'sage';
 }
 
 export function applyToneToButtonsAndAccents(config: ColorToneConfig): void {
@@ -84,11 +101,22 @@ export function applyToneToButtonsAndAccents(config: ColorToneConfig): void {
   root.setAttribute('data-ui-style', config.style);
   root.setAttribute('data-temp-preset', config.temperature);
 
-  const clamped = Math.max(-100, Math.min(100, Math.round(config.toneBalance)));
+  const safeRaw = Number(config.toneBalance);
+  const clamped = Number.isFinite(safeRaw)
+    ? Math.max(-100, Math.min(100, Math.round(safeRaw)))
+    : 0;
+  const slot = resolvePaletteSlot(config.palette);
   const isCustomToneActive = config.temperature !== 'neutral' || clamped !== 0;
   root.setAttribute('data-tone-active', isCustomToneActive ? 'on' : 'off');
 
+  // Selalu sinkronkan variabel dasar 3 slot aksen dan posisi slider
+  root.style.setProperty('--tone-shift', String(clamped));
+  root.style.setProperty('--slot-sage', SLOT_BASE_HEX.sage);
+  root.style.setProperty('--slot-terracotta', SLOT_BASE_HEX.terracotta);
+  root.style.setProperty('--slot-slate', SLOT_BASE_HEX.slate);
+
   if (!isCustomToneActive) {
+    root.style.setProperty('--active-slot-color', SLOT_BASE_HEX[slot]);
     root.style.removeProperty('--btn-custom-bg');
     root.style.removeProperty('--btn-custom-hover');
     root.style.removeProperty('--btn-custom-text');
@@ -100,38 +128,41 @@ export function applyToneToButtonsAndAccents(config: ColorToneConfig): void {
   }
 
   const isNight = config.lighting === 'malam';
-  const amount = Math.abs(clamped) / 100; // 0..1
+  const ratio = clamped / 100; // -1..+1
+  const amount = Math.abs(ratio); // 0..1
 
-  // Smooth neutral -> calm slate-blue (dingin, 208°) or neutral -> soft terracotta (warm, 26°)
-  // Menghindari jalur hue 85° (hijau kekuningan tajam) yang bertabrakan dengan tema suasana.
-  const isWarm = clamped > 0;
-  const hue = isWarm ? 26 : 208;
+  // Jangkar hue tetap mengikuti palet aktif agar Soft Sage & Sand tetap terasa hijau sage
+  // dan bergeser halus ke arah lebih hangat/sejuk tanpa melompat drastis atau menjadi neon.
+  const baseHue = slot === 'sage' ? 148 : slot === 'terracotta' ? 18 : 205;
+  const maxShift = slot === 'sage' ? 28 : slot === 'terracotta' ? 16 : 26;
+  const hue = Math.round(baseHue - ratio * maxShift);
 
-  // Saturasi rendah-sedang agar lembut di mata dan menyatu dengan palet aktif
-  const btnSat = Math.round((isNight ? 8 : 10) + amount * (isNight ? 28 : 30));
+  const baseSat = slot === 'sage' ? 26 : slot === 'terracotta' ? 38 : 32;
+  const btnSat = Math.round(baseSat + amount * (isNight ? 10 : 8));
   const btnLight = isNight
-    ? Math.round(28 + (isWarm ? 2 : 0))
-    : Math.round(35 + (isWarm ? -1 : 0));
+    ? Math.round(32 + (ratio > 0 ? 2 : 0))
+    : Math.round(34 + (ratio > 0 ? -1 : 1));
   const hoverLight = isNight ? btnLight + 6 : btnLight - 6;
 
-  const accentSat = Math.round((isNight ? 10 : 12) + amount * (isNight ? 30 : 28));
-  const accentLight = isNight ? 68 : 36;
-  const inkLight = isNight ? 86 : 25;
+  const accentSat = Math.round(baseSat + amount * 10);
+  const accentLight = isNight ? 66 : 36;
+  const inkLight = isNight ? 86 : 24;
 
   const buttonBg = `hsl(${hue}, ${btnSat}%, ${btnLight}%)`;
-  const buttonHover = `hsl(${hue}, ${Math.min(btnSat + 2, 42)}%, ${hoverLight}%)`;
+  const buttonHover = `hsl(${hue}, ${Math.min(btnSat + 2, 46)}%, ${hoverLight}%)`;
   const buttonText = isNight
-    ? `hsl(${hue}, 24%, 94%)`
-    : `hsl(${hue}, 18%, 98%)`;
+    ? `hsl(${hue}, 20%, 95%)`
+    : `hsl(${hue}, 16%, 98%)`;
   const accentBorder = isNight
     ? `hsla(${hue}, ${accentSat}%, 66%, 0.36)`
     : `hsla(${hue}, ${accentSat}%, 36%, 0.28)`;
   const accentTint = isNight
-    ? `hsla(${hue}, ${Math.max(accentSat - 6, 8)}%, 56%, 0.14)`
-    : `hsla(${hue}, ${Math.max(accentSat - 6, 8)}%, 42%, 0.10)`;
+    ? `hsla(${hue}, ${Math.max(accentSat - 6, 10)}%, 56%, 0.14)`
+    : `hsla(${hue}, ${Math.max(accentSat - 6, 10)}%, 42%, 0.11)`;
   const accentColor = `hsl(${hue}, ${accentSat}%, ${accentLight}%)`;
-  const accentInk = `hsl(${hue}, ${Math.min(accentSat + 4, 44)}%, ${inkLight}%)`;
+  const accentInk = `hsl(${hue}, ${Math.min(accentSat + 4, 46)}%, ${inkLight}%)`;
 
+  root.style.setProperty('--active-slot-color', accentColor);
   root.style.setProperty('--btn-custom-bg', buttonBg);
   root.style.setProperty('--btn-custom-hover', buttonHover);
   root.style.setProperty('--btn-custom-text', buttonText);
@@ -182,6 +213,7 @@ export function syncDocumentUiAttributes(params: {
   applyToneToButtonsAndAccents({
     lighting: params.dayPeriod,
     style: params.uiStyle,
+    palette: params.palette,
     temperature: params.temperature,
     toneBalance: params.toneBalance,
   });

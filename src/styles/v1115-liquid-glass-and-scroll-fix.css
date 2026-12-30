@@ -1,0 +1,391 @@
+/* ==========================================================================
+   v1.1.15: OPTICAL LIQUID GLASS 3-LAPIS (ULTRA-THIN / REGULAR / THICK)
+            TANPA NEON / LAMPU-LAMPUAN + ANTI GHOSTING / SCROLL KOSONG / LAG
+            + KESERAGAMAN FONT & TABULAR-NUMS
+   - Seluruh aturan kaca hanya berlaku saat [data-ui-style="liquid_glass"] /
+     [data-ui-style="liquid-glass"]. UI Biasa tetap solid datar & default.
+   - Struktur & perilaku bubble bar bawah (3 menu + tombol QR terpisah) tetap utuh.
+   ========================================================================== */
+
+:root {
+  --lg-blur-ultra-thin: blur(20px) saturate(155%);
+  --lg-blur-regular: blur(24px) saturate(160%);
+  --lg-blur-thick: blur(32px) saturate(165%);
+  --lg-blur-pill: var(--lg-blur-ultra-thin);
+  --lg-blur-card: var(--lg-blur-regular);
+  --lg-surface-dark-thin: rgba(36, 39, 44, 0.62);
+  --lg-surface-dark: rgba(34, 36, 40, 0.74);
+  --lg-surface-dark-thick: rgba(30, 33, 38, 0.88);
+  --lg-surface-light-thin: rgba(255, 255, 255, 0.66);
+  --lg-surface-light: rgba(248, 249, 247, 0.76);
+  --lg-surface-light-thick: rgba(252, 252, 250, 0.88);
+  --lg-rim-dark: inset 0 1px 0 0 rgba(255, 255, 255, 0.18), 0 10px 28px -8px rgba(0, 0, 0, 0.34);
+  --lg-rim-light: inset 0 1px 0 0 rgba(255, 255, 255, 0.65), 0 10px 28px -8px rgba(15, 23, 42, 0.12);
+  --lg-spring-ease: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* --------------------------------------------------------------------------
+   1. MODE LIQUID GLASS — ELEVATED SLATE/CHARCOAL & KREM PUTIH (TANPA NEON)
+   -------------------------------------------------------------------------- */
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is(
+  [data-lighting="malam"],
+  [data-day-period="malam"],
+  [data-mode="malam"],
+  .theme-malam
+) {
+  background-color: #16181d !important;
+  background-image: none !important;
+  color: #f2f4f7 !important;
+  --text-primary: #f2f4f7;
+  --text-secondary: rgba(235, 240, 246, 0.86);
+  --text-muted: rgba(218, 224, 232, 0.74);
+  --divider-subtle: rgba(255, 255, 255, 0.11);
+  --divider-strong: rgba(255, 255, 255, 0.20);
+  --hover-tint: rgba(255, 255, 255, 0.06);
+  --seg-active-bg: rgba(255, 255, 255, 0.14);
+}
+
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is(
+  [data-lighting="siang"],
+  [data-day-period="siang"],
+  [data-mode="siang"],
+  [data-theme="light"],
+  .theme-siang
+) {
+  background-color: #f2f3f0 !important;
+  background-image: none !important;
+  color: #161e1a !important;
+  --text-primary: #161e1a;
+  --text-secondary: #394740;
+  --text-muted: #505e56;
+  --divider-subtle: rgba(22, 30, 26, 0.12);
+  --divider-strong: rgba(22, 30, 26, 0.22);
+  --hover-tint: rgba(22, 30, 26, 0.05);
+  --seg-active-bg: rgba(255, 255, 255, 0.88);
+}
+
+/* Matikan orb lampu-lampuan & glow biru conic-gradient */
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .liquid-orbs {
+  display: none !important;
+  opacity: 0 !important;
+}
+
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .glass::after,
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .exam-consent-dialog::after,
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"])
+  :is(.lg-ios-glass, .exam-bottom-nav, .exam-qr-btn, .glass-clear, .glass-clear-panel, .exam-nav-pill, .v119-nav-pill, .exam-qr-separate-btn)::before {
+  display: none !important;
+  content: none !important;
+}
+
+/* LAPIS 1 — ULTRA-THIN: Kapsul navigasi, floating bubble bar bawah, tombol QR */
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"])
+  :is(.lg-glass-pill, .lg26-nav-pill, .lg26-qr-btn) {
+  background-color: var(--lg-surface-dark-thin) !important;
+  background-image: none !important;
+  backdrop-filter: var(--lg-blur-ultra-thin) !important;
+  -webkit-backdrop-filter: var(--lg-blur-ultra-thin) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: var(--lg-rim-dark) !important;
+  color: #f2f4f7;
+  transition: transform 280ms var(--lg-spring-ease), background-color 200ms ease;
+}
+
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is(
+  [data-theme="light"],
+  [data-lighting="siang"],
+  [data-day-period="siang"],
+  [data-mode="siang"],
+  .theme-siang
+)
+  :is(.lg-glass-pill, .lg26-nav-pill, .lg26-qr-btn) {
+  background-color: var(--lg-surface-light-thin) !important;
+  border-color: rgba(15, 23, 42, 0.08) !important;
+  box-shadow: var(--lg-rim-light) !important;
+  color: #161e1a;
+}
+
+/* LAPIS 2 — REGULAR: Top bar mengambang */
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"])
+  :is(.exam-top-bar.app-top-status-bar, .app-top-status-bar) {
+  background-color: var(--lg-surface-dark) !important;
+  background-image: none !important;
+  backdrop-filter: var(--lg-blur-regular) !important;
+  -webkit-backdrop-filter: var(--lg-blur-regular) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.12), 0 8px 24px -10px rgba(0, 0, 0, 0.30) !important;
+}
+
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is(
+  [data-theme="light"],
+  [data-lighting="siang"],
+  [data-day-period="siang"],
+  [data-mode="siang"],
+  .theme-siang
+)
+  :is(.exam-top-bar.app-top-status-bar, .app-top-status-bar) {
+  background-color: var(--lg-surface-light) !important;
+  border-bottom-color: rgba(15, 23, 42, 0.08) !important;
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.65), 0 8px 22px -10px rgba(15, 23, 42, 0.10) !important;
+}
+
+/* LAPIS 3 — THICK: Modal / dialog / sheet mengambang */
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .exam-consent-dialog {
+  background-color: var(--lg-surface-dark-thick) !important;
+  background-image: none !important;
+  backdrop-filter: var(--lg-blur-thick) !important;
+  -webkit-backdrop-filter: var(--lg-blur-thick) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.18), 0 18px 44px -12px rgba(0, 0, 0, 0.45) !important;
+}
+
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is(
+  [data-theme="light"],
+  [data-lighting="siang"],
+  [data-day-period="siang"],
+  [data-mode="siang"],
+  .theme-siang
+) .exam-consent-dialog {
+  background-color: var(--lg-surface-light-thick) !important;
+  border-color: rgba(15, 23, 42, 0.10) !important;
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.72), 0 18px 40px -12px rgba(15, 23, 42, 0.16) !important;
+}
+
+/* Panel daftar statis di dalam halaman: TANPA backdrop-filter agar anti-lag saat ganti tema & scroll */
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"])
+  :is(.lg-surface, .glass-clear-panel, .app-surface.surface-card) {
+  background-color: rgba(38, 41, 47, 0.72) !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.12), 0 8px 22px -12px rgba(0, 0, 0, 0.28) !important;
+}
+
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is(
+  [data-theme="light"],
+  [data-lighting="siang"],
+  [data-day-period="siang"],
+  [data-mode="siang"],
+  .theme-siang
+)
+  :is(.lg-surface, .glass-clear-panel, .app-surface.surface-card) {
+  background-color: rgba(255, 255, 255, 0.80) !important;
+  border-color: rgba(22, 30, 26, 0.08) !important;
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.70), 0 8px 20px -12px rgba(15, 23, 42, 0.09) !important;
+}
+
+/* Indikator kapsul aktif & lensa bubble bar bawah (tanpa glow neon) */
+.lg-active-indicator {
+  background-color: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  transition: transform 320ms var(--lg-spring-ease), width 320ms var(--lg-spring-ease);
+  will-change: transform, width;
+}
+
+:is(
+  [data-theme="light"],
+  [data-lighting="siang"],
+  [data-day-period="siang"],
+  [data-mode="siang"],
+  .theme-siang
+) .lg-active-indicator {
+  background-color: rgba(15, 23, 42, 0.08);
+  border-color: rgba(15, 23, 42, 0.06);
+}
+
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .lg26-nav-lens.glass-lens {
+  background-color: rgba(255, 255, 255, 0.16) !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+  transition: transform 320ms var(--lg-spring-ease), opacity 200ms ease !important;
+}
+
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is(
+  [data-theme="light"],
+  [data-lighting="siang"],
+  [data-day-period="siang"],
+  [data-mode="siang"],
+  .theme-siang
+) .lg26-nav-lens.glass-lens {
+  background-color: rgba(15, 23, 42, 0.08) !important;
+  border-color: rgba(15, 23, 42, 0.06) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.68) !important;
+}
+
+/* Tactile press active:scale-[0.96] & kontras tab */
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .lg26-nav-btn:active,
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .lg26-qr-btn:active,
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]) .lg-glass-pill button:active {
+  transform: scale(0.96) !important;
+}
+
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is(
+  [data-lighting="malam"],
+  [data-day-period="malam"],
+  [data-mode="malam"],
+  .theme-malam
+) .lg26-nav-btn {
+  color: rgba(235, 240, 246, 0.78) !important;
+}
+
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is(
+  [data-lighting="malam"],
+  [data-day-period="malam"],
+  [data-mode="malam"],
+  .theme-malam
+) .lg26-nav-btn.is-active {
+  color: #ffffff !important;
+}
+
+/* Bottom fade mask menyatu dengan elevated slate/charcoal (#16181d) atau krem (#f2f3f0) */
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is(
+  [data-lighting="malam"],
+  [data-day-period="malam"],
+  [data-mode="malam"],
+  .theme-malam
+) .lg26-bottom-fade {
+  background: linear-gradient(
+    to top,
+    rgba(22, 24, 29, 0.92) 0%,
+    rgba(22, 24, 29, 0.56) 52%,
+    rgba(22, 24, 29, 0) 100%
+  ) !important;
+}
+
+:is([data-ui-style="liquid_glass"], [data-ui-style="liquid-glass"]):is(
+  [data-theme="light"],
+  [data-lighting="siang"],
+  [data-day-period="siang"],
+  [data-mode="siang"],
+  .theme-siang
+) .lg26-bottom-fade {
+  background: linear-gradient(
+    to top,
+    rgba(242, 243, 240, 0.92) 0%,
+    rgba(242, 243, 240, 0.56) 52%,
+    rgba(242, 243, 240, 0) 100%
+  ) !important;
+}
+
+/* --------------------------------------------------------------------------
+   2. KESERAGAMAN FONT PILIHAN PENGGUNA DI SELURUH APLIKASI (TERMASUK BAR ATAS/BAWAH)
+      + TABULAR-NUMS UNTUK JAM, BATERAI, DAN DURASI
+   -------------------------------------------------------------------------- */
+html[data-font-choice] .lg26-bottom-dock,
+html[data-font-choice] .lg26-bottom-dock *,
+html[data-font-choice] .v119-nav-pill,
+html[data-font-choice] .v119-nav-pill *,
+html[data-font-choice] .lg-glass-pill,
+html[data-font-choice] .lg-glass-pill *,
+html[data-font-choice] .app-top-status-bar,
+html[data-font-choice] .app-top-status-bar *,
+html[data-font-choice] .exam-top-bar,
+html[data-font-choice] .exam-top-bar * {
+  font-family: var(--app-font-family, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif) !important;
+}
+
+html[data-font-choice] .font-preview-sample {
+  font-family: var(--sample-font) !important;
+}
+
+.topbar-primary-text,
+.topbar-secondary-text,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------------------
+   3. CEGAH GHOSTING, OVERLAP TRANSISI, & HALAMAN KOSONG SAAT SCROLL
+   -------------------------------------------------------------------------- */
+.page-scroll-guard {
+  min-height: calc(100dvh - 140px);
+  overflow-anchor: auto;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: translateZ(0);
+}
+
+/* Tab tidak aktif tidak pernah menutupi atau memunculkan sisa teks hantu */
+.tab-view:not(.is-active) {
+  z-index: 0 !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  max-height: 0 !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+}
+
+.tab-view:not(.is-active) .subpage-drawer,
+.tab-view:not(.is-active) .spatial-root-view {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.tab-view.is-active {
+  z-index: 2 !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  max-height: none !important;
+  overflow: visible !important;
+  pointer-events: auto !important;
+}
+
+/* Elemen animasi scroll tidak pernah jatuh menjadi bidang kosong */
+.tab-view.is-active .scroll-fade-item {
+  opacity: max(0.88, var(--scroll-fade, 1));
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.tab-view.is-active .anim-one-by-one.is-shown {
+  opacity: 1;
+}
+
+/* --------------------------------------------------------------------------
+   4. KONTRAS TEKS TAJAM & WATERMARK ©RWNT.DEV TUNGGAL DI PENGATURAN
+   -------------------------------------------------------------------------- */
+.text-readable-primary {
+  color: var(--text-primary, var(--flat-text, #1c2b22));
+  opacity: 1;
+}
+
+.text-readable-secondary {
+  color: var(--text-secondary, var(--flat-muted, #4b5f52));
+  opacity: 0.94;
+}
+
+.page-watermark-text {
+  filter: none !important;
+  opacity: 0.9 !important;
+  color: var(--text-muted) !important;
+}
+
+.dev-info-editorial {
+  color: var(--text-primary) !important;
+}
+
+.dev-info-editorial .dev-info-label,
+.dev-info-editorial .dev-quote-note {
+  color: var(--text-secondary) !important;
+  opacity: 1 !important;
+}
+
+.dev-info-editorial .dev-info-value,
+.dev-info-editorial .editorial-action-link {
+  color: var(--text-primary) !important;
+  opacity: 1 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-glass-pill,
+  .lg-active-indicator,
+  .lg26-nav-lens.glass-lens,
+  .tab-view,
+  .subpage-drawer,
+  .spatial-root-view {
+    transition: none !important;
+  }
+}

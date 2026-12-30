@@ -69,7 +69,7 @@ function formatRemainingDeleteText(lockInfo: HistoryDeleteLockInfo, t: AppString
   return `${t.historyCanDeleteInPrefix} ${Math.max(1, lockInfo.remainingMinutes)} ${t.minutesUnit}`;
 }
 
-export const HistoryView: React.FC<HistoryViewProps> = ({
+export const HistoryView: React.FC<HistoryViewProps> = React.memo(({
   records,
   language,
   t,
@@ -178,9 +178,9 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
               type="button"
               onClick={handleAttemptClear}
               disabled
-              className="action-secondary min-h-[40px] px-4 text-xs font-medium flex items-center justify-center gap-2 whitespace-nowrap border border-[var(--divider-subtle)] text-[var(--text-muted)] cursor-not-allowed"
+              className="min-h-[34px] px-1 text-xs font-medium flex items-center gap-1.5 whitespace-nowrap bg-transparent border-0 text-[var(--text-muted)] cursor-not-allowed"
             >
-              <Lock className="w-3.5 h-3.5" />
+              <Lock className="w-3 h-3 shrink-0" />
               <span>{syncedCountdownText}</span>
             </button>
           )}
@@ -269,42 +269,42 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                 <div className="mt-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div className="flex items-center gap-4 sm:gap-6">
                     <div>
-                      <div className="text-xs font-medium text-[var(--text-muted)]">
+                      <div className="meta-micro-label">
                         {t.startTimeLabel}
                       </div>
-                      <div className="text-xl sm:text-2xl font-mono tabular-nums font-semibold tracking-tight text-[var(--text-primary)]">
+                      <div className="text-lg sm:text-2xl font-mono tabular-nums font-semibold tracking-tight text-[var(--text-primary)]">
                         {formatTimeClock(rec.startedAt, language)}
                       </div>
                     </div>
 
-                    <ArrowRight className="w-4 h-4 text-[var(--text-muted)] mt-3 shrink-0" />
+                    <ArrowRight className="w-4 h-4 text-[var(--text-muted)] mt-3.5 shrink-0" />
 
                     <div>
-                      <div className="text-xs font-medium text-[var(--text-muted)]">
+                      <div className="meta-micro-label">
                         {t.endTimeLabel}
                       </div>
-                      <div className="text-xl sm:text-2xl font-mono tabular-nums font-semibold tracking-tight text-[var(--text-primary)]">
+                      <div className="text-lg sm:text-2xl font-mono tabular-nums font-semibold tracking-tight text-[var(--text-primary)]">
                         {formatTimeClock(rec.endedAt, language)}
                       </div>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-4 sm:gap-6 pt-3 md:pt-0 border-t md:border-t-0 border-[var(--divider-subtle)]">
+                  <div className="grid grid-cols-3 gap-3 sm:gap-6 pt-3 md:pt-0 border-t md:border-t-0 border-[var(--divider-subtle)]">
                     <div>
-                      <div className="text-xs font-medium text-[var(--text-muted)]">
+                      <div className="meta-micro-label">
                         {t.durationLabel}
                       </div>
-                      <div className="text-sm font-mono tabular-nums font-semibold text-[var(--accent-primary)]">
+                      <div className="text-xs sm:text-sm font-mono tabular-nums font-semibold text-[var(--accent-primary)] mt-0.5">
                         {formatDurationClock(rec.durationSeconds)}
                       </div>
                     </div>
 
                     <div>
-                      <div className="text-xs font-medium text-[var(--text-muted)]">
+                      <div className="meta-micro-label">
                         {t.unauthorizedExitLabel}
                       </div>
                       <div
-                        className={`text-sm font-mono tabular-nums font-semibold ${
+                        className={`text-xs sm:text-sm font-mono tabular-nums font-semibold mt-0.5 ${
                           rec.unauthorizedExitAttempts > 0
                             ? 'text-[var(--danger-text)]'
                             : 'text-[var(--text-primary)]'
@@ -315,11 +315,11 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                     </div>
 
                     <div>
-                      <div className="text-xs font-medium text-[var(--text-muted)]">
+                      <div className="meta-micro-label">
                         {t.statusBarAttemptsLabel}
                       </div>
                       <div
-                        className={`text-sm font-mono tabular-nums font-semibold ${
+                        className={`text-xs sm:text-sm font-mono tabular-nums font-semibold mt-0.5 ${
                           rec.statusBarOrScreenExitAttempts > 0
                             ? 'text-[var(--warning-text)]'
                             : 'text-[var(--text-primary)]'
@@ -338,4 +338,4 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
       )}
     </div>
   );
-};
+});

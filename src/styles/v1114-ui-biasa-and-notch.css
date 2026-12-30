@@ -346,3 +346,122 @@ html.v1112-theme-transitioning :is([data-ui-style="standard"], [data-ui-style="u
   padding-right: max(14px, calc(env(safe-area-inset-right, 0px) + 12px));
   min-height: 52px;
 }
+
+/* --------------------------------------------------------------------------
+   HIRARKI TIPOGRAFI & ANTI-AI SLOP (BERANDA, HISTORI, PENGATURAN, RUANG UJIAN)
+   Mempertegas skala judul, label seksi, isi utama, dan metadata sekunder
+   -------------------------------------------------------------------------- */
+.exam-hero-title {
+  font-size: clamp(1.55rem, 2.8vw, 2.1rem);
+  font-weight: 700;
+  line-height: 1.16;
+  letter-spacing: -0.025em;
+}
+
+.exam-hero-greeting {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+}
+
+.exam-hero-subtitle {
+  font-size: 0.875rem;
+  line-height: 1.58;
+  max-width: 48ch;
+}
+
+.section-label {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.3;
+  color: var(--text-muted);
+}
+
+.meta-micro-label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  line-height: 1.25;
+  color: var(--text-muted);
+}
+
+/* UI Biasa: tata letak terbuka berbasis garis pemisah tipis (tanpa kotak/bubble berlebih) */
+:is([data-ui-style="standard"], [data-ui-style="ui-biasa"]) .exam-qr-aside-panel {
+  background-color: transparent !important;
+  border: 0 !important;
+  border-top: 1px solid var(--flat-border) !important;
+  border-radius: 0 !important;
+  padding: 20px 0 4px !important;
+  box-shadow: none !important;
+}
+
+@media (min-width: 1024px) {
+  :is([data-ui-style="standard"], [data-ui-style="ui-biasa"]) .exam-qr-aside-panel {
+    border-top: 0 !important;
+    border-left: 1px solid var(--flat-border) !important;
+    padding: 4px 0 4px 28px !important;
+  }
+}
+
+:is([data-ui-style="standard"], [data-ui-style="ui-biasa"]) .surface-card,
+:is([data-ui-style="standard"], [data-ui-style="ui-biasa"]) .app-surface {
+  box-shadow: none !important;
+}
+
+/* Kontainer ruang ujian tetap bersih & ringan tanpa border-radius atau bayangan berlebih */
+.exam-active-screen main {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Layar sempit 360dp (mis. Realme C2): jaga judul, jam, baterai, gembok & Selesai tidak saling bertabrakan */
+@media (max-width: 390px) {
+  .exam-active-screen .exam-top-bar {
+    padding-left: max(10px, calc(env(safe-area-inset-left, 0px) + 8px));
+    padding-right: max(10px, calc(env(safe-area-inset-right, 0px) + 8px));
+  }
+
+  .exam-active-screen .exam-top-bar__inner {
+    gap: 6px;
+  }
+
+  .exam-active-screen .exam-finish-action,
+  .exam-active-screen .v1110-finish-btn {
+    min-height: 34px;
+    padding: 6px 10px;
+    font-size: 0.72rem;
+    gap: 4px;
+  }
+}
+
+/* Optimasi anti-lag perangkat spesifikasi rendah (tidak mengubah Liquid Glass aktif) */
+.low-spec-mode .anim-one-by-one,
+.low-spec-mode .scroll-fade-item {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+  animation: none !important;
+  will-change: auto !important;
+}
+
+.low-spec-mode:not([data-ui-style="liquid_glass"]):not([data-ui-style="liquid-glass"])
+  :is(.app-surface, .app-surface-elevated, .app-top-status-bar, .exam-top-bar, .surface-card, .lg26-nav-pill, .lg26-qr-btn) {
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Pastikan tautan email/ikon pengembang rapi & tidak terpotong di layar sempit */
+.dev-info-editorial a.editorial-action-link {
+  border-bottom-color: transparent;
+  padding: 2px 0;
+}
+
+.dev-info-editorial a.editorial-action-link:hover,
+.dev-info-editorial a.editorial-action-link:focus-visible {
+  border-bottom-color: currentColor;
+}
+

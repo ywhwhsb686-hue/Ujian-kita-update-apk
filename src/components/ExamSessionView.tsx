@@ -830,7 +830,7 @@ export const ExamSessionView: React.FC<ExamSessionViewProps> = ({
         onPasteCapture={handleContainerCaptureBlock}
         onSelectCapture={handleContainerCaptureBlock}
         onDragStartCapture={handleContainerCaptureBlock}
-        className="flex-1 min-h-0 relative m-0 sm:m-1 pb-safe app-surface overflow-hidden"
+        className="flex-1 min-h-0 relative m-0 pb-safe overflow-hidden"
       >
         <div
           aria-hidden="true"

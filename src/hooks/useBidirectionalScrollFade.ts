@@ -5,7 +5,10 @@ import { useEffect } from 'react';
  * berdasarkan posisi di viewport saat user menggulir ke bawah (fade-in)
  * maupun ke atas (fade-out halus).
  */
-export function useBidirectionalScrollFade(deps: unknown[] = []) {
+export function useBidirectionalScrollFade(
+  deps: unknown[] = [],
+  disabled: boolean = false
+) {
   useEffect(() => {
     const prefersReduced =
       typeof window !== 'undefined' &&
@@ -14,7 +17,7 @@ export function useBidirectionalScrollFade(deps: unknown[] = []) {
     const itemsAll = () =>
       document.querySelectorAll<HTMLElement>('.scroll-fade-item');
 
-    if (prefersReduced) {
+    if (disabled || prefersReduced) {
       itemsAll().forEach((el) => {
         el.style.setProperty('--scroll-fade', '1');
       });
@@ -40,13 +43,13 @@ export function useBidirectionalScrollFade(deps: unknown[] = []) {
         }
 
         const rect = el.getBoundingClientRect();
-        // Semakin masuk dari bawah layar, semakin fade-in (0 -> 1);
-        // saat digulir ke atas hingga melewati batas atas, mulai fade-out (1 -> 0).
-        const enterProgress = (vh - rect.top + 40) / (vh * 0.32);
+        // Animasi halus tanpa pernah membuat konten menghilang (mencegah bug halaman kosong saat scroll bolak-balik)
+        const enterProgress = (vh - rect.top + 80) / (vh * 0.28);
         const exitProgress =
-          scrollY <= 12 && rect.top >= 0 ? 1 : (rect.bottom - 60) / 140;
-        const raw = Math.min(1, Math.max(0, Math.min(enterProgress, exitProgress)));
-        el.style.setProperty('--scroll-fade', raw.toFixed(3));
+          scrollY <= 16 && rect.top >= -40 ? 1 : (rect.bottom + 40) / 160;
+        const clamped = Math.min(1, Math.max(0, Math.min(enterProgress, exitProgress)));
+        const safeOpacity = 0.88 + clamped * 0.12;
+        el.style.setProperty('--scroll-fade', safeOpacity.toFixed(3));
       });
     };
 
@@ -57,27 +60,16 @@ export function useBidirectionalScrollFade(deps: unknown[] = []) {
     };
 
     updateItems();
+    const settleId = window.setTimeout(scheduleUpdate, 120);
     window.addEventListener('scroll', scheduleUpdate, { passive: true });
     window.addEventListener('resize', scheduleUpdate, { passive: true });
 
-    const rootEl = document.getElementById('root');
-    const observer =
-      rootEl && typeof MutationObserver !== 'undefined'
-        ? new MutationObserver(scheduleUpdate)
-        : null;
-    observer?.observe(rootEl!, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['class'],
-    });
-
     return () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
+      window.clearTimeout(settleId);
       window.removeEventListener('scroll', scheduleUpdate);
       window.removeEventListener('resize', scheduleUpdate);
-      observer?.disconnect();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
+  }, [...deps, disabled]);
 }
